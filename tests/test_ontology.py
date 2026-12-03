@@ -199,7 +199,9 @@ class ValidatorTests(unittest.TestCase):
                 if term["id"] == "implements": term["usage"] = "active"
         ws.edit_json("ontology/vocabularies/relationship-type.json", edit)
         _, result = ws.run_json()
-        self.assertEqual(self.keys(result), ["usage-mismatch:relationship-type:consumes", "usage-mismatch:relationship-type:implements"])
+        # Phase 2: relations.json must also agree with the vocabulary, so the same edit shows up as relations-parity too.
+        self.assertEqual(self.keys(result), ["relations-parity:consumes:usage", "relations-parity:implements:usage",
+                                             "usage-mismatch:relationship-type:consumes", "usage-mismatch:relationship-type:implements"])
 
     # --- R8' -----------------------------------------------------------------------
     def test_adr_ko_twin_is_not_a_decision(self):
@@ -339,12 +341,13 @@ class ValidatorTests(unittest.TestCase):
             self.assert_only_new(ws, [f"mapping-source-escape:Capability:{source}"])
 
     def test_scripts_import_only_stdlib_and_each_other(self):  # D1, D11
+        siblings = {p.stem for p in (ONTOLOGY / "scripts").glob("*.py")}
         for script in (ONTOLOGY / "scripts").glob("*.py"):
             for node in ast.walk(ast.parse(script.read_text())):
                 names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module] if isinstance(node, ast.ImportFrom) else []
                 for name in names:
                     top = name.split(".")[0]
-                    self.assertTrue(top in sys.stdlib_module_names or top == "ontology_common", f"{script.name} imports {name}")
+                    self.assertTrue(top in sys.stdlib_module_names or top in siblings, f"{script.name} imports {name}")
 
 
 class SchemaTests(unittest.TestCase):

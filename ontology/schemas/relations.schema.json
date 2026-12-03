@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dasomel/openforge/ontology/schemas/relations.schema.json",
+  "title": "OpenForge Ontology Relation Semantics",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "relations"],
+  "properties": {
+    "version": {"const": "openforge-ontology-relations/v1"},
+    "relations": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/relation"}}
+  },
+  "$defs": {
+    "conceptList": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "certification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "by"],
+      "properties": {
+        "status": {"enum": ["proposed", "certified", "deprecated"]},
+        "by": {"type": ["string", "null"]},
+        "date": {"type": ["string", "null"], "format": "date"},
+        "note": {"type": ["string", "null"]}
+      }
+    },
+    "relation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "direction", "inverse", "symmetric", "transitive", "propagates_impact", "implies_dependency", "source_concepts", "target_concepts", "usage", "certification"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "direction": {"type": "string", "minLength": 1},
+        "inverse": {"type": "string", "minLength": 1},
+        "symmetric": {"type": "boolean"},
+        "transitive": {"type": "boolean"},
+        "propagates_impact": {"enum": ["none", "forward", "reverse", "both"]},
+        "implies_dependency": {"type": "boolean"},
+        "source_concepts": {"$ref": "#/$defs/conceptList"},
+        "target_concepts": {"$ref": "#/$defs/conceptList"},
+        "usage": {"enum": ["active", "reserved"]},
+        "note": {"type": "string", "minLength": 1},
+        "certification": {"$ref": "#/$defs/certification"}
+      }
+    }
+  }
+}

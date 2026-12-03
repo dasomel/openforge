@@ -16,6 +16,8 @@ from pathlib import Path
 
 ONTOLOGY_DIR = Path(__file__).resolve().parents[1]
 EXPIRY_WARNING_DAYS = 14  # R5': entries this close to review_by warn instead of fail
+# Rules reported by check_graph.py. known-issues.json is shared, so each script baselines only its own rules (D19).
+GRAPH_RULES = {"edge-type-undefined", "edge-endpoint-unknown", "edge-endpoint-concept", "ownership-edge-gap"}
 
 # ---------------------------------------------------------------------------
 # CLI
