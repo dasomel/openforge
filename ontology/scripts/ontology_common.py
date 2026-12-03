@@ -10,6 +10,7 @@ import argparse
 import ast
 import datetime as dt
 import json
+import os
 import re
 from pathlib import Path
 
@@ -66,6 +67,31 @@ def unsupported_keywords(schema, path: str = "$") -> list[str]:
             elif key not in SUPPORTED_KEYWORDS:
                 found.append(f"{path}.{key}")
     return found
+
+
+def schema_definition_errors(schema, path: str = "$") -> list[tuple[str, str]]:
+    """Fail closed: anything schema_errors() could not enforce (D12) is an error, not a silent no-op."""
+    if not isinstance(schema, dict):
+        return [(path, "schema must be an object")]
+    errors: list[tuple[str, str]] = []
+    for key, value in schema.items():
+        if key not in SUPPORTED_KEYWORDS:
+            errors.append((f"{path}.{key}", f"unsupported schema keyword '{key}'"))
+        elif key in ("properties", "$defs"):
+            if isinstance(value, dict):
+                for name, sub in value.items():
+                    errors += schema_definition_errors(sub, f"{path}.{key}.{name}")
+            else:
+                errors.append((f"{path}.{key}", f"'{key}' must be an object"))
+        elif key == "items":
+            errors += schema_definition_errors(value, f"{path}.items")
+        elif key == "additionalProperties" and not isinstance(value, bool):
+            errors.append((f"{path}.{key}", "only boolean 'additionalProperties' is supported"))
+        elif key == "type":
+            for name in value if isinstance(value, list) else [value]:
+                if name not in _TYPES:
+                    errors.append((f"{path}.type", f"unsupported schema type '{name}'"))
+    return errors
 
 
 def _is_date(value) -> bool:
@@ -172,6 +198,14 @@ def resolve_json_path(doc, path: str) -> tuple[list[Hit], int]:
                 nxt.append(Hit(f"{node.path}.{token}", item, value, ctx))
         nodes = nxt
     return nodes, missing
+
+
+def source_escapes(root: Path, source: str) -> bool:
+    """True when a mapping `source` is absolute or resolves outside `root` (e.g. via `..`)."""
+    if Path(source).is_absolute():
+        return True
+    base = os.path.realpath(root)
+    return os.path.commonpath([base, os.path.realpath(os.path.join(base, source))]) != base
 
 
 def source_files(root: Path, source: str) -> list[Path]:

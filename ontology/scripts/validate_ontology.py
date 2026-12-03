@@ -19,7 +19,7 @@ from pathlib import Path
 
 from ontology_common import (
     ONTOLOGY_DIR, Hit, Violation, add_common_args, apply_baseline, load_json,
-    parse_today, resolve_json_path, resolve_mapping, schema_errors,
+    parse_today, resolve_json_path, resolve_mapping, schema_definition_errors, schema_errors, source_escapes,
 )
 
 OWN_PROJECT = "openforge"  # D9: ADRs under docs/adr/ belong to this project id
@@ -47,6 +47,7 @@ def check_ontology_files(ontology_dir: Path, out: list[Violation]):
     """Schema-validate the ontology's own files. Returns (concepts, vocabularies, issues) or None if unusable."""
     schemas = ontology_dir / "schemas"
     loaded = {}
+    checked_schemas: set[str] = set()
     plan = [("concepts.json", "concepts.schema.json")] + [
         (f"vocabularies/{p.name}", "vocabulary.schema.json") for p in sorted((ontology_dir / "vocabularies").glob("*.json"))
     ] + [("known-issues.json", "known-issues.schema.json")]
@@ -56,6 +57,13 @@ def check_ontology_files(ontology_dir: Path, out: list[Violation]):
             schema = load_json(schemas / schema_name)
         except (OSError, ValueError) as exc:
             out.append(Violation("schema", rel, f"ontology/{rel}: cannot load: {exc}"))
+            continue
+        definition = schema_definition_errors(schema)
+        if schema_name not in checked_schemas:
+            checked_schemas.add(schema_name)
+            for path, message in definition:
+                out.append(Violation("schema", f"schemas/{schema_name}:{path}", f"ontology/schemas/{schema_name} {path}: {message}"))
+        if definition:
             continue
         for path, message in schema_errors(doc, schema):
             out.append(Violation("schema", f"{rel}:{path}", f"ontology/{rel} {path}: {message}"))
@@ -128,14 +136,19 @@ def check_mappings(root: Path, concepts: dict, vocabularies: dict, out: list[Vio
 
     for cid, concept in sorted(concepts.items()):
         for mapping in concept["mappings"]:
-            hits, missing, files = resolve_mapping(root, mapping)
             where = f"{cid} mapping {mapping['source']} {mapping['path']}"
+            if source_escapes(root, mapping["source"]):
+                out.append(Violation("mapping-source-escape", f"{cid}:{mapping['source']}", f"{where}: source must be a relative path inside --source-root"))
+                continue
+            hits, missing, files = resolve_mapping(root, mapping)
             if not files:
                 out.append(Violation("mapping-source-missing", f"{cid}:{mapping['source']}", f"{where}: source not found"))
                 continue
             if not hits and missing:
                 out.append(Violation("mapping-unresolved", f"{cid}:{mapping['source']}:{mapping['path']}", f"{where}: path matches nothing"))
             vocab, refs = mapping.get("vocabulary"), mapping.get("references")
+            if vocab not in terms:  # unknown vocabulary is already an ontology-ref violation; skip the value checks
+                vocab = None
             if vocab and mapping.get("parity"):
                 registry = {h.value for h in hits if isinstance(h.value, str)}
                 for term in sorted(registry - terms[vocab]):
@@ -181,7 +194,7 @@ def check_decision(hit: Hit, own_adrs: set[str], decisions: dict, out: list[Viol
 
 def check_extends_and_usage(root: Path, vocabularies: dict, out: list[Violation]):
     for vid, vocab in sorted(vocabularies.items()):
-        if vocab.get("extends"):
+        if vocab.get("extends") in vocabularies:  # unknown `extends` is an ontology-ref violation
             base = {t["id"] for t in vocabularies[vocab["extends"]]["terms"]}
             for term in sorted(base - {t["id"] for t in vocab["terms"]}):
                 out.append(Violation("vocab-extends", f"{vid}:{term}", f"vocabulary {vid} extends {vocab['extends']} but lacks '{term}'"))

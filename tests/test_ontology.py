@@ -300,6 +300,44 @@ class ValidatorTests(unittest.TestCase):
         _, result = ws.run_json()
         self.assertIn("mapping-source-missing:DesignArchetype:templates/portfolio.example.yml", self.keys(result))
 
+    # --- malformed ontology: structured violations, never a traceback ----------------
+    def assert_only_new(self, ws, expected):
+        proc = ws.run("--format", "json")
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertEqual(self.keys(json.loads(proc.stdout)), expected)
+        self.assertEqual(ws.run().returncode, 1)  # text mode reports it too
+
+    def test_unknown_vocabulary_in_mapping_is_a_violation(self):
+        ws = self.ws()
+        ws.edit_json("ontology/concepts.json", lambda d: d["concepts"][0]["mappings"][0].update(vocabulary="ghost-vocab"))
+        self.assert_only_new(ws, ["ontology-ref:Capability.mapping:ghost-vocab"])
+
+    def test_unknown_extends_is_a_violation(self):
+        ws = self.ws()
+        ws.edit_json("ontology/vocabularies/domain.json", lambda d: d.update(extends="ghost-vocab"))
+        self.assert_only_new(ws, ["ontology-ref:domain.extends:ghost-vocab"])
+
+    def test_unsupported_schema_keyword_is_a_violation(self):
+        ws = self.ws()
+        ws.edit_json("ontology/schemas/concepts.schema.json", lambda d: d.update(minimum=1))
+        self.assert_only_new(ws, ["schema:schemas/concepts.schema.json:$.minimum"])
+
+    def test_object_form_additional_properties_is_rejected(self):
+        ws = self.ws()
+        ws.edit_json("ontology/schemas/concepts.schema.json", lambda d: d.update(additionalProperties={"type": "string"}))
+        self.assert_only_new(ws, ["schema:schemas/concepts.schema.json:$.additionalProperties"])
+
+    def test_unknown_schema_type_is_a_violation(self):
+        ws = self.ws()
+        ws.edit_json("ontology/schemas/concepts.schema.json", lambda d: d["properties"]["version"].update(type="integer"))
+        self.assert_only_new(ws, ["schema:schemas/concepts.schema.json:$.properties.version.type"])
+
+    def test_mapping_source_may_not_escape_source_root(self):
+        for source in ("../outside.json", "/etc/hosts"):
+            ws = self.ws()
+            ws.edit_json("ontology/concepts.json", lambda d: d["concepts"][0]["mappings"][0].update(source=source))
+            self.assert_only_new(ws, [f"mapping-source-escape:Capability:{source}"])
+
     def test_scripts_import_only_stdlib_and_each_other(self):  # D1, D11
         for script in (ONTOLOGY / "scripts").glob("*.py"):
             for node in ast.walk(ast.parse(script.read_text())):
