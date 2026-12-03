@@ -17,7 +17,40 @@ from pathlib import Path
 ONTOLOGY_DIR = Path(__file__).resolve().parents[1]
 EXPIRY_WARNING_DAYS = 14  # R5': entries this close to review_by warn instead of fail
 # Rules reported by check_graph.py. known-issues.json is shared, so each script baselines only its own rules (D19).
-GRAPH_RULES = {"edge-type-undefined", "edge-endpoint-unknown", "edge-endpoint-concept", "edge-impact-invalid", "ownership-edge-gap"}
+GRAPH_RULES = {"edge-type-undefined", "edge-endpoint-unknown", "edge-endpoint-concept", "edge-impact-invalid", "ownership-edge-gap",
+               "axiom-self-loop", "axiom-asymmetry", "axiom-transitive-cycle"}
+
+# A4 (D27): every rule says where its fix usually lives, so a reader does not have to guess whether to edit data or the ontology.
+# `fix-data` = the registry is wrong, `fix-ontology` = the ontology definition is wrong, `either` = decide which side is right.
+# tests/test_ontology_axioms.py fails when a rule raised by a script has no entry here.
+REMEDIES = {
+    "schema": ("fix-ontology", "an ontology file or schema breaks its JSON Schema; correct the named path"),
+    "ontology-ref": ("fix-ontology", "an ontology reference points at nothing; fix the id or add the target"),
+    "relations-parity": ("fix-ontology", "relations.json and the relationship-type vocabulary disagree; align ids and usage"),
+    "certification": ("fix-ontology", "a certified entry needs `by` and `date`, or go back to proposed"),
+    "ontology-inconsistent": ("fix-ontology", "relations.json contradicts itself; resolve the flags before any data check can be trusted"),
+    "self-inverse-not-symmetric": ("fix-ontology", "an inverse that names itself is `symmetric`; set the flag or name a real inverse"),
+    "baseline-key": ("fix-ontology", "known-issues.json id must be unique and equal rule:subject; this rule cannot be baselined"),
+    "vocab-extends": ("fix-ontology", "an extending vocabulary must keep every base term"),
+    "mapping-source-escape": ("fix-ontology", "a mapping source must be a relative path inside --source-root"),
+    "mapping-source-missing": ("either", "the mapped file moved or the mapping is stale; fix whichever is wrong"),
+    "mapping-unresolved": ("either", "the mapped path matches nothing; the registry shape changed or the mapping is stale"),
+    "vocab-parity": ("either", "registry values and the vocabulary differ; add the missing term or remove the stale one"),
+    "unknown-term": ("either", "a registry value is not in its vocabulary; add the term or correct the value"),
+    "usage-mismatch": ("either", "a relationship type's usage does not match the registry; fix usage or the edges"),
+    "dangling-project": ("fix-data", "the registry names a project that does not exist; fix the id"),
+    "decision-unresolved": ("fix-data", "the decision id has no ADR file; fix the id or add the ADR"),
+    "vocabulary-leak": ("fix-data", "a term of another vocabulary sits in the relationship type slot; move it in the source payload"),
+    "ownership-contradiction": ("fix-data", "the consumer list and the consumer's own declaration disagree; the owner decides which is right"),
+    "edge-type-undefined": ("either", "an edge uses a type relations.json does not define; define the type or fix the edge"),
+    "edge-endpoint-unknown": ("fix-data", "an edge endpoint is not in projects.json; fix the id"),
+    "edge-endpoint-concept": ("either", "the endpoint concept is not allowed for this type; fix the edge or widen the type"),
+    "edge-impact-invalid": ("fix-data", "set impact to high, medium or low on the edge"),
+    "ownership-edge-gap": ("fix-data", "add a dependency edge or drop the consumer claim; the owner decides"),
+    "axiom-self-loop": ("fix-data", "an edge points a project at itself; remove it or retarget it"),
+    "axiom-asymmetry": ("either", "both directions of an asymmetric type exist; drop one edge, or if both are real the axiom is wrong"),
+    "axiom-transitive-cycle": ("either", "a transitive type forms a cycle; break the cycle in the data, or fix the axiom if cycles are legitimate"),
+}
 
 # ---------------------------------------------------------------------------
 # CLI
@@ -277,7 +310,9 @@ def apply_baseline(violations: list[Violation], issues: list[dict], today: dt.da
     for key in sorted(by_key):
         bucket = "baselined" if key in issue_keys else "new"
         for violation in by_key[key]:
-            out[bucket].append({"key": key, "rule": violation.rule, "subject": violation.subject, "message": violation.message})
+            remedy, hint = REMEDIES.get(violation.rule, ("either", "no remedy declared for this rule"))
+            out[bucket].append({"key": key, "rule": violation.rule, "subject": violation.subject, "message": violation.message,
+                                "remedy": remedy, "hint": hint})
     for issue in sorted(issues, key=lambda i: i["id"]):
         key = f"{issue['rule']}:{issue['subject']}"
         review_by = dt.date.fromisoformat(issue["review_by"])

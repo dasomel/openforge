@@ -108,7 +108,8 @@ class GraphTests(unittest.TestCase):
                 ws = self.ws()
                 ws.only_edge(edge_type)
                 _, result = ws.graph_json()
-                self.assertEqual(result["inverse_edges"], [{"source": "kairos", "target": "cka-lab", "type": inverse, "of": edge_type, "impact": "medium"}])
+                self.assertEqual(result["inverse_edges"], [{"source": "kairos", "target": "cka-lab", "type": inverse, "derived": True, "via": edge_type,
+                                                          "premises": [f"cka-lab->kairos:{edge_type}"], "impact": "medium"}])
                 self.assertEqual([p for p, *_ in ws.impact("cka-lab")], ["kairos"] if forward else [])
                 self.assertEqual([p for p, *_ in ws.impact("kairos")], ["cka-lab"] if backward else [])
 
@@ -125,7 +126,8 @@ class GraphTests(unittest.TestCase):
     def test_shared_contract_is_symmetric_on_the_real_registry(self):
         # relationships.json stores narwhal -> kubemetal (shared-contract) only; the reverse is derived, not stored.
         _, result = self.ws().graph_json()
-        self.assertIn({"source": "kubemetal", "target": "narwhal", "type": "shared-contract", "of": "shared-contract", "impact": "medium"}, result["inverse_edges"])
+        self.assertIn({"source": "kubemetal", "target": "narwhal", "type": "shared-contract", "derived": True, "via": "shared-contract",
+                       "premises": ["narwhal->kubemetal:shared-contract"], "impact": "medium"}, result["inverse_edges"])
         row = next(r for r in self.ws().impact("kubemetal") if r[0] == "narwhal")
         self.assertEqual(row, ("narwhal", "medium", 1, ["shared-contract"]))
 
@@ -153,7 +155,7 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(ws.impact("narwhal"), self.NARWHAL_ALL)
         _, result = ws.graph_json("--impact", "narwhal")
         by_project = {r["project"]: r["path"] for r in result["affected"]}
-        self.assertEqual(by_project["clusterdeck"], [{"from": "narwhal", "to": "clusterdeck", "type": "consumes", "impact": "low"}])
+        self.assertEqual(by_project["clusterdeck"], [{"from": "narwhal", "to": "clusterdeck", "type": "consumes", "impact": "low", "derived": True}])
         for unreachable in ("cka-lab", "kairos", "narwhal", "siqoq", "kube-ready-box", "dasomel-github-io"):
             self.assertNotIn(unreachable, by_project)
 

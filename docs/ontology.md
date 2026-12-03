@@ -4,14 +4,14 @@ Korean: [ontology-ko.md](ontology-ko.md)
 
 The ontology gives the OpenForge portfolio registry a shared meaning: which concepts exist, which values each field may take, what each value means, and how registry fields map to concepts. It lives in `ontology/` as an independent area with its own data, schemas and validator, and it is validated in CI.
 
-Status: Phase 1 (vocabulary, schema validation, baseline) and Phase 2 (relation semantics, graph check, impact query) are implemented. Phases 3-4 are a roadmap and are **not implemented** (see below). Tracking: [#207](https://github.com/dasomel/openforge/issues/207).
+Status: Phase 1 (vocabulary, schema validation, baseline), Phase 2 (relation semantics, graph check, impact query) and the axiom work (relation axioms, data-axiom rules, derived-edge provenance, remedy hints, external alignment) are implemented. Phases 3-4 are a roadmap and are **not implemented** (see below). Tracking: [#207](https://github.com/dasomel/openforge/issues/207), [#210](https://github.com/dasomel/openforge/issues/210).
 
 ## Purpose and boundary
 
 - OpenForge is the source of truth for portfolio-level meaning. The ontology reads `portfolio/*.json` and never rewrites it.
 - It manages meaning and links only. Downstream repositories keep their own domain models; for example kubemetal's glossary entities are not merged in.
 - It is not RDF/OWL, JSON-LD or a graph database. It is JSON plus JSON Schema.
-- Concepts, mappings, relationships and human certification are borrowed from NVIDIA Auto Ontology. Metric and lineage ideas are deferred.
+- Concepts, mappings, relationships and human certification are borrowed from NVIDIA Auto Ontology. Metric and lineage ideas are deferred. The axiom work borrows ideas from deeplethe/utopia (see Influences and attribution).
 
 ## Files
 
@@ -24,7 +24,7 @@ Status: Phase 1 (vocabulary, schema validation, baseline) and Phase 2 (relation 
 | `ontology/schemas/*.schema.json` | Published contracts for the four file kinds |
 | `ontology/scripts/validate_ontology.py` | The validator (stdlib only); `ontology_common.py` holds shared helpers |
 | `ontology/scripts/check_graph.py` | Graph check and `--impact` query (stdlib only) |
-| `tests/test_ontology.py`, `tests/test_ontology_graph.py` | Tests; expected values are hand-derived from the requirements |
+| `tests/test_ontology.py`, `tests/test_ontology_graph.py`, `tests/test_ontology_axioms.py` | Tests; expected values are hand-derived from the requirements |
 
 Scripts never import from `templates/scripts/`. Registry files are read only through paths declared in concept mappings, relative to `--source-root` (default: the repository root).
 
@@ -93,12 +93,88 @@ The semantics are grounded in the `scope` text of the 23 edges. For example, `pr
 | `edge-endpoint-concept` | the endpoint's concept (Project) is not allowed for that type |
 | `edge-impact-invalid` | an edge has no `impact` or one outside high|medium|low (the edge is skipped by inverse derivation and impact queries) |
 | `ownership-edge-gap` | a consumer of a capability has no edge, in either direction, whose type counts as a dependency with the owner (D17) |
+| `axiom-self-loop`, `axiom-asymmetry`, `axiom-transitive-cycle` | an edge breaks a declared relation axiom (see Relation axioms) |
 
 Informational only (never fail): edges whose project pair has no ownership counterpart, isolated projects (no edge, no ownership pair), and gap pairs that `validate_ontology.py` already reports as `ownership-contradiction` (not reported twice, D18). The baseline works as in Phase 1; `check_graph.py` and `validate_ontology.py` each baseline only their own rules (D19). Exit codes: 0 clean, 1 failure, 2 unusable input.
 
 ## Impact query
 
 `python3 ontology/scripts/check_graph.py --impact narwhal [--min-impact low|medium|high]` lists the projects a change in `narwhal` can reach through impact-propagating edges, following the declared direction. Each row shows the path and its strength: the weakest edge impact on the path, because a chain is only as strong as its weakest link (D21). Edges below `--min-impact` (default `low`, all edges) are skipped, so a path containing a weaker edge is excluded. A path may continue past an edge only if its type is `transitive`; a non-transitive edge may appear only as the last hop (D22). Each project is reported once, by the valid path with the highest strength, then the fewest hops; rows are ranked by strength, then hops, then name. Unknown project: exit 2. Ownership pairs carry no impact value, so they do not take part.
+
+## Relation axioms
+
+`relations.json` may declare two optional boolean axioms per type, next to `symmetric` and `transitive`: `asymmetric` (A->B rules out B->A) and `irreflexive` (no edge from a project to itself). Absent means `false`.
+
+| Type | `irreflexive` | `asymmetric` | Why |
+|------|---------------|--------------|-----|
+| `consumes`, `provides` | yes | yes | one relation seen from both ends; a mutual pair is a dependency loop, and none of the 10 edges has one |
+| `standardizes` | yes | yes | the `note` says an adopter does not standardize back; none of the 10 edges has a reverse |
+| `reference-implementation` | yes | yes | the reverse flow is already `standardizes`; the 1 edge has no reverse |
+| `depends-on`, `implements` | yes | yes | reserved, no edges; a mutual hard dependency or implementation is a cycle by meaning |
+| `shared-contract` | yes | no | symmetric by definition, so asymmetry would contradict it; a contract with oneself is meaningless |
+| `control-surface`, `security-impact` | yes | no | reserved, no edges, and two projects controlling or affecting each other is plausible, so no claim is made (D28) |
+
+Values come from the `scope` and `note` text of the edges, and were measured against `relationships.json` before being declared: current data violates none of them, so no baseline entry was added (D28).
+
+**Definition checks.** `validate_ontology.py` first checks that the definitions do not contradict each other. A contradictory ontology makes every data finding suspect, so any failure is the rule `ontology-inconsistent`, cannot be baselined, and makes `check_graph.py` stop before its data checks (and `--impact` exit 2) (D24).
+
+| Subject | Fails when |
+|---------|------------|
+| `<type>:symmetric+asymmetric` | both flags are true |
+| `<type>:symmetric-impact` | `symmetric` but `propagates_impact` is not `both` |
+| `<type>:self-inverse+asymmetric` | the inverse names the type itself and it is `asymmetric` |
+| `<type>:inverse-not-mutual` | the inverse is itself a defined type whose inverse is not this type |
+
+A type whose inverse names itself without being `symmetric` is only a warning (`self-inverse-not-symmetric`, listed under `warnings`, exit code unchanged): the fix is to set `symmetric`. The contradiction between `transitive` and a functional-style flag is not checked because no such flag exists; add the check together with the flag.
+
+## Data-axiom rules
+
+`check_graph.py` checks the asserted edges against the declared axioms. Each rule reports one finding per group, in sorted order, with a canonical subject so it can be baselined (D26).
+
+| Rule | Subject | Fires when |
+|------|---------|------------|
+| `axiom-self-loop` | `<type>:<project>` | source equals target for an `irreflexive` type |
+| `axiom-asymmetry` | `<type>:<a><-><b>` (a < b) | both `a->b` and `b->a` exist for an `asymmetric` type |
+| `axiom-transitive-cycle` | `<type>:<members, sorted>` | members of one strongly connected group form a cycle of one `transitive` type (depth-first reachability) |
+
+One fault is one finding: a self-loop is not also a cycle, and an asymmetric pair is not also reported as a 2-cycle. Cycles are per type; an edge of another type never closes one.
+
+## Derived-edge provenance
+
+Inverse and symmetric edges are still derived, never stored (D8). Each derived edge in `inverse_edges` now has `derived: true`, `via` (the relation type whose axiom fired) and `premises` (the asserted edges it follows from, as `source->target:type`). If an asserted edge already states the same fact, the derived edge is dropped and counted in `summary.derived_suppressed`: asserted wins. On the current registry 8 of 23 candidates are suppressed (the `consumes`/`provides` pairs) and 15 remain. With several premises for one derived edge, the strongest impact is kept (D25). `--impact` marks a hop followed against the stored edge direction, when the inverse is not asserted, as `derived: true` (`*` in text).
+
+## Remedy hints
+
+Every rule declares where its fix usually lives, shown on each finding in text and JSON as `remedy` and `hint`:
+
+- `fix-data`: the registry is wrong (for example `axiom-self-loop`, `ownership-edge-gap`);
+- `fix-ontology`: the ontology definition is wrong (for example `ontology-inconsistent`);
+- `either`: decide which side is right (for example `axiom-asymmetry`, where both edges may be real and the axiom wrong).
+
+The table lives in `ontology_common.py` (`REMEDIES`); a test fails when a rule has no entry (D27).
+
+## External alignment
+
+A concept may carry `alignments[]`: `{vocabulary, term_iri, match, note}`. `vocabulary` is a label for the outside vocabulary (`doap`, `prov-o`), not an id from `ontology/vocabularies/`. `term_iri` must be an `http(s)` IRI; `match` is `exact|close|broader|narrower|related`, read from the concept's side (`broader` means the outside term is wider than the concept); `note` says why. Nothing is fetched and the shape is checked by the schema. Every alignment is `proposed` like everything else (D29).
+
+| Concept | Term | Match |
+|---------|------|-------|
+| Project | `http://usefulinc.com/ns/doap#Project` | close |
+| Project | `https://schema.org/SoftwareSourceCode` | related |
+| Maintainer | `http://xmlns.com/foaf/0.1/Agent`, `http://www.w3.org/ns/prov#Agent` | broader |
+| Decision, LegacyEvidence, SecurityFinding | `http://www.w3.org/ns/prov#Entity` | broader |
+| Standard | `http://purl.org/dc/terms/Standard` | close |
+
+## Influences and attribution
+
+The axiom work adopts ideas from [deeplethe/utopia](https://github.com/deeplethe/utopia), licensed Apache-2.0, which is compatible with OpenForge's Apache-2.0. The ideas are reimplemented in stdlib Python; **no utopia code and no ontology pack data is copied** (schema.org data is CC BY-SA 3.0 and is not imported). Ideas taken: checking the ontology's own consistency before any data (definition contradictions), data-axiom checks with deterministic grouping, derived facts with `via` and `premises` where an asserted fact wins over a derived one, and remedy hints that say whether the fix belongs upstream in the data or in the ontology.
+
+## Deferred designs (Phase 3)
+
+Not implemented; recorded so a later change can start from them.
+
+- **Bitemporal model.** Facts would carry `valid_from`/`valid_to` (when true in the world) and `recorded_at` (when the registry learned it), plus `supersedes`. Corrections are append-only: a wrong fact is closed and superseded, never edited in place.
+- **Candidate-term flow.** Values that fail `unknown-term` would be collected as candidates. A maintainer can dismiss one as a flag with a count; nothing is promoted into a term or an axiom automatically.
 
 ## Certification
 
@@ -155,9 +231,15 @@ Move `ontology/` to its own repository when any of these holds: a project outsid
 | D21 | Path impact is the minimum edge impact along the path; `--min-impact` and ranking use it | A chain is only as strong as its weakest link; the old maximum made a `low` tail look `high` | A path through one weak edge ranks low even if the rest is strong | Show the per-edge impacts (already in the path) |
 | D22 | Multi-hop propagation continues only through `transitive: true` types; a non-transitive edge may only be the last hop; among valid paths pick the highest D21 strength, then the fewest hops | A narwhal change must not reach every project OpenForge `standardizes`; standards do not change because a reference implementation did | Reachability is smaller; a missed transitive reading shows as a missing project | Flip `transitive` in `relations.json` |
 | D23 | `reference-implementation` propagates forward (reference implementation to OpenForge), non-transitive | The reference's change can prompt a rule review but does not change the rule; the standard-to-implementation flow is already `standardizes` | OpenForge appears in `--impact narwhal` as a review prompt, not a hard break | Change `propagates_impact` |
+| D24 | Relation definitions are checked for self-contradiction first (`ontology-inconsistent`); failure is not baselinable and stops `check_graph.py` before data checks and `--impact` with exit 2. A self-inverse type that is not `symmetric` is a warning, not a failure | A contradictory ontology makes every data finding suspect | A definition error hides data findings until fixed | Allow baselining the rule |
+| D25 | Derived edges carry `derived`, `via`, `premises` (replacing `of`, which `via` duplicates); an asserted edge wins and is counted in `derived_suppressed`; several premises keep the strongest impact; `--impact` marks derived hops | Provenance for every derived fact; no duplicate facts; output independent of file order | JSON consumers of `of` must read `via` (none exist yet) | Keep both fields |
+| D26 | Data-axiom rules run on asserted edges, one finding per group with a sorted canonical subject; a self-loop is not a cycle and an asymmetric pair is not a 2-cycle | One fault, one finding; stable baseline keys | A two-node loop of an asymmetric transitive type shows only as `axiom-asymmetry` | Report both |
+| D27 | Each rule has a `remedy` (`fix-data`, `fix-ontology`, `either`) and a hint in `REMEDIES`, shown on every finding | The reader learns which side to edit; utopia ADR-0017 | A new rule must add an entry (a test enforces it) | None |
+| D28 | `irreflexive` on all nine types; `asymmetric` on `consumes`, `provides`, `standardizes`, `reference-implementation`, `depends-on`, `implements`; not declared on `control-surface`, `security-impact` or `shared-contract`. Policy: a violation that shows the axiom is wrong means do not declare the axiom, not baseline it | Values follow the edges' meaning and were measured: no current violation, no baseline entry | Reserved types are declared from meaning, not data | Flip a flag in `relations.json` |
+| D29 | `alignments[]` on concepts with a five-level `match`, `http(s)` IRIs only, all `proposed`; only defensible matches, no network fetch, no imported term data | Links to well-known vocabularies without a dependency or a licence question | Some concepts stay unaligned | Add alignments in a reviewed change |
 
-## Roadmap (Phase 2 implemented; Phases 3-4 not yet implemented)
+## Roadmap (Phase 2 and the axiom work implemented; Phases 3-4 not yet implemented)
 
 - **Phase 2: typed relationship graph.** Implemented: see Relation semantics, Graph check and Impact query above.
-- **Phase 3: evidence and lineage.** Starts only when a concrete question names it.
+- **Phase 3: evidence and lineage.** Starts only when a concrete question names it. Deferred designs: the bitemporal model and the candidate-term flow (see Deferred designs).
 - **Phase 4: AI/MCP semantic query.** Starts only when a consumer exists.

@@ -4,7 +4,10 @@
 Builds the graph from portfolio/relationships.json edges plus capability-ownership owner->consumer pairs,
 interprets edges with ontology/relations.json, and derives inverse edges instead of requiring them to be stored (D8).
 
-Checks: undefined edge type, unknown endpoint project, disallowed endpoint concept, missing/invalid impact, `ownership-edge-gap`.
+First the relation definitions are checked for self-contradiction (`ontology-inconsistent`); if they fail, no data check runs (A1).
+Checks: undefined edge type, unknown endpoint project, disallowed endpoint concept, missing/invalid impact, `ownership-edge-gap`,
+and the axiom rules `axiom-self-loop`, `axiom-asymmetry`, `axiom-transitive-cycle` (A2).
+Derived inverse/symmetric edges carry `derived`, `via` and `premises`; an asserted edge that says the same fact wins (A3).
 Informational only: edges without an ownership counterpart, isolated projects.
 `--impact <project>` lists the projects reachable through impact-propagating edges instead of checking.
 
@@ -21,7 +24,7 @@ from ontology_common import (
     GRAPH_RULES, ONTOLOGY_DIR, Violation, add_common_args, apply_baseline, load_json,
     parse_today, schema_definition_errors, schema_errors,
 )
-from validate_ontology import OWNERSHIP, PROJECTS, RELATIONSHIPS, check_ownership_contradictions
+from validate_ontology import OWNERSHIP, PROJECTS, RELATIONSHIPS, check_ownership_contradictions, check_relation_axioms
 
 IMPACT_RANK = {"low": 1, "medium": 2, "high": 3}
 RANK_NAME = {rank: name for name, rank in IMPACT_RANK.items()}
@@ -78,16 +81,77 @@ def check_edges(data: dict, out: list[Violation]) -> list[dict]:
     return valid
 
 
-def derive_inverse_edges(valid: list[dict], relations: dict) -> list[dict]:
-    """D8: inverse edges come from relations.json `inverse`; a stored edge that already says the same thing is not duplicated."""
+def derive_inverse_edges(valid: list[dict], relations: dict) -> tuple[list[dict], int]:
+    """D8/D25: inverse edges come from relations.json `inverse`. Returns (derived edges, number suppressed).
+
+    A derived edge names the relation type whose axiom fired (`via`) and the asserted edges it follows from (`premises`).
+    A stored edge that already states the same fact wins (ADR-0002 of utopia: asserted beats derived): the derived edge is dropped and counted.
+    Several premises for one derived edge keep the strongest impact, so the result does not depend on file order.
+    """
     stored = {(e["source"], e["target"], e["type"]) for e in valid}
-    derived = {}
+    derived: dict[tuple, dict] = {}
+    suppressed: set[tuple] = set()
     for edge in valid:
-        inverse = relations[edge["type"]]["inverse"]
-        key = (edge["target"], edge["source"], inverse)
-        if key not in stored:
-            derived[key] = {"source": key[0], "target": key[1], "type": inverse, "of": edge["type"], "impact": edge["impact"]}
-    return [derived[k] for k in sorted(derived)]
+        key = (edge["target"], edge["source"], relations[edge["type"]]["inverse"])
+        if key in stored:
+            suppressed.add(key)
+            continue
+        row = derived.setdefault(key, {"source": key[0], "target": key[1], "type": key[2], "derived": True, "via": edge["type"],
+                                       "premises": [], "impact": edge["impact"]})
+        row["premises"] = sorted({*row["premises"], edge_label(edge)})
+        if IMPACT_RANK[edge["impact"]] > IMPACT_RANK[row["impact"]]:
+            row["impact"] = edge["impact"]
+    return [derived[k] for k in sorted(derived)], len(suppressed)
+
+
+def check_axioms(valid: list[dict], relations: dict, out: list[Violation]) -> None:
+    """A2 (D26): data against the declared axioms. Each group is reported once, in sorted order, over asserted edges only.
+
+    A self-loop is reported by `axiom-self-loop` alone: the cycle search ignores it, and an asymmetric pair of two nodes is not
+    reported again as a 2-cycle, so one fault is one finding.
+    """
+    by_type: dict[str, list[dict]] = {}
+    for edge in valid:
+        by_type.setdefault(edge["type"], []).append(edge)
+    for etype in sorted(by_type):
+        rel, edges = relations[etype], by_type[etype]
+        pairs = {(e["source"], e["target"]) for e in edges}
+        if rel.get("irreflexive"):
+            for node in sorted({s for s, t in pairs if s == t}):
+                out.append(Violation("axiom-self-loop", f"{etype}:{node}", f"relationships.json: {node} has a '{etype}' edge to itself but '{etype}' is irreflexive"))
+        asymmetric_pairs = set()
+        if rel.get("asymmetric"):
+            asymmetric_pairs = {(s, t) for s, t in pairs if s < t and (t, s) in pairs}
+            for a, b in sorted(asymmetric_pairs):
+                out.append(Violation("axiom-asymmetry", f"{etype}:{a}<->{b}", f"relationships.json: both {a}->{b} and {b}->{a} exist as '{etype}' but '{etype}' is asymmetric"))
+        if rel["transitive"]:
+            graph: dict[str, list[str]] = {}
+            for s, t in sorted(pairs):
+                if s != t:
+                    graph.setdefault(s, []).append(t)
+            reach = {node: reachable(graph, node) for node in graph}
+            seen: set[str] = set()
+            for node in sorted(graph):  # a strongly connected group: every member reaches every other
+                group = sorted(n for n in reach[node] if n in reach and node in reach[n]) if node in reach[node] else []
+                if not group or node in seen:
+                    continue
+                seen.update(group)
+                if len(group) == 2 and tuple(group) in asymmetric_pairs:
+                    continue
+                out.append(Violation("axiom-transitive-cycle", f"{etype}:{','.join(group)}",
+                                     f"relationships.json: '{etype}' is transitive but {', '.join(group)} form a cycle of '{etype}' edges"))
+
+
+def reachable(graph: dict[str, list[str]], start: str) -> set[str]:
+    """Nodes reachable from `start` by one or more edges (depth-first, iterative)."""
+    found: set[str] = set()
+    stack = list(graph.get(start, []))
+    while stack:
+        node = stack.pop()
+        if node not in found:
+            found.add(node)
+            stack.extend(graph.get(node, []))
+    return found
 
 
 def ownership_pairs(capabilities: list[dict]) -> dict[tuple[str, str], str]:
@@ -137,15 +201,16 @@ def impact_paths(valid: list[dict], relations: dict, start: str, min_rank: int) 
     Optimal substructure fails for (strength, hops), so search per strength threshold: the first (highest) threshold at
     which a project is reachable is its strength, and a breadth-first search over edges >= threshold gives its fewest hops.
     """
-    flows: list[tuple[str, str, str, str, int, bool]] = []  # (from, to, type, impact, rank, transitive)
+    stored = {(e["source"], e["target"], e["type"]) for e in valid}
+    flows: list[tuple[str, str, str, str, int, bool, bool]] = []  # (from, to, type, impact, rank, transitive, derived)
     for e in valid:
         rel, rank = relations[e["type"]], IMPACT_RANK.get(e.get("impact"), 1)
         if rank < min_rank:
             continue
         if rel["propagates_impact"] in ("forward", "both"):
-            flows.append((e["source"], e["target"], e["type"], e["impact"], rank, rel["transitive"]))
-        if rel["propagates_impact"] in ("reverse", "both"):
-            flows.append((e["target"], e["source"], e["type"], e["impact"], rank, rel["transitive"]))
+            flows.append((e["source"], e["target"], e["type"], e["impact"], rank, rel["transitive"], False))
+        if rel["propagates_impact"] in ("reverse", "both"):  # against the stored direction: a derived hop unless the inverse is asserted (A3)
+            flows.append((e["target"], e["source"], e["type"], e["impact"], rank, rel["transitive"], (e["target"], e["source"], rel["inverse"]) not in stored))
     chosen: dict[str, tuple] = {}
     for threshold in range(max(IMPACT_RANK.values()), min_rank - 1, -1):
         out: dict[str, list[tuple]] = {}
@@ -158,7 +223,7 @@ def impact_paths(valid: list[dict], relations: dict, start: str, min_rank: int) 
             layer: dict[str, tuple] = {}
             for node in frontier:
                 for f in out.get(node, []):
-                    path = expandable[node] + ((f[0], f[2], f[3], f[1]),)
+                    path = expandable[node] + ((f[0], f[2], f[3], f[1], f[6]),)
                     if f[5]:
                         if f[1] not in expandable and (f[1] not in layer or path < layer[f[1]]):
                             layer[f[1]] = path
@@ -176,32 +241,50 @@ def impact_paths(valid: list[dict], relations: dict, start: str, min_rank: int) 
             if project != start and project not in chosen:
                 chosen[project] = path
     rows = [{"project": p, "strength": RANK_NAME[min(IMPACT_RANK[h[2]] for h in path)], "hops": len(path),
-             "path": [{"from": f, "type": t, "impact": i, "to": to} for f, t, i, to in path]} for p, path in chosen.items()]
+             "path": [{"from": f, "type": t, "impact": i, "to": to, "derived": d} for f, t, i, to, d in path]} for p, path in chosen.items()]
     return sorted(rows, key=lambda r: (-IMPACT_RANK[r["strength"]], r["hops"], r["project"]))
+
+
+def inconsistent_result(data: dict, errors: list[Violation], today) -> dict:
+    """A1: the relation definitions contradict themselves, so no data check runs; the findings cannot be baselined."""
+    result = apply_baseline(errors, [], today)
+    s = data
+    return {"ok": False, "today": today.isoformat(), "stopped": "ontology-inconsistent",
+            "summary": {"projects": len(s["projects"]), "edges": len(s["edges"]), "inverse_edges": 0, "derived_suppressed": 0, "ownership_pairs": 0},
+            "rules": {"ontology-inconsistent": {"new": len(errors), "baselined": 0}}, **result,
+            "informational": {"edges_without_ownership": [], "isolated_projects": [], "ownership_pairs_reported_by_ownership_contradiction": []},
+            "inverse_edges": []}
 
 
 def check(root: Path, ontology_dir: Path, today) -> dict:
     data = load_inputs(root, ontology_dir)
+    errors, _ = check_relation_axioms(data["relations"])
+    if errors:
+        return inconsistent_result(data, errors, today)
     violations: list[Violation] = []
     valid = check_edges(data, violations)
+    check_axioms(valid, data["relations"], violations)
     covered = check_ownership_gaps(data, valid, root, violations)
     result = apply_baseline(violations, [i for i in data["issues"] if i["rule"] in GRAPH_RULES], today)
     rules: dict[str, dict] = {}
     for bucket in ("new", "baselined"):
         for v in result[bucket]:
             rules.setdefault(v["rule"], {"new": 0, "baselined": 0})[bucket] += 1
-    inverse = derive_inverse_edges(valid, data["relations"])
+    inverse, suppressed = derive_inverse_edges(valid, data["relations"])
     info = informational(data, valid)
     info["ownership_pairs_reported_by_ownership_contradiction"] = covered
     ok = not (result["new"] or result["stale"] or result["expired"])
     return {"ok": ok, "today": today.isoformat(),
             "summary": {"projects": len(data["projects"]), "edges": len(data["edges"]), "inverse_edges": len(inverse),
-                        "ownership_pairs": len(ownership_pairs(data["capabilities"]))},
+                        "derived_suppressed": suppressed, "ownership_pairs": len(ownership_pairs(data["capabilities"]))},
             "rules": rules, **result, "informational": info, "inverse_edges": inverse}
 
 
 def impact(root: Path, ontology_dir: Path, project: str, min_impact: str) -> dict:
     data = load_inputs(root, ontology_dir)
+    errors, _ = check_relation_axioms(data["relations"])
+    if errors:
+        raise Unusable("ontology-inconsistent: " + "; ".join(v.message for v in errors))
     if project not in data["projects"]:
         raise Unusable(f"unknown project '{project}' (not in {PROJECTS})")
     valid = check_edges(data, [])
@@ -211,14 +294,16 @@ def impact(root: Path, ontology_dir: Path, project: str, min_impact: str) -> dic
 
 def render_check(result: dict) -> str:
     s = result["summary"]
-    lines = [f"graph check: {'PASS' if result['ok'] else 'FAIL'} (today {result['today']})",
-             f"projects={s['projects']} edges={s['edges']} inverse_edges={s['inverse_edges']} ownership_pairs={s['ownership_pairs']}",
-             "findings per rule:"]
+    lines = [f"graph check: {'PASS' if result['ok'] else 'FAIL'} (today {result['today']})"]
+    if result.get("stopped"):
+        lines.append(f"stopped before the data checks: {result['stopped']}")
+    lines += [f"projects={s['projects']} edges={s['edges']} inverse_edges={s['inverse_edges']} derived_suppressed={s['derived_suppressed']} ownership_pairs={s['ownership_pairs']}",
+              "findings per rule:"]
     lines += [f"  {rule}: new={c['new']} baselined={c['baselined']}" for rule, c in sorted(result["rules"].items())] or ["  (none)"]
     for title, bucket in (("NEW findings", "new"), ("baselined findings", "baselined")):
         if result[bucket]:
             lines.append(f"{title}:")
-            lines += [f"  [{v['rule']}] {v['message']}  ({v['key']})" for v in result[bucket]]
+            lines += [f"  [{v['rule']}] {v['message']}  ({v['key']})\n      remedy: {v['remedy']} - {v['hint']}" for v in result[bucket]]
     for title, bucket in (("STALE baseline entries (no longer reproduce)", "stale"), ("EXPIRED baseline entries (review_by passed)", "expired"),
                           ("warning: baseline entries expiring soon", "expiring")):
         if result[bucket]:
@@ -235,8 +320,10 @@ def render_check(result: dict) -> str:
 def render_impact(result: dict) -> str:
     lines = [f"impact of a change in {result['project']} (min-impact {result['min_impact']}): {len(result['affected'])} project(s)"]
     for row in result["affected"]:
-        chain = result["project"] + "".join(f" -[{h['type']}:{h['impact']}]-> {h['to']}" for h in row["path"])
+        chain = result["project"] + "".join(f" -[{h['type']}:{h['impact']}{'*' if h['derived'] else ''}]-> {h['to']}" for h in row["path"])
         lines.append(f"  {row['strength']:<6} {row['project']}  hops={row['hops']}  {chain}")
+    if any(h["derived"] for row in result["affected"] for h in row["path"]):
+        lines.append("  * = derived hop: followed against the stored edge direction (inverse of an asserted edge, nothing asserted for it)")
     return "\n".join(lines)
 
 
