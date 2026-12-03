@@ -1,0 +1,135 @@
+{
+  "version": "openforge-ontology-vocabulary/v1",
+  "id": "relationship-type",
+  "concept": "RelationshipType",
+  "label": "Relationship type",
+  "definition": "Kinds of directed edge in `relationships.json`. Must equal `relationship_types` there (R3'). Direction, inverse and propagation semantics arrive in Phase 2.",
+  "terms": [
+    {
+      "id": "consumes",
+      "definition": "Source depends on or integrates a capability of the target.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      },
+      "usage": "active"
+    },
+    {
+      "id": "control-surface",
+      "definition": "Source is an operational or user control surface for the target; declared but unused in the registry.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      },
+      "usage": "reserved"
+    },
+    {
+      "id": "depends-on",
+      "definition": "Source has a hard build or runtime dependency on the target; declared but unused in the registry.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      },
+      "usage": "reserved"
+    },
+    {
+      "id": "implements",
+      "definition": "Source implements a standard or capability defined by the target; declared but unused in the registry.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      },
+      "usage": "reserved"
+    },
+    {
+      "id": "provides",
+      "definition": "Source exposes a capability that the target consumes.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      },
+      "usage": "active"
+    },
+    {
+      "id": "reference-implementation",
+      "definition": "Source's project experience feeds a reusable rule of the target standard (narwhal to openforge).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      },
+      "usage": "active"
+    },
+    {
+      "id": "security-impact",
+      "definition": "A change in source may alter a trust or authorization boundary of the target; declared but unused in the registry.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      },
+      "usage": "reserved"
+    },
+    {
+      "id": "shared-contract",
+      "definition": "Projects share a portable contract without a hard runtime dependency.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      },
+      "usage": "active"
+    },
+    {
+      "id": "standardizes",
+      "definition": "Source publishes a rule or contract that is expected to influence the target (openforge to its adopters).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      },
+      "usage": "active"
+    }
+  ]
+}

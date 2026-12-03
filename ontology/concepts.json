@@ -1,0 +1,622 @@
+{
+  "version": "openforge-ontology-concepts/v1",
+  "concepts": [
+    {
+      "id": "Capability",
+      "label": "Capability",
+      "definition": "A cross-project ability with exactly one owning project and zero or more consuming projects.",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [
+        "Project",
+        "CapabilityAvailability"
+      ],
+      "mappings": [
+        {
+          "source": "portfolio/capability-ownership.json",
+          "path": "$.capabilities[*].id",
+          "meaning": "Capability identifier."
+        },
+        {
+          "source": "portfolio/capability-ownership.json",
+          "path": "$.capabilities[*].owner",
+          "meaning": "Single owning project.",
+          "references": "project"
+        },
+        {
+          "source": "portfolio/capability-ownership.json",
+          "path": "$.capabilities[*].consumers[*]",
+          "meaning": "Projects expected to consume the capability.",
+          "references": "project"
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "CapabilityAvailability",
+      "label": "Capability availability",
+      "definition": "Whether and how a project can use another project's capability (peer, unavailable, not-applicable). Not a relationship type (D6).",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [
+        "Relationship",
+        "Capability"
+      ],
+      "mappings": [
+        {
+          "source": "portfolio/projects.json",
+          "path": "$.projects[*].status.proposed_relationships[*].type",
+          "meaning": "Observed in beluga's status payload: `peer`, `unavailable` and `not-applicable` are used in the relationship `type` slot."
+        },
+        {
+          "source": "portfolio/capability-ownership.json",
+          "path": "$.policy.allowed_relationships[*]",
+          "meaning": "Policy list that mixes relationship and availability terms; not validated (D14)."
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Category",
+      "label": "Category",
+      "definition": "Subject-area grouping of a project.",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [
+        "Project"
+      ],
+      "mappings": [
+        {
+          "source": "portfolio/projects.json",
+          "path": "$.projects[*].category",
+          "meaning": "Project category.",
+          "vocabulary": "category"
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Decision",
+      "label": "Decision",
+      "definition": "A recorded architecture decision, identified as `<project-id>:ADR-<NNNN>` so per-repository numbering cannot collide (D9).",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [
+        "Standard"
+      ],
+      "mappings": [
+        {
+          "source": "docs/adr",
+          "path": "*.md",
+          "meaning": "OpenForge's own ADRs; English files only, `-ko` twins excluded.",
+          "kind": "adr-dir"
+        },
+        {
+          "source": "portfolio/relationships.json",
+          "path": "$.standards[*].id",
+          "meaning": "Standard id `adr-<NNNN>-<slug>` that resolves to `<source>:ADR-<NNNN>`.",
+          "references": "decision"
+        },
+        {
+          "source": "portfolio/relationships.json",
+          "path": "$.standards[*].source",
+          "meaning": "Project that owns the decision.",
+          "references": "project"
+        },
+        {
+          "source": "portfolio/relationships.json",
+          "path": "$.standards[*].affected_projects[*].project",
+          "meaning": "Project affected by the decision.",
+          "references": "project"
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "DesignArchetype",
+      "label": "Design archetype",
+      "definition": "Product UI archetype declared in a project's DESIGN.md. Different concept from PortfolioArchetype (D4).",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [
+        "PortfolioArchetype"
+      ],
+      "mappings": [
+        {
+          "source": "templates/portfolio.example.yml",
+          "path": "archetype",
+          "meaning": "Per-repository design archetype in the audit configuration (simple `key: value` line parse).",
+          "kind": "yaml-key",
+          "vocabulary": "design-archetype"
+        },
+        {
+          "source": "templates/scripts/audit-portfolio.py",
+          "path": "VALID_ARCHETYPES",
+          "meaning": "Archetypes the audit's DESIGN.md archetype check accepts.",
+          "kind": "python-set",
+          "vocabulary": "design-archetype",
+          "parity": true
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Domain",
+      "label": "Domain",
+      "definition": "A free-form topic tag describing what a project works on.",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [
+        "Project"
+      ],
+      "mappings": [
+        {
+          "source": "portfolio/projects.json",
+          "path": "$.projects[*].domains[*]",
+          "meaning": "Domain tag of a project.",
+          "vocabulary": "domain"
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ExternalContribution",
+      "label": "External contribution",
+      "definition": "An issue or pull request from outside the maintainer set that was observed and recorded.",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [
+        "Project"
+      ],
+      "mappings": [
+        {
+          "source": "portfolio/external-contributions.json",
+          "path": "$.entries[*].id",
+          "meaning": "Contribution identifier."
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "LegacyEvidence",
+      "label": "Legacy evidence",
+      "definition": "A pre-existing artifact catalogued as candidate evidence, classified by evidence class and strength.",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [],
+      "mappings": [
+        {
+          "source": "portfolio/legacy-evidence-catalog.json",
+          "path": "$.entries[*].evidence_class",
+          "meaning": "Evidence class of the catalogued artifact."
+        },
+        {
+          "source": "portfolio/legacy-evidence-catalog.json",
+          "path": "$.entries[*].evidence_strength",
+          "meaning": "Strength of the evidence (measured, observed, contextual)."
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Maintainer",
+      "label": "Maintainer",
+      "definition": "The person accountable for maintaining a project.",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [
+        "Project"
+      ],
+      "mappings": [
+        {
+          "source": "portfolio/maintenance.json",
+          "path": "$.projects[*].maintenance_owner",
+          "meaning": "Maintenance owner of a project."
+        },
+        {
+          "source": "portfolio/maintenance.json",
+          "path": "$.projects[*].project",
+          "meaning": "Project the maintenance record is about.",
+          "references": "project"
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Milestone",
+      "label": "Milestone",
+      "definition": "A portfolio milestone with a status and, optionally, per-project statuses.",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [
+        "MilestoneStatus",
+        "Project"
+      ],
+      "mappings": [
+        {
+          "source": "portfolio/milestones.json",
+          "path": "$.milestones[*].id",
+          "meaning": "Milestone identifier."
+        },
+        {
+          "source": "portfolio/milestones.json",
+          "path": "$.milestones[*].projects.{keys}",
+          "meaning": "Projects participating in a milestone.",
+          "references": "project"
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "MilestoneStatus",
+      "label": "Milestone status",
+      "definition": "Lifecycle state of a milestone or of a project within one. Per-project values add `design-adopted` (D5').",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [
+        "Milestone",
+        "ProjectStatus"
+      ],
+      "mappings": [
+        {
+          "source": "portfolio/milestones.json",
+          "path": "$.milestones[*].status",
+          "meaning": "Milestone-level status.",
+          "vocabulary": "milestone-status"
+        },
+        {
+          "source": "portfolio/milestones.json",
+          "path": "$.milestones[*].projects.*",
+          "meaning": "Per-project status inside a milestone.",
+          "vocabulary": "milestone-project-status"
+        },
+        {
+          "source": "portfolio/milestones.json",
+          "path": "$.allowed_statuses[*]",
+          "meaning": "Registry's allowed milestone statuses.",
+          "vocabulary": "milestone-status",
+          "parity": true
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "PortfolioArchetype",
+      "label": "Portfolio archetype",
+      "definition": "Portfolio-level classification of what kind of project this is. Different concept from DesignArchetype (D4).",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [
+        "DesignArchetype",
+        "Category"
+      ],
+      "mappings": [
+        {
+          "source": "portfolio/projects.json",
+          "path": "$.projects[*].archetype",
+          "meaning": "Portfolio archetype of the project.",
+          "vocabulary": "portfolio-archetype"
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Project",
+      "label": "Project",
+      "definition": "A repository in the OpenForge portfolio, identified by its registry id.",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [
+        "Capability",
+        "Maintainer"
+      ],
+      "mappings": [
+        {
+          "source": "portfolio/projects.json",
+          "path": "$.projects[*].id",
+          "meaning": "Project identifier used by every other registry file."
+        },
+        {
+          "source": "portfolio/projects.json",
+          "path": "$.projects[*].repository",
+          "meaning": "GitHub `owner/name` of the project."
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ProjectStatus",
+      "label": "Project status",
+      "definition": "Development state of a project.",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [
+        "MilestoneStatus"
+      ],
+      "mappings": [
+        {
+          "source": "portfolio/projects.json",
+          "path": "$.projects[*].development_status",
+          "meaning": "Project development status.",
+          "vocabulary": "project-status"
+        },
+        {
+          "source": "portfolio/status.schema.json",
+          "path": "$.properties.development.properties.status.enum[*]",
+          "meaning": "Status enum of the publication payload.",
+          "vocabulary": "project-status",
+          "parity": true
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Relationship",
+      "label": "Relationship",
+      "definition": "A typed, directed edge between two portfolio projects.",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [
+        "RelationshipType",
+        "Project"
+      ],
+      "mappings": [
+        {
+          "source": "portfolio/relationships.json",
+          "path": "$.relationships[*].source",
+          "meaning": "Edge source project.",
+          "references": "project"
+        },
+        {
+          "source": "portfolio/relationships.json",
+          "path": "$.relationships[*].target",
+          "meaning": "Edge target project.",
+          "references": "project"
+        },
+        {
+          "source": "portfolio/relationships.json",
+          "path": "$.relationships[*].type",
+          "meaning": "Edge type.",
+          "vocabulary": "relationship-type"
+        },
+        {
+          "source": "portfolio/projects.json",
+          "path": "$.projects[*].status.proposed_relationships[*].target",
+          "meaning": "Target of a relationship proposed in a project's status payload.",
+          "references": "project"
+        },
+        {
+          "source": "portfolio/projects.json",
+          "path": "$.projects[*].status.proposed_relationships[*].type",
+          "meaning": "Type of a proposed relationship.",
+          "vocabulary": "relationship-type"
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "RelationshipType",
+      "label": "Relationship type",
+      "definition": "A kind of directed edge between projects.",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [
+        "Relationship"
+      ],
+      "mappings": [
+        {
+          "source": "portfolio/relationships.json",
+          "path": "$.relationship_types[*]",
+          "meaning": "Declared relationship types.",
+          "vocabulary": "relationship-type",
+          "parity": true
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Role",
+      "label": "Role",
+      "definition": "The part a project plays in the portfolio.",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [
+        "Project"
+      ],
+      "mappings": [
+        {
+          "source": "portfolio/projects.json",
+          "path": "$.projects[*].role",
+          "meaning": "Project role.",
+          "vocabulary": "role"
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "SecurityFinding",
+      "label": "Security finding",
+      "definition": "A single observation inside a security signal, with a severity.",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [
+        "SecuritySignal"
+      ],
+      "mappings": [
+        {
+          "source": "portfolio/security-readiness/*.json",
+          "path": "$.signals[*].findings[*].id",
+          "meaning": "Finding identifier."
+        },
+        {
+          "source": "portfolio/security-readiness/*.json",
+          "path": "$.signals[*].findings[*].severity",
+          "meaning": "Finding severity (high, medium, low)."
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "SecuritySignal",
+      "label": "Security signal",
+      "definition": "One category of security-readiness evidence for a repository (scorecard, sbom, provenance, ...).",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [
+        "SecurityFinding"
+      ],
+      "mappings": [
+        {
+          "source": "portfolio/security-readiness/*.json",
+          "path": "$.signals[*].id",
+          "meaning": "Signal identifier."
+        },
+        {
+          "source": "portfolio/security-readiness/*.json",
+          "path": "$.signals[*].status",
+          "meaning": "Signal status (pass, partial, fail)."
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Standard",
+      "label": "Standard",
+      "definition": "A named OpenForge standard that a capability can be built against.",
+      "synonyms": [],
+      "broader": [],
+      "narrower": [],
+      "related": [
+        "Decision"
+      ],
+      "mappings": [
+        {
+          "source": "portfolio/projects.json",
+          "path": "$.projects[*].status.capabilities.*.standard",
+          "meaning": "Standard a published capability references.",
+          "vocabulary": "standard"
+        }
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    }
+  ]
+}

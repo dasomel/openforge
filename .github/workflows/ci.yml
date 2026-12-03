@@ -185,3 +185,9 @@ jobs:
         run: |
           set -euo pipefail
           python3 templates/scripts/validate-external-contributions.py --validate
+
+      - name: Validate portfolio ontology
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 ontology/scripts/validate_ontology.py

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dasomel/openforge/ontology/schemas/concepts.schema.json",
+  "title": "OpenForge Ontology Concepts",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "concepts"],
+  "properties": {
+    "version": {"const": "openforge-ontology-concepts/v1"},
+    "concepts": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/concept"}}
+  },
+  "$defs": {
+    "idList": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "certification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "by"],
+      "properties": {
+        "status": {"enum": ["proposed", "certified", "deprecated"]},
+        "by": {"type": ["string", "null"]},
+        "date": {"type": ["string", "null"], "format": "date"},
+        "note": {"type": ["string", "null"]}
+      }
+    },
+    "mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "path", "meaning"],
+      "properties": {
+        "source": {"type": "string", "minLength": 1},
+        "path": {"type": "string", "minLength": 1},
+        "meaning": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["json", "yaml-key", "python-set", "adr-dir"]},
+        "vocabulary": {"type": "string", "minLength": 1},
+        "references": {"enum": ["project", "decision"]},
+        "parity": {"type": "boolean"}
+      }
+    },
+    "concept": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "definition", "synonyms", "broader", "narrower", "related", "mappings", "certification"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$"},
+        "label": {"type": "string", "minLength": 1},
+        "definition": {"type": "string", "minLength": 1},
+        "synonyms": {"$ref": "#/$defs/idList"},
+        "broader": {"$ref": "#/$defs/idList"},
+        "narrower": {"$ref": "#/$defs/idList"},
+        "related": {"$ref": "#/$defs/idList"},
+        "mappings": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/mapping"}},
+        "certification": {"$ref": "#/$defs/certification"}
+      }
+    }
+  }
+}

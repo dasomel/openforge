@@ -1,0 +1,178 @@
+{
+  "version": "openforge-ontology-vocabulary/v1",
+  "id": "category",
+  "concept": "Category",
+  "label": "Project category",
+  "definition": "Subject-area grouping of a project, from `projects.json` `category`.",
+  "terms": [
+    {
+      "id": "Automation",
+      "definition": "Automation tooling (kairos).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Certification & Labs",
+      "definition": "Certification practice and labs (cka-lab).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Community & Documentation",
+      "definition": "Community and documentation presence (dasomel-github-io).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Data Platform IaC",
+      "definition": "Infrastructure-as-code for a data platform (beluga).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Developer Tooling",
+      "definition": "General developer tooling (egovframe-launcher).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Hybrid AI / MLOps",
+      "definition": "Hybrid local/cluster AI and MLOps tooling (kubemetal).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Identity & Directory Service",
+      "definition": "Identity and directory services (ldapium).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Internal Developer Platform",
+      "definition": "Platform for internal developers (narwhal).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Kubernetes Operations",
+      "definition": "Tools for operating Kubernetes (clusterdeck).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "OS & VM Infrastructure",
+      "definition": "Operating-system and VM images for nodes (kube-ready-box).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Physical AI / Edge AI",
+      "definition": "Physical-AI and edge-AI work (siqoq).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Standards & Blueprints",
+      "definition": "Reusable standards, templates and blueprints (openforge).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Storage & Kubernetes Controllers",
+      "definition": "Controllers that act on storage in Kubernetes (nfs-quota-agent).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    }
+  ]
+}

@@ -10,6 +10,7 @@ OpenForge manages the shared engineering state, standards adoption, dependencies
 - [Ecosystem Architecture](docs/portfolio-architecture.md)
 - [Dependency & Impact Intelligence](docs/portfolio-impact.md)
 - [Portfolio Governance / Status PR Workflow](docs/portfolio-governance.md)
+- [Portfolio Ontology](docs/ontology.md)
 
 ## Canonical data
 

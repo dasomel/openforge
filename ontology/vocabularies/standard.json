@@ -1,0 +1,61 @@
+{
+  "version": "openforge-ontology-vocabulary/v1",
+  "id": "standard",
+  "concept": "Standard",
+  "label": "Standard reference",
+  "definition": "Values of `standard` on capabilities in `projects.json` `status.capabilities`. Decisions (ADRs) are not listed here; they are derived from `docs/adr/` as `<project>:ADR-<NNNN>` (R8, D9).",
+  "terms": [
+    {
+      "id": "openforge/agent-engineering",
+      "definition": "OpenForge agent-engineering standard (docs/agent-engineering.md); referenced by beluga's `policy-compiler` capability.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "openforge/agent-execution-security",
+      "definition": "OpenForge agent execution-security standard (docs/agent-execution-security.md, ADR-0013); referenced by kube-ready-box's `workload-security` capability.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "openforge/compliance-baseline",
+      "definition": "Standard reference used by beluga's `compliance-baseline` capability; OpenForge has no single document of this name (see docs/oss-compliance.md for the related baseline).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "openforge/data-platform",
+      "definition": "Standard reference used by beluga's `stream-iceberg` and `policy-compiler-seam` capabilities; OpenForge has no single document of this name yet.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    }
+  ]
+}

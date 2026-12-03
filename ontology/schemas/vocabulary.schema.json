@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dasomel/openforge/ontology/schemas/vocabulary.schema.json",
+  "title": "OpenForge Ontology Vocabulary",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "id", "concept", "label", "definition", "terms"],
+  "properties": {
+    "version": {"const": "openforge-ontology-vocabulary/v1"},
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+    "concept": {"type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$"},
+    "label": {"type": "string", "minLength": 1},
+    "definition": {"type": "string", "minLength": 1},
+    "extends": {"type": "string", "minLength": 1},
+    "terms": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/term"}}
+  },
+  "$defs": {
+    "idList": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "certification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "by"],
+      "properties": {
+        "status": {"enum": ["proposed", "certified", "deprecated"]},
+        "by": {"type": ["string", "null"]},
+        "date": {"type": ["string", "null"], "format": "date"},
+        "note": {"type": ["string", "null"]}
+      }
+    },
+    "term": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "definition", "synonyms", "broader", "related", "certification"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "label": {"type": "string", "minLength": 1},
+        "definition": {"type": "string", "minLength": 1},
+        "synonyms": {"$ref": "#/$defs/idList"},
+        "broader": {"$ref": "#/$defs/idList"},
+        "related": {"$ref": "#/$defs/idList"},
+        "usage": {"enum": ["active", "reserved"]},
+        "certification": {"$ref": "#/$defs/certification"}
+      }
+    }
+  }
+}
