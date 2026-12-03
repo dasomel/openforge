@@ -91,6 +91,7 @@ The semantics are grounded in the `scope` text of the 23 edges. For example, `pr
 | `edge-type-undefined` | an edge type is not in `relations.json` |
 | `edge-endpoint-unknown` | an edge endpoint is not in `projects.json` |
 | `edge-endpoint-concept` | the endpoint's concept (Project) is not allowed for that type |
+| `edge-impact-invalid` | an edge has no `impact` or one outside high|medium|low (the edge is skipped by inverse derivation and impact queries) |
 | `ownership-edge-gap` | a consumer of a capability has no edge, in either direction, whose type counts as a dependency with the owner (D17) |
 
 Informational only (never fail): edges whose project pair has no ownership counterpart, isolated projects (no edge, no ownership pair), and gap pairs that `validate_ontology.py` already reports as `ownership-contradiction` (not reported twice, D18). The baseline works as in Phase 1; `check_graph.py` and `validate_ontology.py` each baseline only their own rules (D19). Exit codes: 0 clean, 1 failure, 2 unusable input.

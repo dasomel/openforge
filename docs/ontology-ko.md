@@ -91,6 +91,7 @@ English: [ontology.md](ontology.md)
 | `edge-type-undefined` | 간선 유형이 `relations.json`에 없음 |
 | `edge-endpoint-unknown` | 간선 끝점이 `projects.json`에 없음 |
 | `edge-endpoint-concept` | 끝점의 개념(Project)이 해당 유형에서 허용되지 않음 |
+| `edge-impact-invalid` | 엣지의 `impact`가 없거나 high|medium|low가 아님 (역방향 파생과 영향 조회에서 제외됨) |
 | `ownership-edge-gap` | capability 소비자가 owner와 의존으로 계산되는 유형의 간선(방향 무관)을 갖지 않음(D17) |
 
 정보용(실패하지 않음): ownership 대응이 없는 간선, 고립된 프로젝트(간선도 ownership 쌍도 없음), 그리고 `validate_ontology.py`가 이미 `ownership-contradiction`으로 보고하는 gap 쌍(중복 보고 안 함, D18). 베이스라인은 Phase 1과 같고, `check_graph.py`와 `validate_ontology.py`는 각자의 규칙만 베이스라인으로 다룹니다(D19). 종료 코드: 0 정상, 1 실패, 2 사용할 수 없는 입력.

@@ -243,6 +243,27 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(self.keys(result), ["edge-endpoint-concept:narwhal->beluga:shared-contract:source", "edge-endpoint-concept:narwhal->kubemetal:shared-contract:source"])
 
+    def assert_impact_invalid(self, **edge):
+        ws = self.ws()
+        base = {"source": "openforge", "target": "narwhal", "type": "standardizes", "scope": "x"}
+        ws.edit_json("portfolio/relationships.json", lambda d: d["relationships"].append({**base, **edge}))
+        subject = "openforge-standardizes->narwhal"
+        proc = ws.graph()
+        self.assertEqual(proc.returncode, 1)
+        self.assertNotIn("Traceback", proc.stderr)
+        self.assertIn(f"edge-impact-invalid:{subject}", proc.stdout)
+        code, result = ws.graph_json()
+        self.assertEqual(code, 1)
+        self.assertIn(f"edge-impact-invalid:{subject}", self.keys(result))
+        self.assertTrue(all(e["impact"] in ("high", "medium", "low") for e in result["inverse_edges"]))
+        self.assertEqual(ws.graph("--impact", "openforge").returncode, 0)
+
+    def test_edge_with_missing_impact_is_reported(self):
+        self.assert_impact_invalid()
+
+    def test_edge_with_out_of_range_impact_is_reported(self):
+        self.assert_impact_invalid(impact="critical")
+
     def test_invalid_relations_file_is_unusable_input(self):
         ws = self.ws()
         ws.edit_json("ontology/relations.json", lambda d: d["relations"][0].update(propagates_impact="sideways"))

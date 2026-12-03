@@ -4,7 +4,7 @@
 Builds the graph from portfolio/relationships.json edges plus capability-ownership owner->consumer pairs,
 interprets edges with ontology/relations.json, and derives inverse edges instead of requiring them to be stored (D8).
 
-Checks: undefined edge type, unknown endpoint project, disallowed endpoint concept, `ownership-edge-gap`.
+Checks: undefined edge type, unknown endpoint project, disallowed endpoint concept, missing/invalid impact, `ownership-edge-gap`.
 Informational only: edges without an ownership counterpart, isolated projects.
 `--impact <project>` lists the projects reachable through impact-propagating edges instead of checking.
 
@@ -69,6 +69,10 @@ def check_edges(data: dict, out: list[Violation]) -> list[dict]:
             elif PROJECT_CONCEPT not in rel[f"{side}_concepts"]:
                 ok = False
                 out.append(Violation("edge-endpoint-concept", f"{label}:{side}", f"relationships.json edge {label}: {side} is a {PROJECT_CONCEPT} but '{edge['type']}' allows only {rel[f'{side}_concepts']}"))
+        if edge.get("impact") not in IMPACT_RANK:
+            ok = False
+            out.append(Violation("edge-impact-invalid", f"{edge.get('source')}-{edge.get('type')}->{edge.get('target')}",
+                                 f"relationships.json edge {label}: impact {edge.get('impact')!r} is missing or not one of {'|'.join(RANK_NAME[r] for r in sorted(RANK_NAME, reverse=True))}"))
         if ok:
             valid.append(edge)
     return valid
