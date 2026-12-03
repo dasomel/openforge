@@ -126,34 +126,54 @@ def informational(data: dict, valid: list[dict]) -> dict:
 
 
 def impact_paths(valid: list[dict], relations: dict, start: str, min_rank: int) -> list[dict]:
-    """D16: fewest hops to each project, ties broken by the strongest edge, then by path text; ranked strongest first."""
-    hops: dict[str, list[tuple[str, str, str, int]]] = {}
+    """D21/D22: path strength is the weakest edge on the path; only transitive edges may be followed by another hop.
+
+    A non-transitive propagating edge is allowed only as the last hop of a path. Per project the chosen path has the
+    highest D21 strength, then the fewest hops (D22), then the smallest path text. Rows: strength desc, hops, name.
+    Optimal substructure fails for (strength, hops), so search per strength threshold: the first (highest) threshold at
+    which a project is reachable is its strength, and a breadth-first search over edges >= threshold gives its fewest hops.
+    """
+    flows: list[tuple[str, str, str, str, int, bool]] = []  # (from, to, type, impact, rank, transitive)
     for e in valid:
-        direction, rank = relations[e["type"]]["propagates_impact"], IMPACT_RANK.get(e.get("impact"), 1)
+        rel, rank = relations[e["type"]], IMPACT_RANK.get(e.get("impact"), 1)
         if rank < min_rank:
             continue
-        if direction in ("forward", "both"):
-            hops.setdefault(e["source"], []).append((e["target"], e["type"], e["impact"], rank))
-        if direction in ("reverse", "both"):
-            hops.setdefault(e["target"], []).append((e["source"], e["type"], e["impact"], rank))
-    best = {start: (0, ())}  # project -> (strongest rank on path, ((from, type, impact, to), ...))
-    frontier, found = [start], []
-    while frontier:
-        layer: dict[str, tuple] = {}
-        for node in frontier:
-            strength, path = best[node]
-            for to, etype, impact, rank in sorted(hops.get(node, [])):
-                if to in best:
-                    continue
-                cand = (max(strength, rank), path + ((node, etype, impact, to),))
-                if to not in layer or (-cand[0], cand[1]) < (-layer[to][0], layer[to][1]):
-                    layer[to] = cand
-        best.update(layer)
-        frontier = sorted(layer)
-        found += frontier
-    rows = [{"project": p, "strongest": RANK_NAME[best[p][0]], "hops": len(best[p][1]),
-             "path": [{"from": f, "type": t, "impact": i, "to": to} for f, t, i, to in best[p][1]]} for p in found]
-    return sorted(rows, key=lambda r: (-IMPACT_RANK[r["strongest"]], r["hops"], r["project"]))
+        if rel["propagates_impact"] in ("forward", "both"):
+            flows.append((e["source"], e["target"], e["type"], e["impact"], rank, rel["transitive"]))
+        if rel["propagates_impact"] in ("reverse", "both"):
+            flows.append((e["target"], e["source"], e["type"], e["impact"], rank, rel["transitive"]))
+    chosen: dict[str, tuple] = {}
+    for threshold in range(max(IMPACT_RANK.values()), min_rank - 1, -1):
+        out: dict[str, list[tuple]] = {}
+        for f in sorted(flows):
+            if f[4] >= threshold:
+                out.setdefault(f[0], []).append(f)
+        expandable = {start: ()}  # reached through transitive edges only, so a further hop is allowed
+        frontier, final = [start], {}
+        while frontier:
+            layer: dict[str, tuple] = {}
+            for node in frontier:
+                for f in out.get(node, []):
+                    path = expandable[node] + ((f[0], f[2], f[3], f[1]),)
+                    if f[5]:
+                        if f[1] not in expandable and (f[1] not in layer or path < layer[f[1]]):
+                            layer[f[1]] = path
+                    elif f[1] not in final or (len(path), path) < (len(final[f[1]]), final[f[1]]):
+                        final[f[1]] = path  # D22: a non-transitive edge ends the path
+            expandable.update(layer)
+            frontier = sorted(layer)
+        for project, path in sorted(final.items()):  # an expandable path may be shorter than the non-transitive one
+            if project in expandable and len(expandable[project]) <= len(path):
+                path = expandable[project]
+            final[project] = path
+        for project, path in expandable.items():
+            final.setdefault(project, path)
+        for project, path in final.items():
+            if project != start and project not in chosen:
+                chosen[project] = path
+    rows = [{"project": p, "strength": RANK_NAME[min(IMPACT_RANK[h[2]] for h in path)], "hops": len(path),
+             "path": [{"from": f, "type": t, "impact": i, "to": to} for f, t, i, to in path]} for p, path in chosen.items()]
+    return sorted(rows, key=lambda r: (-IMPACT_RANK[r["strength"]], r["hops"], r["project"]))
 
 
 def check(root: Path, ontology_dir: Path, today) -> dict:
@@ -212,7 +232,7 @@ def render_impact(result: dict) -> str:
     lines = [f"impact of a change in {result['project']} (min-impact {result['min_impact']}): {len(result['affected'])} project(s)"]
     for row in result["affected"]:
         chain = result["project"] + "".join(f" -[{h['type']}:{h['impact']}]-> {h['to']}" for h in row["path"])
-        lines.append(f"  {row['strongest']:<6} {row['project']}  hops={row['hops']}  {chain}")
+        lines.append(f"  {row['strength']:<6} {row['project']}  hops={row['hops']}  {chain}")
     return "\n".join(lines)
 
 

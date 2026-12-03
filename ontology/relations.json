@@ -131,7 +131,7 @@
         "Project"
       ],
       "usage": "active",
-      "note": "Edge: narwhal to openforge. Experience flows from the reference implementation (source) into OpenForge's rules (target).",
+      "note": "Edge: narwhal to openforge. Forward reading (D23): a change in the reference implementation (source) can prompt OpenForge (target) to review a rule, but it does not change the rule, so it ends the path; the opposite flow, a standard change reaching its implementation, is already carried by `standardizes`.",
       "certification": {
         "status": "proposed",
         "by": null,

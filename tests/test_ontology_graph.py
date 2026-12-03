@@ -36,7 +36,7 @@ class GraphWorkspace(Workspace):
     def impact(self, project, *args):
         code, result = self.graph_json("--impact", project, *args)
         assert code == 0, result
-        return [(r["project"], r["strongest"], r["hops"], [h["type"] for h in r["path"]]) for r in result["affected"]]
+        return [(r["project"], r["strength"], r["hops"], [h["type"] for h in r["path"]]) for r in result["affected"]]
 
     def only_edge(self, edge_type, source="cka-lab", target="kairos"):
         self.edit_json("portfolio/relationships.json", lambda d: d.update(
@@ -129,25 +129,20 @@ class GraphTests(unittest.TestCase):
         row = next(r for r in self.ws().impact("kubemetal") if r[0] == "narwhal")
         self.assertEqual(row, ("narwhal", "medium", 1, ["shared-contract"]))
 
-    # --- AC-005 / R7' ---------------------------------------------------------------
+    # --- AC-005 / R7' / D21 / D22 -----------------------------------------------------
+    # Hand derivation from portfolio/relationships.json. Impact flows: forward types (standardizes, provides, reference-implementation)
+    # source->target, reverse types (consumes) target->source, shared-contract both ways. Transitive types: consumes, provides (and the
+    # reserved depends-on). Non-transitive (shared-contract, standardizes, reference-implementation) may only be the LAST hop (D22).
+    #
+    # --impact narwhal. Flows out of narwhal:
+    #   narwhal reference-implementation -> openforge (high, non-transitive)  => openforge, high, 1 hop; the path ends there, so
+    #       openforge's `standardizes` edges (to 10 adopters) and `consumes` by dasomel-github-io are NOT followed.
+    #   narwhal shared-contract kubemetal / beluga (medium, non-transitive)    => kubemetal, beluga: medium, 1 hop; they end there.
+    #   clusterdeck consumes narwhal (low, transitive, reverse)               => clusterdeck: low, 1 hop; clusterdeck has no outgoing flow.
+    #   kube-ready-box/nfs-quota-agent/ldapium `provides` narwhal and narwhal `consumes` them: impact flows INTO narwhal, not out.
+    # Ranking: strength desc, hops asc, name. Result: 4 projects.
     NARWHAL_ALL = [
-        # Impact flows: forward types (standardizes, provides, reference-implementation) source->target, reverse types (consumes) target->source,
-        # shared-contract both ways. Edges touching narwhal that carry impact away from it:
-        #   narwhal reference-implementation -> openforge (high)    => openforge, 1 hop
-        #   narwhal shared-contract kubemetal / beluga (medium)     => kubemetal, beluga, 1 hop each
-        #   clusterdeck consumes narwhal (low), reverse             => clusterdeck, 1 hop
-        # (kube-ready-box/nfs-quota-agent/ldapium `provides` narwhal and narwhal `consumes` them: impact flows INTO narwhal, not out.)
-        # From openforge, `standardizes` is forward (openforge -> X) and dasomel-github-io `consumes` openforge is reverse (openforge -> it):
-        #   kube-ready-box (medium), nfs-quota-agent (medium), ldapium (medium), egovframe-launcher (low), siqoq (low), dasomel-github-io (low)
-        #   => 2 hops each through openforge; kubemetal/beluga/clusterdeck are already reached in 1 hop.
-        # The strongest edge on each 2-hop path is the first hop, narwhal->openforge (high). Ranking: strongest desc, hops asc, name.
         ("openforge", "high", 1, ["reference-implementation"]),
-        ("dasomel-github-io", "high", 2, ["reference-implementation", "consumes"]),  # consumes < standardizes on a tie
-        ("egovframe-launcher", "high", 2, ["reference-implementation", "standardizes"]),
-        ("kube-ready-box", "high", 2, ["reference-implementation", "standardizes"]),
-        ("ldapium", "high", 2, ["reference-implementation", "standardizes"]),
-        ("nfs-quota-agent", "high", 2, ["reference-implementation", "standardizes"]),
-        ("siqoq", "high", 2, ["reference-implementation", "standardizes"]),
         ("beluga", "medium", 1, ["shared-contract"]),
         ("kubemetal", "medium", 1, ["shared-contract"]),
         ("clusterdeck", "low", 1, ["consumes"]),
@@ -158,34 +153,65 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(ws.impact("narwhal"), self.NARWHAL_ALL)
         _, result = ws.graph_json("--impact", "narwhal")
         by_project = {r["project"]: r["path"] for r in result["affected"]}
-        self.assertEqual([(h["from"], h["to"]) for h in by_project["siqoq"]], [("narwhal", "openforge"), ("openforge", "siqoq")])
         self.assertEqual(by_project["clusterdeck"], [{"from": "narwhal", "to": "clusterdeck", "type": "consumes", "impact": "low"}])
-        for unreachable in ("cka-lab", "kairos", "narwhal"):
+        for unreachable in ("cka-lab", "kairos", "narwhal", "siqoq", "kube-ready-box", "dasomel-github-io"):
             self.assertNotIn(unreachable, by_project)
+
+    def test_impact_of_kubemetal_matches_the_hand_derivation(self):
+        # Flows out of kubemetal: only `narwhal shared-contract kubemetal` (medium, both ways) gives kubemetal -> narwhal.
+        # kubemetal consumes kube-ready-box (impact flows INTO kubemetal) and openforge standardizes kubemetal (INTO kubemetal).
+        # narwhal is reached through a non-transitive edge, so the path ends there: openforge, beluga, clusterdeck are NOT reached.
+        # Result: narwhal, medium, 1 hop. (The old output listed 10 projects, labelled `high` through low-edge chains.)
+        self.assertEqual(self.ws().impact("kubemetal"), [("narwhal", "medium", 1, ["shared-contract"])])
 
     def test_impact_text_output_names_the_path(self):
         proc = self.ws().graph("--impact", "narwhal")
         self.assertEqual(proc.returncode, 0)
-        self.assertIn("narwhal -[reference-implementation:high]-> openforge -[standardizes:low]-> siqoq", proc.stdout)
+        self.assertIn("narwhal -[reference-implementation:high]-> openforge", proc.stdout)
+        self.assertNotIn("siqoq", proc.stdout)
 
-    def test_min_impact_skips_weaker_edges(self):
+    def set_edges(self, ws, *edges):
+        ws.edit_json("portfolio/relationships.json", lambda d: d.update(
+            relationships=[{"source": s, "target": t, "type": ty, "impact": i, "scope": "test"} for s, t, ty, i in edges]))
+
+    def test_non_transitive_edge_cannot_be_followed_by_another_hop(self):
         ws = self.ws()
-        # min medium: edges with impact low are skipped (clusterdeck consumes narwhal; openforge standardizes egovframe-launcher/siqoq/dasomel-github-io;
-        # dasomel-github-io consumes openforge). openforge standardizes clusterdeck is medium, so clusterdeck is now reached in 2 hops, strongest high.
-        self.assertEqual(ws.impact("narwhal", "--min-impact", "medium"), [
-            ("openforge", "high", 1, ["reference-implementation"]),
-            ("clusterdeck", "high", 2, ["reference-implementation", "standardizes"]),
-            ("kube-ready-box", "high", 2, ["reference-implementation", "standardizes"]),
-            ("ldapium", "high", 2, ["reference-implementation", "standardizes"]),
-            ("nfs-quota-agent", "high", 2, ["reference-implementation", "standardizes"]),
-            ("beluga", "medium", 1, ["shared-contract"]),
-            ("kubemetal", "medium", 1, ["shared-contract"]),
-        ])
-        # min high: only narwhal->openforge, openforge->narwhal, openforge->kubemetal remain.
-        self.assertEqual(ws.impact("narwhal", "--min-impact", "high"), [
-            ("openforge", "high", 1, ["reference-implementation"]),
-            ("kubemetal", "high", 2, ["reference-implementation", "standardizes"]),
-        ])
+        # cka-lab standardizes kairos (non-transitive), kairos provides siqoq (transitive): the path would need a hop after standardizes.
+        self.set_edges(ws, ("cka-lab", "kairos", "standardizes", "high"), ("kairos", "siqoq", "provides", "high"))
+        self.assertEqual(ws.impact("cka-lab"), [("kairos", "high", 1, ["standardizes"])])
+        # A non-transitive edge as the LAST hop is allowed: cka-lab provides kairos (T), kairos standardizes siqoq (NT, last), siqoq provides beluga (not reachable).
+        self.set_edges(ws, ("cka-lab", "kairos", "provides", "high"), ("kairos", "siqoq", "standardizes", "high"), ("siqoq", "beluga", "provides", "high"))
+        self.assertEqual(ws.impact("cka-lab"), [("kairos", "high", 1, ["provides"]), ("siqoq", "high", 2, ["provides", "standardizes"])])
+        # Reached both ways: siqoq directly through a non-transitive edge and through a transitive chain, then onward to beluga.
+        self.set_edges(ws, ("cka-lab", "siqoq", "standardizes", "high"), ("cka-lab", "kairos", "provides", "high"),
+                       ("kairos", "siqoq", "provides", "high"), ("siqoq", "beluga", "provides", "high"))
+        self.assertEqual(ws.impact("cka-lab"), [("kairos", "high", 1, ["provides"]), ("siqoq", "high", 1, ["standardizes"]), ("beluga", "high", 3, ["provides", "provides", "provides"])])
+
+    def test_weakest_link_drives_strength_ranking_and_min_impact(self):
+        ws = self.ws()
+        # All `provides` (forward, transitive) so every path is allowed; strength is the minimum edge impact (D21).
+        #   cka-lab -> kairos high            => kairos: high, 1
+        #   cka-lab -> ldapium medium         => ldapium: medium, 1
+        #   kairos -> siqoq low               => siqoq via high,low = min low: low, 2
+        #   cka-lab -> beluga low (direct), ldapium -> beluga medium
+        #                                     => beluga: direct is low/1 hop; via ldapium is min(medium, medium) = medium/2 hops.
+        #                                        D22 picks the higher strength first: medium, 2 hops.
+        # Ranking: strength desc, hops asc, name => kairos, ldapium, beluga, siqoq.
+        self.set_edges(ws, ("cka-lab", "kairos", "provides", "high"), ("kairos", "siqoq", "provides", "low"),
+                       ("cka-lab", "ldapium", "provides", "medium"), ("cka-lab", "beluga", "provides", "low"), ("ldapium", "beluga", "provides", "medium"))
+        self.assertEqual(ws.impact("cka-lab"), [
+            ("kairos", "high", 1, ["provides"]), ("ldapium", "medium", 1, ["provides"]),
+            ("beluga", "medium", 2, ["provides", "provides"]), ("siqoq", "low", 2, ["provides", "provides"])])
+        # --min-impact medium: a path containing the low edge is excluded (siqoq); beluga keeps its medium path.
+        self.assertEqual([r[:3] for r in ws.impact("cka-lab", "--min-impact", "medium")], [("kairos", "high", 1), ("ldapium", "medium", 1), ("beluga", "medium", 2)])
+        # --min-impact high: only the all-high path remains.
+        self.assertEqual(ws.impact("cka-lab", "--min-impact", "high"), [("kairos", "high", 1, ["provides"])])
+
+    def test_min_impact_filters_real_registry_paths(self):
+        ws = self.ws()
+        # narwhal: clusterdeck is reached only through a low edge, so it is dropped at medium; at high only openforge (high) remains.
+        self.assertEqual(ws.impact("narwhal", "--min-impact", "medium"), self.NARWHAL_ALL[:3])
+        self.assertEqual(ws.impact("narwhal", "--min-impact", "high"), self.NARWHAL_ALL[:1])
         self.assertEqual(ws.impact("narwhal", "--min-impact", "low"), self.NARWHAL_ALL)
 
     def test_impact_usage_errors_exit_2(self):
