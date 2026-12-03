@@ -1,0 +1,15 @@
+[package]
+name = "openforge-ontology"
+version = "0.1.0"
+edition = "2024"
+description = "OpenForge ontology engine: schema-subset validator, relation graph check and impact query"
+license = "Apache-2.0"
+repository = "https://github.com/dasomel/openforge"
+rust-version = "1.85"
+
+[dependencies]
+anyhow = "1.0"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[dev-dependencies]
+serde_json = "1.0"
