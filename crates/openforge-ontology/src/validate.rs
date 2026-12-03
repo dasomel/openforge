@@ -1,17 +1,21 @@
-//! Port of `ontology/scripts/validate_ontology.py`: ontology files against their schemas, cross references, mapped
-//! registry values against vocabularies, parity, relation axiom consistency and the known-issue baseline.
+//! `openforge ontology validate`: ontology files against their schemas, cross references, mapped registry values against
+//! vocabularies, parity, relation axiom consistency and the known-issue baseline.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
+use std::sync::LazyLock;
 
-use anyhow::Result;
+use anyhow::{Result, anyhow};
 use chrono::NaiveDate;
+use regex_automata::meta::Regex;
+use serde::Serialize;
+use serde_json::Value;
 
 use crate::common::{
-    GRAPH_RULES, Hit, Relation, Violation, apply_baseline, load_json, relation_map, remedy_for,
-    resolve_json_path, resolve_mapping, schema_definition_errors, schema_errors, source_escapes,
+    Baseline, Finding, GRAPH_RULES, Hit, Relation, RuleCount, Violation, apply_baseline, is_set,
+    list, load_json, relation_map, resolve_json_path, resolve_mapping, s, schema_definition_errors,
+    schema_errors, source_escapes, text,
 };
-use crate::value::{OMap, Value, dumps, obj};
 
 pub const OWN_PROJECT: &str = "openforge"; // D9: ADRs under docs/adr/ belong to this project id
 pub const PROJECTS: &str = "portfolio/projects.json";
@@ -19,51 +23,47 @@ pub const OWNERSHIP: &str = "portfolio/capability-ownership.json";
 pub const RELATIONSHIPS: &str = "portfolio/relationships.json";
 pub const ADR_DIR: &str = "docs/adr";
 
-type Terms = HashMap<String, BTreeSet<String>>;
+/// Same English-file rule as generate-portfolio.py (R8'): `^\d{4}-.+(?<!-ko)\.md$`; duplicated on purpose (D1).
+static ADR_FILE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[0-9]{4}-.+\.md$").unwrap());
+static ADR_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^adr-[0-9]{4}-.+$").unwrap());
 
-fn vocab_terms(vocabularies: &OMap<Value>) -> Terms {
+type Terms = HashMap<String, BTreeSet<String>>;
+type Docs = BTreeMap<String, Value>;
+
+fn vocab_terms(vocabularies: &Docs) -> Terms {
     vocabularies
         .iter()
         .map(|(vid, v)| {
-            (
-                vid.clone(),
-                v.list("terms")
-                    .iter()
-                    .map(|t| t.s("id").to_string())
-                    .collect(),
-            )
+            let ids = list(v, "terms").iter().map(|t| s(t, "id").to_string());
+            (vid.clone(), ids.collect())
         })
         .collect()
 }
 
 /// Stable human label for a hit's owner: `a->b` for edges, else the nearest id.
 fn label(hit: &Hit) -> String {
-    if let Some(parent) = &hit.parent {
-        if let Some(Value::Str(target)) = &parent.target {
-            let source = match &parent.source {
-                Some(s) if s.is_truthy() => s.py_str(),
-                _ => hit.ctx.clone().unwrap_or_else(|| "None".to_string()),
-            };
-            return format!("{source}->{target}");
+    match &hit.target {
+        Some(target) => {
+            let source = hit.source.clone().or_else(|| hit.ctx.clone());
+            format!("{}->{target}", source.unwrap_or_else(|| "None".into()))
         }
+        None => hit.ctx.clone().unwrap_or_default(),
     }
-    hit.ctx.clone().unwrap_or_default()
 }
 
 pub struct Loaded {
-    pub concepts: OMap<Value>,
-    pub vocabularies: OMap<Value>,
+    pub concepts: Docs,
+    pub vocabularies: Docs,
     pub issues: Vec<Value>,
-    pub relations: OMap<Relation>,
-    pub relations_raw: OMap<Value>,
+    pub relations: BTreeMap<String, Relation>,
+    pub relations_raw: Docs,
 }
 
-fn keyed(items: &[Value]) -> OMap<Value> {
-    let mut map = OMap::new();
-    for item in items {
-        map.insert(item.s("id").to_string(), item.clone());
-    }
-    map
+fn keyed(items: &[Value]) -> Docs {
+    items
+        .iter()
+        .map(|item| (s(item, "id").to_string(), item.clone()))
+        .collect()
 }
 
 // D14: capability-ownership.json policy.allowed_relationships mixes relationship and availability terms; it is mapped but not validated.
@@ -96,11 +96,8 @@ fn check_ontology_files(ontology_dir: &Path, out: &mut Vec<Violation>) -> Result
         let (doc, schema) = match loads {
             Ok(pair) => pair,
             Err(exc) => {
-                out.push(Violation::new(
-                    "schema",
-                    &rel,
-                    format!("ontology/{rel}: cannot load: {exc}"),
-                ));
+                let message = format!("ontology/{rel}: cannot load: {exc}");
+                out.push(Violation::new("schema", &rel, message));
                 continue;
             }
         };
@@ -137,31 +134,29 @@ fn check_ontology_files(ontology_dir: &Path, out: &mut Vec<Violation>) -> Result
     ) else {
         return Ok(None);
     };
-    let mut vocabularies = OMap::new();
-    for (rel, v) in &loaded {
-        if rel.starts_with("vocabularies/") {
-            vocabularies.insert(v.s("id").to_string(), v.clone());
-        }
-    }
-    let relations_raw = keyed(relations.list("relations"));
+    let vocabularies = loaded
+        .iter()
+        .filter(|(rel, _)| rel.starts_with("vocabularies/"))
+        .map(|(_, v)| (s(v, "id").to_string(), v.clone()))
+        .collect();
     Ok(Some(Loaded {
-        concepts: keyed(concepts.list("concepts")),
+        concepts: keyed(list(concepts, "concepts")),
         vocabularies,
-        issues: known.list("issues").to_vec(),
-        relations: relation_map(relations.list("relations"))?,
-        relations_raw,
+        issues: list(known, "issues").to_vec(),
+        relations: relation_map(list(relations, "relations"))?,
+        relations_raw: keyed(list(relations, "relations")),
     }))
 }
 
-fn check_references(concepts: &OMap<Value>, vocabularies: &OMap<Value>, out: &mut Vec<Violation>) {
+fn check_references(concepts: &Docs, vocabularies: &Docs, out: &mut Vec<Violation>) {
     let mut bad = |subject: String, message: String| {
         out.push(Violation::new("ontology-ref", subject, message))
     };
-    for (cid, concept) in concepts.iter() {
+    for (cid, concept) in concepts {
         for field in ["broader", "narrower", "related"] {
-            for r in concept.list(field) {
+            for r in list(concept, field) {
                 if !r.as_str().is_some_and(|s| concepts.contains_key(s)) {
-                    let r = r.py_str();
+                    let r = text(r);
                     bad(
                         format!("{cid}.{field}:{r}"),
                         format!("concept {cid}: {field} refers to unknown concept '{r}'"),
@@ -169,43 +164,43 @@ fn check_references(concepts: &OMap<Value>, vocabularies: &OMap<Value>, out: &mu
                 }
             }
         }
-        for mapping in concept.list("mappings") {
-            let vocab = mapping.get("vocabulary").filter(|v| v.is_truthy());
+        for mapping in list(concept, "mappings") {
+            let vocab = Some(&mapping["vocabulary"]).filter(|v| is_set(v));
             if let Some(vocab) = vocab {
                 if !vocab.as_str().is_some_and(|v| vocabularies.contains_key(v)) {
-                    let v = vocab.py_str();
+                    let v = text(vocab);
                     bad(
                         format!("{cid}.mapping:{v}"),
                         format!(
                             "concept {cid}: mapping {} {} names unknown vocabulary '{v}'",
-                            mapping.s("source"),
-                            mapping.s("path")
+                            s(mapping, "source"),
+                            s(mapping, "path")
                         ),
                     );
                 }
             }
-            if mapping.get("parity").is_some_and(Value::is_truthy) && vocab.is_none() {
+            if mapping["parity"] == true && vocab.is_none() {
                 bad(
-                    format!("{cid}.parity:{}", mapping.s("path")),
+                    format!("{cid}.parity:{}", s(mapping, "path")),
                     format!(
                         "concept {cid}: parity mapping {} needs a vocabulary",
-                        mapping.s("path")
+                        s(mapping, "path")
                     ),
                 );
             }
         }
     }
-    for (vid, vocab) in vocabularies.iter() {
-        let concept = vocab.s("concept");
+    for (vid, vocab) in vocabularies {
+        let concept = s(vocab, "concept");
         if !concepts.contains_key(concept) {
             bad(
                 format!("{vid}.concept:{concept}"),
                 format!("vocabulary {vid}: concept '{concept}' is not defined"),
             );
         }
-        if let Some(ext) = vocab.get("extends").filter(|e| e.is_truthy()) {
+        if let Some(ext) = Some(&vocab["extends"]).filter(|e| is_set(e)) {
             if !ext.as_str().is_some_and(|e| vocabularies.contains_key(e)) {
-                let e = ext.py_str();
+                let e = text(ext);
                 bad(
                     format!("{vid}.extends:{e}"),
                     format!("vocabulary {vid}: extends unknown vocabulary '{e}'"),
@@ -213,19 +208,19 @@ fn check_references(concepts: &OMap<Value>, vocabularies: &OMap<Value>, out: &mu
             }
         }
         let mut seen: HashSet<&str> = HashSet::new();
-        for term in vocab.list("terms") {
-            if !seen.insert(term.s("id")) {
+        for term in list(vocab, "terms") {
+            if !seen.insert(s(term, "id")) {
                 bad(
-                    format!("{vid}.duplicate:{}", term.s("id")),
-                    format!("vocabulary {vid}: duplicate term '{}'", term.s("id")),
+                    format!("{vid}.duplicate:{}", s(term, "id")),
+                    format!("vocabulary {vid}: duplicate term '{}'", s(term, "id")),
                 );
             }
         }
-        for term in vocab.list("terms") {
+        for term in list(vocab, "terms") {
             for field in ["broader", "related"] {
-                for r in term.list(field) {
+                for r in list(term, field) {
                     if !r.as_str().is_some_and(|s| seen.contains(s)) {
-                        let (id, r) = (term.s("id"), r.py_str());
+                        let (id, r) = (s(term, "id"), text(r));
                         bad(
                             format!("{vid}.{id}.{field}:{r}"),
                             format!(
@@ -241,16 +236,16 @@ fn check_references(concepts: &OMap<Value>, vocabularies: &OMap<Value>, out: &mu
 
 /// Phase 2: relations.json must equal the relationship-type vocabulary (ids and usage) and name real concepts.
 fn check_relations(
-    concepts: &OMap<Value>,
-    vocabularies: &OMap<Value>,
-    relations: &OMap<Relation>,
+    concepts: &Docs,
+    vocabularies: &Docs,
+    relations: &BTreeMap<String, Relation>,
     out: &mut Vec<Violation>,
 ) {
-    let vocab: OMap<Value> = vocabularies
+    let vocab: Docs = vocabularies
         .get("relationship-type")
-        .map_or_else(OMap::new, |v| keyed(v.list("terms")));
-    let rel_ids: BTreeSet<&String> = relations.iter().map(|(k, _)| k).collect();
-    let vocab_ids: BTreeSet<&String> = vocab.iter().map(|(k, _)| k).collect();
+        .map_or_else(Docs::new, |v| keyed(list(v, "terms")));
+    let rel_ids: BTreeSet<&String> = relations.keys().collect();
+    let vocab_ids: BTreeSet<&String> = vocab.keys().collect();
     for rid in rel_ids.difference(&vocab_ids) {
         out.push(Violation::new(
             "relations-parity",
@@ -265,37 +260,31 @@ fn check_relations(
             format!("vocabulary 'relationship-type' term '{rid}' has no entry in relations.json"),
         ));
     }
-    let mut sorted: Vec<(&String, &Relation)> = relations.iter().collect();
-    sorted.sort_by_key(|(id, _)| *id);
-    for (rid, rel) in sorted {
+    for (rid, rel) in relations {
         if let Some(term) = vocab.get(rid) {
-            let usage = term.get("usage");
-            if usage.and_then(Value::as_str) != Some(rel.usage.as_str()) {
+            let usage = &term["usage"];
+            if usage.as_str() != Some(rel.usage.as_str()) {
                 out.push(Violation::new(
                     "relations-parity",
                     format!("{rid}:usage"),
                     format!(
                         "relations.json '{rid}' usage={} but vocabulary says {}",
                         rel.usage,
-                        usage.map_or("None".to_string(), Value::py_str)
+                        text(usage)
                     ),
                 ));
             }
         }
-        for field in ["source_concepts", "target_concepts"] {
-            let refs = if field == "source_concepts" {
-                &rel.source_concepts
-            } else {
-                &rel.target_concepts
-            };
-            for r in refs {
-                if !concepts.contains_key(r) {
-                    out.push(Violation::new(
-                        "ontology-ref",
-                        format!("relations.{rid}.{field}:{r}"),
-                        format!("relations.json {rid}: {field} refers to unknown concept '{r}'"),
-                    ));
-                }
+        for (field, refs) in [
+            ("source_concepts", &rel.source_concepts),
+            ("target_concepts", &rel.target_concepts),
+        ] {
+            for r in refs.iter().filter(|r| !concepts.contains_key(*r)) {
+                out.push(Violation::new(
+                    "ontology-ref",
+                    format!("relations.{rid}.{field}:{r}"),
+                    format!("relations.json {rid}: {field} refers to unknown concept '{r}'"),
+                ));
             }
         }
     }
@@ -306,11 +295,11 @@ fn check_relations(
 ///
 /// Only flags that exist are checked: there is no functional-style flag today, so `transitive` + functional is not tested.
 // Definition-consistency idea from deeplethe/utopia (Apache-2.0): ideas reimplemented, no code copied; see docs/ontology.md "Influences and attribution".
-pub fn check_relation_axioms(relations: &OMap<Relation>) -> (Vec<Violation>, Vec<Violation>) {
+pub fn check_relation_axioms(
+    relations: &BTreeMap<String, Relation>,
+) -> (Vec<Violation>, Vec<Violation>) {
     let (mut errors, mut warnings) = (Vec::new(), Vec::new());
-    let mut sorted: Vec<(&String, &Relation)> = relations.iter().collect();
-    sorted.sort_by_key(|(id, _)| *id);
-    for (rid, rel) in sorted {
+    for (rid, rel) in relations {
         let mut bad = |what: &str, message: String| {
             errors.push(Violation::new(
                 "ontology-inconsistent",
@@ -371,47 +360,37 @@ pub fn check_relation_axioms(relations: &OMap<Relation>) -> (Vec<Violation>, Vec
 }
 
 /// R11: count by status; never fail on `proposed`. A `certified` entry must say who and when.
-fn check_certification(loaded: &Loaded, out: &mut Vec<Violation>) -> Value {
+fn check_certification(
+    loaded: &Loaded,
+    out: &mut Vec<Violation>,
+) -> BTreeMap<String, BTreeMap<String, usize>> {
     let mut items: Vec<(&str, String, &Value)> = Vec::new();
-    for (cid, c) in loaded.concepts.iter() {
-        items.push((
-            "concepts",
-            cid.clone(),
-            c.get("certification").unwrap_or(&Value::Null),
-        ));
+    for (cid, c) in &loaded.concepts {
+        items.push(("concepts", cid.clone(), &c["certification"]));
     }
-    for (vid, v) in loaded.vocabularies.iter() {
-        for t in v.list("terms") {
+    for (vid, v) in &loaded.vocabularies {
+        for t in list(v, "terms") {
             items.push((
                 "terms",
-                format!("{vid}/{}", t.s("id")),
-                t.get("certification").unwrap_or(&Value::Null),
+                format!("{vid}/{}", s(t, "id")),
+                &t["certification"],
             ));
         }
     }
-    for (rid, r) in loaded.relations_raw.iter() {
-        items.push((
-            "relations",
-            rid.clone(),
-            r.get("certification").unwrap_or(&Value::Null),
-        ));
+    for (rid, r) in &loaded.relations_raw {
+        items.push(("relations", rid.clone(), &r["certification"]));
     }
-    let mut counts: [OMap<Value>; 3] = Default::default();
+    let mut counts: BTreeMap<String, BTreeMap<String, usize>> = ["concepts", "terms", "relations"]
+        .map(|scope| (scope.to_string(), BTreeMap::new()))
+        .into();
     for (scope, name, cert) in items {
-        let slot = ["concepts", "terms", "relations"]
-            .iter()
-            .position(|s| *s == scope)
-            .unwrap_or(0);
-        let status = cert.s("status").to_string();
-        let n = match counts[slot].get(&status) {
-            Some(Value::Int(n)) => *n + 1,
-            _ => 1,
-        };
-        counts[slot].insert(status.clone(), Value::Int(n));
-        if status == "certified"
-            && !(cert.get("by").is_some_and(Value::is_truthy)
-                && cert.get("date").is_some_and(Value::is_truthy))
-        {
+        let status = s(cert, "status");
+        *counts
+            .entry(scope.into())
+            .or_default()
+            .entry(status.into())
+            .or_default() += 1;
+        if status == "certified" && !(is_set(&cert["by"]) && is_set(&cert["date"])) {
             out.push(Violation::new(
                 "certification",
                 format!("{scope}:{name}"),
@@ -422,17 +401,12 @@ fn check_certification(loaded: &Loaded, out: &mut Vec<Violation>) -> Value {
             ));
         }
     }
-    let [concepts, terms, relations] = counts;
-    obj([
-        ("concepts", Value::Dict(concepts)),
-        ("terms", Value::Dict(terms)),
-        ("relations", Value::Dict(relations)),
-    ])
+    counts
 }
 
 fn unknown_term(hit: &Hit, vocab: &str, terms: &Terms) -> Violation {
     let owner = label(hit);
-    let value = hit.value.py_str();
+    let value = text(&hit.value);
     let mut home: Vec<&String> = terms
         .iter()
         .filter(|(v, t)| v.as_str() != vocab && t.contains(&value))
@@ -467,61 +441,31 @@ fn unknown_term(hit: &Hit, vocab: &str, terms: &Terms) -> Violation {
     }
 }
 
-/// `^adr-(\d{4})-.+$` with Python's `$` (end, or before one trailing newline).
-fn standard_id(text: &str) -> Option<&str> {
-    let rest = text.strip_prefix("adr-")?;
-    let digits = rest
-        .get(..4)
-        .filter(|d| d.bytes().all(|b| b.is_ascii_digit()))?;
-    let slug = rest[4..].strip_prefix('-')?;
-    let body = slug.strip_suffix('\n').unwrap_or(slug);
-    (!body.is_empty() && !body.contains('\n')).then_some(digits)
-}
-
-/// Same English-file rule as generate-portfolio.py (R8'): `^\d{4}-.+(?<!-ko)\.md$`; duplicated on purpose (D1).
-fn adr_filename(name: &str) -> bool {
-    let Some(stem) = name.strip_suffix(".md") else {
-        return false;
-    };
-    let (head, rest) = (stem.get(..4), stem.get(4..));
-    head.is_some_and(|h| h.bytes().all(|b| b.is_ascii_digit()))
-        && rest
-            .and_then(|r| r.strip_prefix('-'))
-            .is_some_and(|body| !body.is_empty() && !body.contains('\n'))
-        && !stem.ends_with("-ko")
-}
-
 /// R8/R8': `adr-NNNN-slug` -> `<source>:ADR-NNNN`. Only this repository's ADRs are verifiable locally.
 fn check_decision(
     hit: &Hit,
     own_adrs: &HashSet<String>,
-    decisions: &mut [usize; 2],
+    decisions: &mut Decisions,
     out: &mut Vec<Violation>,
 ) {
-    let text = hit.value.py_str();
-    let source = match &hit.parent {
-        Some(parent) => parent
-            .source
-            .as_ref()
-            .map_or(OWN_PROJECT.to_string(), Value::py_str),
-        None => OWN_PROJECT.to_string(),
-    };
-    let Some(digits) = standard_id(&text) else {
+    let value = text(&hit.value);
+    let source = hit.source.as_deref().unwrap_or(OWN_PROJECT);
+    if !ADR_ID.is_match(&value) {
         out.push(Violation::new(
             "decision-unresolved",
-            text.clone(),
+            value.clone(),
             format!(
-                "{}: '{text}' is not of the form adr-<NNNN>-<slug>",
+                "{}: '{value}' is not of the form adr-<NNNN>-<slug>",
                 hit.path
             ),
         ));
         return;
-    };
-    let decision = format!("{source}:ADR-{digits}");
+    }
+    let decision = format!("{source}:ADR-{}", &value[4..8]);
     if source != OWN_PROJECT {
-        decisions[1] += 1;
+        decisions.unverified_external += 1;
     } else if own_adrs.contains(&decision) {
-        decisions[0] += 1;
+        decisions.resolved += 1;
     } else {
         out.push(Violation::new(
             "decision-unresolved",
@@ -535,14 +479,14 @@ fn check_decision(
 // `kind` selects the reader (json | yaml-key | python-set | adr-dir). Vocabulary `extends`/`usage` are checked the same way.
 fn check_mappings(
     root: &Path,
-    concepts: &OMap<Value>,
-    vocabularies: &OMap<Value>,
+    concepts: &Docs,
+    vocabularies: &Docs,
     out: &mut Vec<Violation>,
-) -> Result<Value> {
+) -> Result<Decisions> {
     let terms = vocab_terms(vocabularies);
     let mapped: HashSet<&str> = concepts
-        .iter()
-        .flat_map(|(_, c)| c.list("mappings").iter().map(|m| m.s("source")))
+        .values()
+        .flat_map(|c| list(c, "mappings").iter().map(|m| s(m, "source")))
         .collect();
     for needed in [PROJECTS, OWNERSHIP, RELATIONSHIPS, ADR_DIR] {
         if !mapped.contains(needed) {
@@ -553,19 +497,22 @@ fn check_mappings(
             ));
         }
     }
-    let mut decisions = [0usize; 2]; // resolved, unverified
+    let mut decisions = Decisions::default();
     let mut project_ids: HashSet<String> = HashSet::new();
-    let ids = load_json(&root.join(PROJECTS))
-        .map_err(|e| e.to_string())
-        .and_then(|doc| {
-            let projects = doc.get("projects").ok_or("'projects'".to_string())?;
-            projects
-                .as_list()
-                .unwrap_or(&[])
-                .iter()
-                .map(|p| p.get("id").map(Value::py_str).ok_or("'id'".to_string()))
-                .collect::<Result<Vec<_>, _>>()
-        });
+    let ids = load_json(&root.join(PROJECTS)).and_then(|doc| {
+        let projects = doc["projects"]
+            .as_array()
+            .ok_or_else(|| anyhow!("no 'projects' list"))?;
+        projects
+            .iter()
+            .map(|p| {
+                p["id"]
+                    .as_str()
+                    .map(str::to_string)
+                    .ok_or_else(|| anyhow!("project without an id"))
+            })
+            .collect::<Result<Vec<_>>>()
+    });
     match ids {
         Ok(ids) => project_ids.extend(ids),
         Err(exc) => out.push(Violation::new(
@@ -579,17 +526,16 @@ fn check_mappings(
             entries
                 .flatten()
                 .map(|e| e.file_name().to_string_lossy().into_owned())
-                .filter(|n| n.ends_with(".md") && adr_filename(n))
+                .filter(|n| ADR_FILE.is_match(n) && !n.ends_with("-ko.md"))
                 .map(|n| format!("{OWN_PROJECT}:ADR-{}", &n[..4]))
                 .collect()
         })
         .unwrap_or_default();
+    decisions.openforge_adrs = own_adrs.len();
 
-    let mut sorted: Vec<(&String, &Value)> = concepts.iter().collect();
-    sorted.sort_by_key(|(cid, _)| *cid);
-    for (cid, concept) in sorted {
-        for mapping in concept.list("mappings") {
-            let (source, path) = (mapping.s("source"), mapping.s("path"));
+    for (cid, concept) in concepts {
+        for mapping in list(concept, "mappings") {
+            let (source, path) = (s(mapping, "source"), s(mapping, "path"));
             let where_ = format!("{cid} mapping {source} {path}");
             if source_escapes(root, source) {
                 out.push(Violation::new(
@@ -615,15 +561,12 @@ fn check_mappings(
                     format!("{where_}: path matches nothing"),
                 ));
             }
-            let refs = mapping.get("references").and_then(Value::as_str);
+            let refs = mapping["references"].as_str();
             // an unknown vocabulary is already an ontology-ref violation; skip the value checks
-            let vocab = mapping
-                .get("vocabulary")
-                .and_then(Value::as_str)
+            let vocab = mapping["vocabulary"]
+                .as_str()
                 .filter(|v| terms.contains_key(*v));
-            if let (Some(vocab), true) =
-                (vocab, mapping.get("parity").is_some_and(Value::is_truthy))
-            {
+            if let (Some(vocab), true) = (vocab, mapping["parity"] == true) {
                 let registry: BTreeSet<String> = hits
                     .iter()
                     .filter_map(|h| h.value.as_str().map(str::to_string))
@@ -670,27 +613,16 @@ fn check_mappings(
             }
         }
     }
-    Ok(obj([
-        ("openforge_adrs", own_adrs.len().into()),
-        ("resolved", decisions[0].into()),
-        ("unverified_external", decisions[1].into()),
-    ]))
+    Ok(decisions)
 }
 
-fn check_extends_and_usage(root: &Path, vocabularies: &OMap<Value>, out: &mut Vec<Violation>) {
-    let mut sorted: Vec<(&String, &Value)> = vocabularies.iter().collect();
-    sorted.sort_by_key(|(vid, _)| *vid);
-    for (vid, vocab) in sorted {
-        if let Some(base) = vocab
-            .get("extends")
-            .and_then(Value::as_str)
-            .and_then(|e| vocabularies.get(e))
-        {
-            let have: HashSet<&str> = vocab.list("terms").iter().map(|t| t.s("id")).collect();
-            let missing: BTreeSet<&str> = base
-                .list("terms")
+fn check_extends_and_usage(root: &Path, vocabularies: &Docs, out: &mut Vec<Violation>) {
+    for (vid, vocab) in vocabularies {
+        if let Some(base) = vocab["extends"].as_str().and_then(|e| vocabularies.get(e)) {
+            let have: HashSet<&str> = list(vocab, "terms").iter().map(|t| s(t, "id")).collect();
+            let missing: BTreeSet<&str> = list(base, "terms")
                 .iter()
-                .map(|t| t.s("id"))
+                .map(|t| s(t, "id"))
                 .filter(|id| !have.contains(id))
                 .collect();
             for term in missing {
@@ -699,12 +631,12 @@ fn check_extends_and_usage(root: &Path, vocabularies: &OMap<Value>, out: &mut Ve
                     format!("{vid}:{term}"),
                     format!(
                         "vocabulary {vid} extends {} but lacks '{term}'",
-                        vocab.s("extends")
+                        s(vocab, "extends")
                     ),
                 ));
             }
         }
-        if vocab.s("concept") != "RelationshipType" {
+        if s(vocab, "concept") != "RelationshipType" {
             continue;
         }
         // D13: `usage` must be honest about whether the registry uses the type
@@ -716,21 +648,21 @@ fn check_extends_and_usage(root: &Path, vocabularies: &OMap<Value>, out: &mut Ve
             .into_iter()
             .filter_map(|h| h.value.as_str().map(str::to_string))
             .collect();
-        for term in vocab.list("terms") {
-            let id = term.s("id");
-            match term.get("usage") {
-                None | Some(Value::Null) => out.push(Violation::new(
+        for term in list(vocab, "terms") {
+            let id = s(term, "id");
+            match &term["usage"] {
+                Value::Null => out.push(Violation::new(
                     "usage-mismatch",
                     format!("{vid}:{id}"),
                     format!("relationship type '{id}' needs usage active|reserved"),
                 )),
-                Some(usage) => {
+                usage => {
                     let is_used = used.contains(id);
                     if (usage.as_str() == Some("active")) != is_used {
                         out.push(Violation::new(
                             "usage-mismatch",
                             format!("{vid}:{id}"),
-                            format!("relationship type '{id}' is usage={} but {} used in {RELATIONSHIPS}", usage.py_str(), if is_used { "is" } else { "is not" }),
+                            format!("relationship type '{id}' is usage={} but {} used in {RELATIONSHIPS}", text(usage), if is_used { "is" } else { "is not" }),
                         ));
                     }
                 }
@@ -746,39 +678,31 @@ pub fn check_ownership_contradictions(
     availability: Option<&Value>,
     out: &mut Vec<Violation>,
 ) {
-    let load = |rel: &str, key: &str| {
-        load_json(&root.join(rel))
-            .ok()
-            .and_then(|d| d.get(key).cloned())
-    };
+    let load = |rel: &str, key: &str| load_json(&root.join(rel)).ok().map(|d| d[key].clone());
     let (Some(projects), Some(capabilities)) =
         (load(PROJECTS, "projects"), load(OWNERSHIP, "capabilities"))
     else {
         return;
     };
     let ids: HashSet<&str> = availability
-        .map(|a| a.list("terms").iter().map(|t| t.s("id")).collect())
+        .map(|a| list(a, "terms").iter().map(|t| s(t, "id")).collect())
         .unwrap_or_default();
-    for project in projects.as_list().unwrap_or(&[]) {
-        let status = project.get("status").filter(|s| s.is_truthy());
-        for rel in status.map_or(&[][..], |s| s.list("proposed_relationships")) {
-            if !rel
-                .get("type")
-                .and_then(Value::as_str)
-                .is_some_and(|t| ids.contains(t))
-            {
+    for project in projects.as_array().into_iter().flatten() {
+        for rel in list(&project["status"], "proposed_relationships") {
+            if !rel["type"].as_str().is_some_and(|t| ids.contains(t)) {
                 continue;
             }
-            for cap in capabilities.as_list().unwrap_or(&[]) {
-                let (Some(target), Some(pid)) = (rel.get("target"), project.get("id")) else {
+            for cap in capabilities.as_array().into_iter().flatten() {
+                let (target, pid) = (&rel["target"], &project["id"]);
+                if target.is_null() || pid.is_null() {
                     continue;
-                };
-                if cap.get("owner") == Some(target) && cap.list("consumers").contains(pid) {
-                    let (pid, target, rtype) = (pid.py_str(), target.py_str(), rel.s("type"));
+                }
+                if cap["owner"] == *target && list(cap, "consumers").contains(pid) {
+                    let (pid, target, rtype) = (text(pid), text(target), s(rel, "type"));
                     out.push(Violation::new(
                         "ownership-contradiction",
                         format!("{pid}->{target}:{rtype}"),
-                        format!("{PROJECTS}: {pid} declares '{rtype}' for {target} but {OWNERSHIP} lists it as a consumer of {}", cap.get("id").map_or("None".to_string(), Value::py_str)),
+                        format!("{PROJECTS}: {pid} declares '{rtype}' for {target} but {OWNERSHIP} lists it as a consumer of {}", text(&cap["id"])),
                     ));
                 }
             }
@@ -786,33 +710,47 @@ pub fn check_ownership_contradictions(
     }
 }
 
-pub fn validate(root: &Path, ontology_dir: &Path, today: NaiveDate) -> Result<Value> {
+#[derive(Default, Serialize)]
+pub struct Decisions {
+    pub openforge_adrs: usize,
+    pub resolved: usize,
+    pub unverified_external: usize,
+}
+
+#[derive(Default, Serialize)]
+pub struct Summary {
+    pub concepts: usize,
+    pub vocabularies: usize,
+    pub terms: usize,
+    pub certification: BTreeMap<String, BTreeMap<String, usize>>,
+    pub decisions: Decisions,
+}
+
+#[derive(Serialize)]
+pub struct Report {
+    pub ok: bool,
+    pub today: String,
+    pub summary: Summary,
+    pub rules: BTreeMap<String, RuleCount>,
+    #[serde(flatten)]
+    pub baseline: Baseline,
+    pub warnings: Vec<Finding>,
+}
+
+pub fn validate(root: &Path, ontology_dir: &Path, today: NaiveDate) -> Result<Report> {
     let mut violations: Vec<Violation> = Vec::new();
     let loaded = check_ontology_files(ontology_dir, &mut violations)?;
     let mut warnings: Vec<Violation> = Vec::new();
-    let mut summary = obj([
-        ("concepts", 0usize.into()),
-        ("vocabularies", 0usize.into()),
-        ("terms", 0usize.into()),
-        ("certification", obj([])),
-        ("decisions", obj([])),
-    ]);
+    let mut summary = Summary::default();
     let mut issues: Vec<Value> = Vec::new();
     if let Some(loaded) = loaded {
-        let Value::Dict(s) = &mut summary else {
-            unreachable!()
-        };
-        s.insert("concepts".into(), loaded.concepts.len().into());
-        s.insert("vocabularies".into(), loaded.vocabularies.len().into());
-        s.insert(
-            "terms".into(),
-            loaded
-                .vocabularies
-                .iter()
-                .map(|(_, v)| v.list("terms").len())
-                .sum::<usize>()
-                .into(),
-        );
+        summary.concepts = loaded.concepts.len();
+        summary.vocabularies = loaded.vocabularies.len();
+        summary.terms = loaded
+            .vocabularies
+            .values()
+            .map(|v| list(v, "terms").len())
+            .sum();
         check_references(&loaded.concepts, &loaded.vocabularies, &mut violations);
         check_relations(
             &loaded.concepts,
@@ -823,19 +761,13 @@ pub fn validate(root: &Path, ontology_dir: &Path, today: NaiveDate) -> Result<Va
         let (axiom_errors, axiom_warnings) = check_relation_axioms(&loaded.relations);
         violations.extend(axiom_errors);
         warnings = axiom_warnings;
-        s.insert(
-            "certification".into(),
-            check_certification(&loaded, &mut violations),
-        );
-        s.insert(
-            "decisions".into(),
-            check_mappings(
-                root,
-                &loaded.concepts,
-                &loaded.vocabularies,
-                &mut violations,
-            )?,
-        );
+        summary.certification = check_certification(&loaded, &mut violations);
+        summary.decisions = check_mappings(
+            root,
+            &loaded.concepts,
+            &loaded.vocabularies,
+            &mut violations,
+        )?;
         check_extends_and_usage(root, &loaded.vocabularies, &mut violations);
         check_ownership_contradictions(
             root,
@@ -844,8 +776,8 @@ pub fn validate(root: &Path, ontology_dir: &Path, today: NaiveDate) -> Result<Va
         );
         let mut seen: HashSet<String> = HashSet::new();
         for issue in &loaded.issues {
-            let key = format!("{}:{}", issue.s("rule"), issue.s("subject"));
-            let id = issue.s("id");
+            let key = format!("{}:{}", s(issue, "rule"), s(issue, "subject"));
+            let id = s(issue, "id");
             if id != key || !seen.insert(key.clone()) {
                 violations.push(Violation::new(
                     "baseline-key",
@@ -855,7 +787,7 @@ pub fn validate(root: &Path, ontology_dir: &Path, today: NaiveDate) -> Result<Va
                     ),
                 ));
             }
-            if issue.s("rule") == "ontology-inconsistent" {
+            if s(issue, "rule") == "ontology-inconsistent" {
                 violations.push(Violation::new("baseline-key", id, format!("known-issues entry '{id}': ontology-inconsistent cannot be baselined, fix relations.json")));
             }
         }
@@ -863,145 +795,111 @@ pub fn validate(root: &Path, ontology_dir: &Path, today: NaiveDate) -> Result<Va
     }
     let own: Vec<&Value> = issues
         .iter()
-        .filter(|i| !GRAPH_RULES.contains(&i.s("rule")))
+        .filter(|i| !GRAPH_RULES.contains(&s(i, "rule")))
         .collect();
-    let result = apply_baseline(&violations, &own, today)?;
-    let rules = result.rules();
-    let ok = result.is_ok();
-    let warning_rows = warnings
-        .iter()
-        .map(|w| {
-            let (remedy, hint) = remedy_for(&w.rule);
-            obj([
-                ("rule", w.rule.as_str().into()),
-                ("subject", w.subject.as_str().into()),
-                ("message", w.message.as_str().into()),
-                ("remedy", remedy.into()),
-                ("hint", hint.into()),
-            ])
-        })
-        .collect::<Vec<_>>();
-    let mut map = OMap::new();
-    map.insert("ok".into(), ok.into());
-    map.insert("today".into(), today.to_string().into());
-    map.insert("summary".into(), summary);
-    map.insert("rules".into(), rules);
-    result.put_into(&mut map);
-    map.insert("warnings".into(), warning_rows.into());
-    Ok(Value::Dict(map))
+    let baseline = apply_baseline(&violations, &own, today)?;
+    Ok(Report {
+        ok: baseline.is_ok(),
+        today: today.to_string(),
+        summary,
+        rules: baseline.rules(),
+        baseline,
+        warnings: warnings.iter().map(Violation::finding).collect(),
+    })
 }
 
 /// Shared by both text renderers: `[rule] message  (key)` plus the remedy line.
-pub fn finding_lines(rows: &[Value]) -> Vec<String> {
+pub fn finding_lines(rows: &[Finding]) -> Vec<String> {
     rows.iter()
-        .map(|v| {
+        .map(|f| {
             format!(
                 "  [{}] {}  ({})\n      remedy: {} - {}",
-                v.s("rule"),
-                v.s("message"),
-                v.s("key"),
-                v.s("remedy"),
-                v.s("hint")
+                f.rule, f.message, f.key, f.remedy, f.hint
             )
         })
         .collect()
 }
 
 /// Shared baseline-entry sections (stale, expired, expiring).
-pub fn baseline_entry_lines(result: &Value) -> Vec<String> {
+pub fn baseline_entry_lines(baseline: &Baseline) -> Vec<String> {
     let mut lines = Vec::new();
-    for (title, bucket) in [
-        ("STALE baseline entries (no longer reproduce)", "stale"),
-        ("EXPIRED baseline entries (review_by passed)", "expired"),
-        ("warning: baseline entries expiring soon", "expiring"),
+    for (title, rows) in [
+        (
+            "STALE baseline entries (no longer reproduce)",
+            &baseline.stale,
+        ),
+        (
+            "EXPIRED baseline entries (review_by passed)",
+            &baseline.expired,
+        ),
+        (
+            "warning: baseline entries expiring soon",
+            &baseline.expiring,
+        ),
     ] {
-        let rows = result.list(bucket);
         if !rows.is_empty() {
             lines.push(format!("{title}:"));
-            lines.extend(rows.iter().map(|e| {
-                format!(
-                    "  {} owner={} review_by={}",
-                    e.s("id"),
-                    e.s("owner"),
-                    e.s("review_by")
-                )
-            }));
+            lines.extend(
+                rows.iter()
+                    .map(|e| format!("  {} owner={} review_by={}", e.id, e.owner, e.review_by)),
+            );
         }
     }
     lines
 }
 
-pub fn rule_count_lines(result: &Value) -> Vec<String> {
-    let mut lines: Vec<String> = result
-        .get("rules")
-        .and_then(Value::as_dict)
-        .map(|rules| {
-            let mut names: Vec<&String> = rules.iter().map(|(k, _)| k).collect();
-            names.sort();
-            names
-                .into_iter()
-                .map(|rule| {
-                    let c = rules.get(rule);
-                    let n = |k: &str| {
-                        c.and_then(|c| c.get(k))
-                            .map_or("0".to_string(), Value::py_str)
-                    };
-                    format!("  {rule}: new={} baselined={}", n("new"), n("baselined"))
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+pub fn rule_count_lines(rules: &BTreeMap<String, RuleCount>) -> Vec<String> {
+    let mut lines: Vec<String> = rules
+        .iter()
+        .map(|(rule, c)| format!("  {rule}: new={} baselined={}", c.new, c.baselined))
+        .collect();
     if lines.is_empty() {
         lines.push("  (none)".into());
     }
     lines
 }
 
-pub fn render_text(result: &Value) -> String {
-    let s = result.get("summary").unwrap_or(&Value::Null);
-    let n = |k: &str| s.get(k).map_or("0".to_string(), Value::py_str);
-    let ok = matches!(result.get("ok"), Some(Value::Bool(true)));
-    let dump = |k: &str| dumps(s.get(k).unwrap_or(&Value::Null), false);
+pub fn render_text(report: &Report) -> String {
+    let s = &report.summary;
     let mut lines = vec![
         format!(
             "ontology validation: {} (today {})",
-            if ok { "PASS" } else { "FAIL" },
-            result.s("today")
+            if report.ok { "PASS" } else { "FAIL" },
+            report.today
         ),
         format!(
             "concepts={} vocabularies={} terms={}",
-            n("concepts"),
-            n("vocabularies"),
-            n("terms")
+            s.concepts, s.vocabularies, s.terms
         ),
-        format!("certification: {}", dump("certification")),
-        format!("decisions: {}", dump("decisions")),
+        format!(
+            "certification: {}",
+            serde_json::to_string(&s.certification).unwrap_or_default()
+        ),
+        format!(
+            "decisions: {}",
+            serde_json::to_string(&s.decisions).unwrap_or_default()
+        ),
         "violations per rule:".to_string(),
     ];
-    lines.extend(rule_count_lines(result));
-    for (title, bucket) in [
-        ("NEW violations", "new"),
-        ("baselined violations", "baselined"),
+    lines.extend(rule_count_lines(&report.rules));
+    for (title, rows) in [
+        ("NEW violations", &report.baseline.new),
+        ("baselined violations", &report.baseline.baselined),
     ] {
-        let rows = result.list(bucket);
         if !rows.is_empty() {
             lines.push(format!("{title}:"));
             lines.extend(finding_lines(rows));
         }
     }
-    let warnings = result.list("warnings");
-    if !warnings.is_empty() {
+    if !report.warnings.is_empty() {
         lines.push("warnings (do not fail):".to_string());
-        lines.extend(warnings.iter().map(|w| {
+        lines.extend(report.warnings.iter().map(|w| {
             format!(
                 "  [{}] {}\n      remedy: {} - {}",
-                w.s("rule"),
-                w.s("message"),
-                w.s("remedy"),
-                w.s("hint")
+                w.rule, w.message, w.remedy, w.hint
             )
         }));
     }
-    lines.extend(baseline_entry_lines(result));
+    lines.extend(baseline_entry_lines(&report.baseline));
     lines.join("\n")
 }

@@ -181,7 +181,7 @@ enum Command {
         #[command(subcommand)]
         command: BaselineCommand,
     },
-    /// Portfolio ontology engine (Rust port of ontology/scripts/*.py).
+    /// Portfolio ontology engine: validate, graph and impact (crates/openforge-ontology).
     Ontology {
         #[command(subcommand)]
         command: OntologyCommand,

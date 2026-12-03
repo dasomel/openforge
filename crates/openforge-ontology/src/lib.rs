@@ -1,23 +1,20 @@
-//! OpenForge ontology engine: a Rust port of `ontology/scripts/*.py` (#212).
+//! OpenForge ontology engine: schema-subset validator, relation graph check and impact query (#212).
 //!
-//! The Python engine stays authoritative until PR-R2; `tests/test_ontology_rust_parity.py` proves both print byte-identical
-//! JSON and exit with the same code. The crate reads files under `--source-root` only (no network) and does not depend on
-//! the root `openforge` crate, so it can be extracted as is.
+//! The crate reads files under `--source-root` only (no network) and does not depend on the root `openforge` crate,
+//! so it can be extracted as is.
 
 pub mod common;
 pub mod graph;
-mod pattern;
 pub mod validate;
-pub mod value;
 
 use std::path::PathBuf;
 
 use anyhow::Result;
 use chrono::NaiveDate;
+use serde::Serialize;
 
 use crate::common::{parse_date, realpath};
 use crate::graph::Unusable;
-use crate::value::{Value, dumps};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Format {
@@ -25,7 +22,7 @@ pub enum Format {
     Json,
 }
 
-/// The flags shared by every subcommand (the Python `add_common_args`).
+/// The flags shared by every subcommand.
 #[derive(Clone, Debug)]
 pub struct Options {
     /// Directory that mapping `source` paths are relative to.
@@ -65,18 +62,20 @@ impl Options {
     }
 }
 
-fn emit(value: &Value, format: Format, text: impl FnOnce(&Value) -> String) {
+/// JSON output is deterministic: object keys are sorted (`serde_json::Value` is a `BTreeMap`) and lists are sorted by the engine.
+fn emit<T: Serialize>(report: &T, format: Format, text: impl FnOnce(&T) -> String) {
     match format {
-        Format::Json => println!("{}", dumps(value, true)),
-        Format::Text => println!("{}", text(value)),
+        Format::Json => {
+            match serde_json::to_value(report).and_then(|v| serde_json::to_string_pretty(&v)) {
+                Ok(json) => println!("{json}"),
+                Err(err) => eprintln!("openforge ontology: cannot serialize the report: {err}"),
+            }
+        }
+        Format::Text => println!("{}", text(report)),
     }
 }
 
-fn exit_code(result: &Value) -> i32 {
-    i32::from(!matches!(result.get("ok"), Some(Value::Bool(true))))
-}
-
-/// `validate_ontology.py`: 0 = clean (or fully baselined), 1 = failure, 2 = usage.
+/// `validate`: 0 = clean (or fully baselined), 1 = failure, 2 = usage.
 pub fn run_validate(opts: &Options) -> i32 {
     let today = match opts.today() {
         Ok(t) => t,
@@ -84,15 +83,15 @@ pub fn run_validate(opts: &Options) -> i32 {
     };
     let root = opts.root();
     match validate::validate(&root, &opts.ontology(&root), today) {
-        Ok(result) => {
-            emit(&result, opts.format, validate::render_text);
-            exit_code(&result)
+        Ok(report) => {
+            emit(&report, opts.format, validate::render_text);
+            i32::from(!report.ok)
         }
         Err(err) => failed(&err, "ontology validation"),
     }
 }
 
-/// `check_graph.py`: 0 = clean (or fully baselined), 1 = failure, 2 = unusable input.
+/// `graph`: 0 = clean (or fully baselined), 1 = failure, 2 = unusable input.
 pub fn run_graph(opts: &Options) -> i32 {
     let today = match opts.today() {
         Ok(t) => t,
@@ -100,23 +99,23 @@ pub fn run_graph(opts: &Options) -> i32 {
     };
     let root = opts.root();
     match graph::check(&root, &opts.ontology(&root), today) {
-        Ok(result) => {
-            emit(&result, opts.format, graph::render_check);
-            exit_code(&result)
+        Ok(report) => {
+            emit(&report, opts.format, graph::render_check);
+            i32::from(!report.ok)
         }
         Err(err) => failed(&err, "graph check"),
     }
 }
 
-/// `check_graph.py --impact`: 0 = answered, 2 = unusable input (unknown project, inconsistent ontology).
+/// `impact`: 0 = answered, 2 = unusable input (unknown project, inconsistent ontology).
 pub fn run_impact(opts: &Options, project: &str, min_impact: &str) -> i32 {
     if let Err(why) = opts.today() {
         return usage(&why);
     }
     let root = opts.root();
     match graph::impact(&root, &opts.ontology(&root), project, min_impact) {
-        Ok(result) => {
-            emit(&result, opts.format, graph::render_impact);
+        Ok(report) => {
+            emit(&report, opts.format, graph::render_impact);
             0
         }
         Err(err) => failed(&err, "graph check"),
@@ -128,7 +127,7 @@ fn usage(why: &str) -> i32 {
     2
 }
 
-/// Unusable input exits 2; any other failure (the Python scripts' uncaught exceptions) exits 1.
+/// Unusable input exits 2; any other failure exits 1.
 fn failed(err: &anyhow::Error, prefix: &str) -> i32 {
     eprintln!("{prefix}: {err}");
     if err.downcast_ref::<Unusable>().is_some() {

@@ -1,5 +1,5 @@
-//! Port of `ontology/scripts/check_graph.py`: the typed portfolio relationship graph, its axioms (D24, D26), derived
-//! inverse edges with provenance (D25) and the impact query (D16, D20-D22).
+//! `openforge ontology graph|impact`: the typed portfolio relationship graph, its axioms (D24, D26), derived inverse
+//! edges with provenance (D25) and the impact query (D16, D20-D22).
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fmt;
@@ -7,16 +7,17 @@ use std::path::Path;
 
 use anyhow::{Result, anyhow};
 use chrono::NaiveDate;
+use serde::Serialize;
+use serde_json::Value;
 
 use crate::common::{
-    GRAPH_RULES, Relation, Violation, apply_baseline, load_json, relation_map,
-    schema_definition_errors, schema_errors,
+    Baseline, GRAPH_RULES, Relation, RuleCount, Violation, apply_baseline, list, load_json,
+    relation_map, s, schema_definition_errors, schema_errors, text,
 };
 use crate::validate::{
     OWNERSHIP, PROJECTS, RELATIONSHIPS, baseline_entry_lines, check_ownership_contradictions,
     check_relation_axioms, finding_lines, rule_count_lines,
 };
-use crate::value::{OMap, Value, obj, str_list};
 
 const PROJECT_CONCEPT: &str = "Project"; // every endpoint listed in projects.json is a Project (concepts.json)
 
@@ -46,7 +47,7 @@ fn rank_name(rank: u8) -> &'static str {
 }
 
 pub struct Inputs {
-    relations: OMap<Relation>,
+    relations: BTreeMap<String, Relation>,
     projects: Vec<String>,
     edges: Vec<Value>,
     capabilities: Vec<Value>,
@@ -69,70 +70,40 @@ impl Edge {
     }
 }
 
-fn shown(value: Option<&Value>) -> String {
-    value.map_or("None".to_string(), Value::py_str)
-}
-
 fn edge_label(edge: &Value) -> String {
     format!(
         "{}->{}:{}",
-        shown(edge.get("source")),
-        shown(edge.get("target")),
-        shown(edge.get("type"))
+        text(&edge["source"]),
+        text(&edge["target"]),
+        text(&edge["type"])
     )
 }
 
 pub fn load_inputs(root: &Path, ontology_dir: &Path) -> Result<Inputs> {
-    /// The seven files the graph check reads, each already unwrapped to the field it needs.
-    struct Raw {
-        relations_doc: Value,
-        schema: Value,
-        projects: Value,
-        edges: Value,
-        capabilities: Value,
-        issues: Value,
-        availability: Value,
-    }
-    let read = || -> Result<Raw, String> {
-        let load = |p: &std::path::PathBuf| load_json(p).map_err(|e| e.to_string());
-        let field = |doc: Value, key: &str| doc.get(key).cloned().ok_or_else(|| format!("'{key}'"));
-        Ok(Raw {
-            relations_doc: load(&ontology_dir.join("relations.json"))?,
-            schema: load(&ontology_dir.join("schemas/relations.schema.json"))?,
-            projects: field(load(&root.join(PROJECTS))?, "projects")?,
-            edges: field(load(&root.join(RELATIONSHIPS))?, "relationships")?,
-            capabilities: field(load(&root.join(OWNERSHIP))?, "capabilities")?,
-            issues: field(load(&ontology_dir.join("known-issues.json"))?, "issues")?,
-            availability: load(&ontology_dir.join("vocabularies/capability-availability.json"))?,
-        })
-    };
     let unusable =
         |why: String| anyhow::Error::new(Unusable(format!("cannot read graph inputs: {why}")));
-    let Raw {
-        relations_doc,
-        schema,
-        projects,
-        edges,
-        capabilities,
-        issues,
-        availability,
-    } = read().map_err(unusable)?;
+    let load = |p: std::path::PathBuf| load_json(&p).map_err(|e| unusable(e.to_string()));
+    // the field of a file that must be a list
+    let field = |doc: Value, key: &str| match doc[key].as_array() {
+        Some(items) => Ok(items.clone()),
+        None => Err(unusable(format!("'{key}' is not a list"))),
+    };
+    let relations_doc = load(ontology_dir.join("relations.json"))?;
+    let schema = load(ontology_dir.join("schemas/relations.schema.json"))?;
+    let projects = field(load(root.join(PROJECTS))?, "projects")?;
+    let edges = field(load(root.join(RELATIONSHIPS))?, "relationships")?;
+    let capabilities = field(load(root.join(OWNERSHIP))?, "capabilities")?;
+    let issues = field(load(ontology_dir.join("known-issues.json"))?, "issues")?;
+    let availability = load(ontology_dir.join("vocabularies/capability-availability.json"))?;
     let project_ids = projects
-        .as_list()
-        .ok_or_else(|| unusable("'projects' is not a list".into()))?
         .iter()
         .map(|p| {
-            p.get("id")
-                .and_then(Value::as_str)
+            p["id"]
+                .as_str()
                 .map(str::to_string)
                 .ok_or_else(|| unusable("'id'".into()))
         })
         .collect::<Result<Vec<_>>>()?;
-    let list = |v: &Value, what: &str| {
-        v.as_list()
-            .map(<[Value]>::to_vec)
-            .ok_or_else(|| unusable(format!("'{what}' is not a list")))
-    };
     let mut problems = schema_definition_errors(&schema, "$");
     if problems.is_empty() {
         problems = schema_errors(&relations_doc, &schema, &schema, "$");
@@ -146,11 +117,11 @@ pub fn load_inputs(root: &Path, ontology_dir: &Path) -> Result<Inputs> {
         return Err(Unusable(format!("ontology/relations.json is invalid: {text}")).into());
     }
     Ok(Inputs {
-        relations: relation_map(relations_doc.list("relations"))?,
+        relations: relation_map(list(&relations_doc, "relations"))?,
         projects: project_ids,
-        edges: list(&edges, "relationships")?,
-        capabilities: list(&capabilities, "capabilities")?,
-        issues: list(&issues, "issues")?,
+        edges,
+        capabilities,
+        issues,
         availability,
     })
 }
@@ -161,32 +132,26 @@ fn check_edges(data: &Inputs, out: &mut Vec<Violation>) -> Vec<Edge> {
     let mut valid = Vec::new();
     for edge in &data.edges {
         let label = edge_label(edge);
-        let rel = edge
-            .get("type")
-            .and_then(Value::as_str)
-            .and_then(|t| data.relations.get(t));
+        let rel = edge["type"].as_str().and_then(|t| data.relations.get(t));
         let Some(rel) = rel else {
             out.push(Violation::new(
                 "edge-type-undefined",
                 label.clone(),
-                format!("relationships.json edge {label}: type '{}' is not defined in ontology/relations.json", shown(edge.get("type"))),
+                format!("relationships.json edge {label}: type '{}' is not defined in ontology/relations.json", text(&edge["type"])),
             ));
             continue;
         };
         let mut ok = true;
         for side in ["source", "target"] {
-            let end = edge.get(side);
-            if !end
-                .and_then(Value::as_str)
-                .is_some_and(|e| projects.contains(e))
-            {
+            let end = &edge[side];
+            if !end.as_str().is_some_and(|e| projects.contains(e)) {
                 ok = false;
                 out.push(Violation::new(
                     "edge-endpoint-unknown",
-                    format!("{label}:{}", shown(end)),
+                    format!("{label}:{}", text(end)),
                     format!(
                         "relationships.json edge {label}: {side} '{}' is not in {PROJECTS}",
-                        shown(end)
+                        text(end)
                     ),
                 ));
             } else if !rel.concepts(side).iter().any(|c| c == PROJECT_CONCEPT) {
@@ -197,27 +162,24 @@ fn check_edges(data: &Inputs, out: &mut Vec<Violation>) -> Vec<Edge> {
                     format!(
                         "relationships.json edge {label}: {side} is a {PROJECT_CONCEPT} but '{}' allows only {}",
                         rel.id,
-                        str_list(rel.concepts(side)).py_repr()
+                        rel.concepts(side).join(", ")
                     ),
                 ));
             }
         }
-        let impact = edge
-            .get("impact")
-            .and_then(Value::as_str)
-            .filter(|i| rank(i).is_some());
+        let impact = edge["impact"].as_str().filter(|i| rank(i).is_some());
         if impact.is_none() {
             ok = false;
             out.push(Violation::new(
                 "edge-impact-invalid",
-                format!("{}-{}->{}", shown(edge.get("source")), shown(edge.get("type")), shown(edge.get("target"))),
-                format!("relationships.json edge {label}: impact {} is missing or not one of high|medium|low", edge.get("impact").map_or("None".to_string(), Value::py_repr)),
+                format!("{}-{}->{}", text(&edge["source"]), text(&edge["type"]), text(&edge["target"])),
+                format!("relationships.json edge {label}: impact {} is missing or not one of high|medium|low", edge["impact"]),
             ));
         }
         if let (true, Some(impact)) = (ok, impact) {
             valid.push(Edge {
-                source: edge.s("source").into(),
-                target: edge.s("target").into(),
+                source: s(edge, "source").into(),
+                target: s(edge, "target").into(),
                 etype: rel.id.clone(),
                 impact: impact.into(),
             });
@@ -231,7 +193,10 @@ fn check_edges(data: &Inputs, out: &mut Vec<Violation>) -> Vec<Edge> {
 /// A derived edge names the relation type whose axiom fired (`via`) and the asserted edges it follows from (`premises`).
 /// A stored edge that already states the same fact wins (ADR-0002 of utopia: asserted beats derived): the derived edge is
 /// dropped and counted. Several premises for one derived edge keep the strongest impact, so the result does not depend on file order.
-fn derive_inverse_edges(valid: &[Edge], relations: &OMap<Relation>) -> (Vec<Value>, usize) {
+fn derive_inverse_edges(
+    valid: &[Edge],
+    relations: &BTreeMap<String, Relation>,
+) -> (Vec<DerivedEdge>, usize) {
     let stored: HashSet<(&str, &str, &str)> = valid
         .iter()
         .map(|e| (e.source.as_str(), e.target.as_str(), e.etype.as_str()))
@@ -268,16 +233,14 @@ fn derive_inverse_edges(valid: &[Edge], relations: &OMap<Relation>) -> (Vec<Valu
     }
     let rows = derived
         .into_iter()
-        .map(|((source, target, etype), row)| {
-            obj([
-                ("source", source.into()),
-                ("target", target.into()),
-                ("type", etype.into()),
-                ("derived", true.into()),
-                ("via", row.via.into()),
-                ("premises", str_list(row.premises)),
-                ("impact", row.impact.into()),
-            ])
+        .map(|((source, target, etype), row)| DerivedEdge {
+            source,
+            target,
+            etype,
+            derived: true,
+            via: row.via,
+            premises: row.premises,
+            impact: row.impact,
         })
         .collect();
     (rows, suppressed.len())
@@ -299,7 +262,7 @@ fn reachable(graph: &BTreeMap<String, Vec<String>>, start: &str) -> BTreeSet<Str
 ///
 /// A self-loop is reported by `axiom-self-loop` alone: the cycle search ignores it, and an asymmetric pair of two nodes is not
 /// reported again as a 2-cycle, so one fault is one finding.
-fn check_axioms(valid: &[Edge], relations: &OMap<Relation>, out: &mut Vec<Violation>) {
+fn check_axioms(valid: &[Edge], relations: &BTreeMap<String, Relation>, out: &mut Vec<Violation>) {
     let mut by_type: BTreeMap<&str, BTreeSet<(&str, &str)>> = BTreeMap::new();
     for edge in valid {
         by_type
@@ -375,11 +338,8 @@ fn check_axioms(valid: &[Edge], relations: &OMap<Relation>, out: &mut Vec<Violat
 fn ownership_pairs(capabilities: &[Value]) -> BTreeMap<(String, String), String> {
     let mut pairs = BTreeMap::new();
     for c in capabilities {
-        for consumer in c.list("consumers") {
-            pairs.insert(
-                (shown(c.get("owner")), consumer.py_str()),
-                shown(c.get("id")),
-            );
+        for consumer in list(c, "consumers") {
+            pairs.insert((text(&c["owner"]), text(consumer)), text(&c["id"]));
         }
     }
     pairs
@@ -458,16 +418,12 @@ fn check_ownership_gaps(
     skipped
 }
 
-fn informational(data: &Inputs, valid: &[Edge]) -> OMap<Value> {
+fn informational(data: &Inputs, valid: &[Edge], covered: Vec<String>) -> Informational {
     let pairs = ownership_pairs(&data.capabilities);
     let pair_sets: HashSet<BTreeSet<String>> = pairs.keys().map(|(a, b)| pair_set(a, b)).collect();
     let mut mentioned: HashSet<&str> = HashSet::new();
     for e in &data.edges {
-        mentioned.extend(
-            ["source", "target"]
-                .iter()
-                .filter_map(|k| e.get(k).and_then(Value::as_str)),
-        );
+        mentioned.extend(["source", "target"].iter().filter_map(|k| e[k].as_str()));
     }
     mentioned.extend(pairs.keys().flat_map(|(a, b)| [a.as_str(), b.as_str()]));
     let mut without: Vec<String> = valid
@@ -482,10 +438,11 @@ fn informational(data: &Inputs, valid: &[Edge]) -> OMap<Value> {
         .map(String::as_str)
         .filter(|p| !mentioned.contains(p))
         .collect();
-    let mut info = OMap::new();
-    info.insert("edges_without_ownership".into(), str_list(without));
-    info.insert("isolated_projects".into(), str_list(isolated));
-    info
+    Informational {
+        edges_without_ownership: without,
+        isolated_projects: isolated.into_iter().map(str::to_string).collect(),
+        ownership_pairs_reported_by_ownership_contradiction: covered,
+    }
 }
 
 type Hop = (String, String, String, String, bool); // (from, type, impact, to, derived)
@@ -499,10 +456,10 @@ type Flow = (String, String, String, String, u8, bool, bool); // (from, to, type
 /// which a project is reachable is its strength, and a breadth-first search over edges >= threshold gives its fewest hops.
 fn impact_paths(
     valid: &[Edge],
-    relations: &OMap<Relation>,
+    relations: &BTreeMap<String, Relation>,
     start: &str,
     min_rank: u8,
-) -> Vec<Value> {
+) -> Vec<Affected> {
     let stored: HashSet<(&str, &str, &str)> = valid
         .iter()
         .map(|e| (e.source.as_str(), e.target.as_str(), e.etype.as_str()))
@@ -597,80 +554,129 @@ fn impact_paths(
             }
         }
     }
-    let mut rows: Vec<(u8, usize, String, Value)> = chosen
+    let mut rows: Vec<(u8, Affected)> = chosen
         .into_iter()
         .map(|(project, path)| {
             let strength = path.iter().filter_map(|h| rank(&h.2)).min().unwrap_or(1);
-            let hops: Vec<Value> = path
+            let hops = path
                 .iter()
-                .map(|(f, t, i, to, d)| {
-                    obj([
-                        ("from", f.as_str().into()),
-                        ("type", t.as_str().into()),
-                        ("impact", i.as_str().into()),
-                        ("to", to.as_str().into()),
-                        ("derived", (*d).into()),
-                    ])
+                .map(|(from, etype, impact, to, derived)| Step {
+                    from: from.clone(),
+                    etype: etype.clone(),
+                    impact: impact.clone(),
+                    to: to.clone(),
+                    derived: *derived,
                 })
-                .collect();
-            let row = obj([
-                ("project", project.as_str().into()),
-                ("strength", rank_name(strength).into()),
-                ("hops", path.len().into()),
-                ("path", hops.into()),
-            ]);
-            (strength, path.len(), project, row)
+                .collect::<Vec<_>>();
+            let row = Affected {
+                project,
+                strength: rank_name(strength),
+                hops: hops.len(),
+                path: hops,
+            };
+            (strength, row)
         })
         .collect();
     rows.sort_by(|a, b| {
-        b.0.cmp(&a.0)
-            .then(a.1.cmp(&b.1))
-            .then_with(|| a.2.cmp(&b.2))
+        (b.0.cmp(&a.0))
+            .then(a.1.hops.cmp(&b.1.hops))
+            .then_with(|| a.1.project.cmp(&b.1.project))
     });
-    rows.into_iter().map(|r| r.3).collect()
+    rows.into_iter().map(|r| r.1).collect()
+}
+
+#[derive(Serialize)]
+pub struct DerivedEdge {
+    pub source: String,
+    pub target: String,
+    #[serde(rename = "type")]
+    pub etype: String,
+    pub derived: bool,
+    pub via: String,
+    pub premises: BTreeSet<String>,
+    pub impact: String,
+}
+
+#[derive(Default, Serialize)]
+pub struct Informational {
+    pub edges_without_ownership: Vec<String>,
+    pub isolated_projects: Vec<String>,
+    pub ownership_pairs_reported_by_ownership_contradiction: Vec<String>,
+}
+
+#[derive(Default, Serialize)]
+pub struct Summary {
+    pub projects: usize,
+    pub edges: usize,
+    pub inverse_edges: usize,
+    pub derived_suppressed: usize,
+    pub ownership_pairs: usize,
+}
+
+#[derive(Serialize)]
+pub struct CheckReport {
+    pub ok: bool,
+    pub today: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stopped: Option<&'static str>,
+    pub summary: Summary,
+    pub rules: BTreeMap<String, RuleCount>,
+    #[serde(flatten)]
+    pub baseline: Baseline,
+    pub informational: Informational,
+    pub inverse_edges: Vec<DerivedEdge>,
+}
+
+/// One hop of an impact path.
+#[derive(Serialize)]
+pub struct Step {
+    pub from: String,
+    #[serde(rename = "type")]
+    pub etype: String,
+    pub impact: String,
+    pub to: String,
+    pub derived: bool,
+}
+
+#[derive(Serialize)]
+pub struct Affected {
+    pub project: String,
+    pub strength: &'static str,
+    pub hops: usize,
+    pub path: Vec<Step>,
+}
+
+#[derive(Serialize)]
+pub struct ImpactReport {
+    pub project: String,
+    pub min_impact: String,
+    pub affected: Vec<Affected>,
 }
 
 /// A1: the relation definitions contradict themselves, so no data check runs; the findings cannot be baselined.
-fn inconsistent_result(data: &Inputs, errors: &[Violation], today: NaiveDate) -> Result<Value> {
-    let result = apply_baseline(errors, &[], today)?;
-    let mut map = OMap::new();
-    map.insert("ok".into(), false.into());
-    map.insert("today".into(), today.to_string().into());
-    map.insert("stopped".into(), "ontology-inconsistent".into());
-    map.insert(
-        "summary".into(),
-        obj([
-            ("projects", data.projects.len().into()),
-            ("edges", data.edges.len().into()),
-            ("inverse_edges", 0usize.into()),
-            ("derived_suppressed", 0usize.into()),
-            ("ownership_pairs", 0usize.into()),
-        ]),
-    );
-    map.insert(
-        "rules".into(),
-        obj([(
-            "ontology-inconsistent",
-            obj([("new", errors.len().into()), ("baselined", 0usize.into())]),
-        )]),
-    );
-    result.put_into(&mut map);
-    map.insert(
-        "informational".into(),
-        obj([
-            ("edges_without_ownership", Value::List(vec![])),
-            ("isolated_projects", Value::List(vec![])),
-            (
-                "ownership_pairs_reported_by_ownership_contradiction",
-                Value::List(vec![]),
-            ),
-        ]),
-    );
-    map.insert("inverse_edges".into(), Value::List(vec![]));
-    Ok(Value::Dict(map))
+fn inconsistent_result(
+    data: &Inputs,
+    errors: &[Violation],
+    today: NaiveDate,
+) -> Result<CheckReport> {
+    let baseline = apply_baseline(errors, &[], today)?;
+    Ok(CheckReport {
+        ok: false,
+        today: today.to_string(),
+        stopped: Some("ontology-inconsistent"),
+        summary: Summary {
+            projects: data.projects.len(),
+            edges: data.edges.len(),
+            ..Summary::default()
+        },
+        rules: baseline.rules(),
+        baseline,
+        informational: Informational::default(),
+        inverse_edges: Vec::new(),
+    })
 }
 
-pub fn check(root: &Path, ontology_dir: &Path, today: NaiveDate) -> Result<Value> {
+pub fn check(root: &Path, ontology_dir: &Path, today: NaiveDate) -> Result<CheckReport> {
     let data = load_inputs(root, ontology_dir)?;
     let (errors, _) = check_relation_axioms(&data.relations);
     if !errors.is_empty() {
@@ -683,41 +689,34 @@ pub fn check(root: &Path, ontology_dir: &Path, today: NaiveDate) -> Result<Value
     let own: Vec<&Value> = data
         .issues
         .iter()
-        .filter(|i| GRAPH_RULES.contains(&i.s("rule")))
+        .filter(|i| GRAPH_RULES.contains(&s(i, "rule")))
         .collect();
-    let result = apply_baseline(&violations, &own, today)?;
-    let rules = result.rules();
-    let ok = result.is_ok();
-    let (inverse, suppressed) = derive_inverse_edges(&valid, &data.relations);
-    let mut info = informational(&data, &valid);
-    info.insert(
-        "ownership_pairs_reported_by_ownership_contradiction".into(),
-        str_list(covered),
-    );
-    let mut map = OMap::new();
-    map.insert("ok".into(), ok.into());
-    map.insert("today".into(), today.to_string().into());
-    map.insert(
-        "summary".into(),
-        obj([
-            ("projects", data.projects.len().into()),
-            ("edges", data.edges.len().into()),
-            ("inverse_edges", inverse.len().into()),
-            ("derived_suppressed", suppressed.into()),
-            (
-                "ownership_pairs",
-                ownership_pairs(&data.capabilities).len().into(),
-            ),
-        ]),
-    );
-    map.insert("rules".into(), rules);
-    result.put_into(&mut map);
-    map.insert("informational".into(), Value::Dict(info));
-    map.insert("inverse_edges".into(), inverse.into());
-    Ok(Value::Dict(map))
+    let baseline = apply_baseline(&violations, &own, today)?;
+    let (inverse_edges, derived_suppressed) = derive_inverse_edges(&valid, &data.relations);
+    Ok(CheckReport {
+        ok: baseline.is_ok(),
+        today: today.to_string(),
+        stopped: None,
+        summary: Summary {
+            projects: data.projects.len(),
+            edges: data.edges.len(),
+            inverse_edges: inverse_edges.len(),
+            derived_suppressed,
+            ownership_pairs: ownership_pairs(&data.capabilities).len(),
+        },
+        rules: baseline.rules(),
+        baseline,
+        informational: informational(&data, &valid, covered),
+        inverse_edges,
+    })
 }
 
-pub fn impact(root: &Path, ontology_dir: &Path, project: &str, min_impact: &str) -> Result<Value> {
+pub fn impact(
+    root: &Path,
+    ontology_dir: &Path,
+    project: &str,
+    min_impact: &str,
+) -> Result<ImpactReport> {
     let data = load_inputs(root, ontology_dir)?;
     let (errors, _) = check_relation_axioms(&data.relations);
     if !errors.is_empty() {
@@ -733,101 +732,79 @@ pub fn impact(root: &Path, ontology_dir: &Path, project: &str, min_impact: &str)
     }
     let min = rank(min_impact).ok_or_else(|| anyhow!("min-impact must be high, medium or low"))?;
     let valid = check_edges(&data, &mut Vec::new());
-    let affected = impact_paths(&valid, &data.relations, project, min);
-    Ok(obj([
-        ("project", project.into()),
-        ("min_impact", min_impact.into()),
-        ("affected", affected.into()),
-    ]))
+    Ok(ImpactReport {
+        project: project.into(),
+        min_impact: min_impact.into(),
+        affected: impact_paths(&valid, &data.relations, project, min),
+    })
 }
 
-pub fn render_check(result: &Value) -> String {
-    let s = result.get("summary").unwrap_or(&Value::Null);
-    let n = |k: &str| shown(s.get(k));
-    let ok = matches!(result.get("ok"), Some(Value::Bool(true)));
+pub fn render_check(report: &CheckReport) -> String {
+    let s = &report.summary;
     let mut lines = vec![format!(
         "graph check: {} (today {})",
-        if ok { "PASS" } else { "FAIL" },
-        result.s("today")
+        if report.ok { "PASS" } else { "FAIL" },
+        report.today
     )];
-    if let Some(stopped) = result.get("stopped") {
-        lines.push(format!(
-            "stopped before the data checks: {}",
-            stopped.py_str()
-        ));
+    if let Some(stopped) = report.stopped {
+        lines.push(format!("stopped before the data checks: {stopped}"));
     }
     lines.push(format!(
         "projects={} edges={} inverse_edges={} derived_suppressed={} ownership_pairs={}",
-        n("projects"),
-        n("edges"),
-        n("inverse_edges"),
-        n("derived_suppressed"),
-        n("ownership_pairs")
+        s.projects, s.edges, s.inverse_edges, s.derived_suppressed, s.ownership_pairs
     ));
     lines.push("findings per rule:".to_string());
-    lines.extend(rule_count_lines(result));
-    for (title, bucket) in [("NEW findings", "new"), ("baselined findings", "baselined")] {
-        let rows = result.list(bucket);
+    lines.extend(rule_count_lines(&report.rules));
+    for (title, rows) in [
+        ("NEW findings", &report.baseline.new),
+        ("baselined findings", &report.baseline.baselined),
+    ] {
         if !rows.is_empty() {
             lines.push(format!("{title}:"));
             lines.extend(finding_lines(rows));
         }
     }
-    lines.extend(baseline_entry_lines(result));
-    let info = result.get("informational").unwrap_or(&Value::Null);
-    for (title, key) in [
+    lines.extend(baseline_entry_lines(&report.baseline));
+    let info = &report.informational;
+    for (title, items) in [
         (
             "info: edges without an ownership counterpart",
-            "edges_without_ownership",
+            &info.edges_without_ownership,
         ),
-        ("info: isolated projects", "isolated_projects"),
+        ("info: isolated projects", &info.isolated_projects),
         (
             "info: gap pairs already reported as ownership-contradiction",
-            "ownership_pairs_reported_by_ownership_contradiction",
+            &info.ownership_pairs_reported_by_ownership_contradiction,
         ),
     ] {
-        let items = info.list(key);
         if !items.is_empty() {
-            lines.push(format!(
-                "{title}: {}",
-                items
-                    .iter()
-                    .map(Value::py_str)
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            ));
+            lines.push(format!("{title}: {}", items.join(", ")));
         }
     }
     lines.join("\n")
 }
 
-pub fn render_impact(result: &Value) -> String {
-    let affected = result.list("affected");
-    let project = result.s("project");
+pub fn render_impact(report: &ImpactReport) -> String {
+    let project = &report.project;
     let mut lines = vec![format!(
         "impact of a change in {project} (min-impact {}): {} project(s)",
-        result.s("min_impact"),
-        affected.len()
+        report.min_impact,
+        report.affected.len()
     )];
     let mut any_derived = false;
-    for row in affected {
-        let mut chain = project.to_string();
-        for hop in row.list("path") {
-            let derived = matches!(hop.get("derived"), Some(Value::Bool(true)));
-            any_derived |= derived;
+    for row in &report.affected {
+        let mut chain = project.clone();
+        for hop in &row.path {
+            any_derived |= hop.derived;
+            let star = if hop.derived { "*" } else { "" };
             chain.push_str(&format!(
-                " -[{}:{}{}]-> {}",
-                hop.s("type"),
-                hop.s("impact"),
-                if derived { "*" } else { "" },
-                hop.s("to")
+                " -[{}:{}{star}]-> {}",
+                hop.etype, hop.impact, hop.to
             ));
         }
         lines.push(format!(
             "  {:<6} {}  hops={}  {chain}",
-            row.s("strength"),
-            row.s("project"),
-            shown(row.get("hops"))
+            row.strength, row.project, row.hops
         ));
     }
     if any_derived {
