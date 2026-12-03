@@ -202,3 +202,25 @@ fn ontology_subcommands_answer_on_the_real_registry() {
     let bad_level = run(&["ontology", "impact", "narwhal", "--min-impact", "critical"]);
     assert_eq!(bad_level.status.code(), Some(2));
 }
+
+#[test]
+fn ontology_graph_survives_a_closed_stdout_pipe() {
+    let mut child = Command::new(openforge())
+        .args([
+            "ontology",
+            "graph",
+            "--format",
+            "json",
+            "--today",
+            "2026-12-04",
+        ])
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .expect("openforge command should run");
+    drop(child.stdout.take());
+    let out = child.wait_with_output().expect("openforge should exit");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(!stderr.contains("panicked"), "{stderr}");
+    assert_eq!(out.status.code(), Some(0), "{stderr}");
+}

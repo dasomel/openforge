@@ -7,6 +7,7 @@ pub mod common;
 pub mod graph;
 pub mod validate;
 
+use std::io::Write;
 use std::path::PathBuf;
 
 use anyhow::Result;
@@ -63,15 +64,32 @@ impl Options {
 }
 
 /// JSON output is deterministic: object keys are sorted (`serde_json::Value` is a `BTreeMap`) and lists are sorted by the engine.
-fn emit<T: Serialize>(report: &T, format: Format, text: impl FnOnce(&T) -> String) {
-    match format {
-        Format::Json => {
-            match serde_json::to_value(report).and_then(|v| serde_json::to_string_pretty(&v)) {
-                Ok(json) => println!("{json}"),
-                Err(err) => eprintln!("openforge ontology: cannot serialize the report: {err}"),
-            }
+/// `Err(code)` is an internal error (exit 2); a closed pipe (`... | head -1`) is not an error, so the caller keeps its intended exit code.
+fn emit<T: Serialize>(
+    report: &T,
+    format: Format,
+    text: impl FnOnce(&T) -> String,
+) -> Result<(), i32> {
+    let body = match format {
+        Format::Json => serde_json::to_value(report)
+            .and_then(|v| serde_json::to_string_pretty(&v))
+            .map_err(|err| {
+                eprintln!("openforge ontology: cannot serialize the report: {err}");
+                2
+            })?,
+        Format::Text => text(report),
+    };
+    write_stdout(&body)
+}
+
+fn write_stdout(body: &str) -> Result<(), i32> {
+    let mut out = std::io::stdout().lock();
+    match writeln!(out, "{body}").and_then(|()| out.flush()) {
+        Err(err) if err.kind() != std::io::ErrorKind::BrokenPipe => {
+            eprintln!("openforge ontology: cannot write the report: {err}");
+            Err(2)
         }
-        Format::Text => println!("{}", text(report)),
+        _ => Ok(()),
     }
 }
 
@@ -84,7 +102,9 @@ pub fn run_validate(opts: &Options) -> i32 {
     let root = opts.root();
     match validate::validate(&root, &opts.ontology(&root), today) {
         Ok(report) => {
-            emit(&report, opts.format, validate::render_text);
+            if let Err(code) = emit(&report, opts.format, validate::render_text) {
+                return code;
+            }
             i32::from(!report.ok)
         }
         Err(err) => failed(&err, "ontology validation"),
@@ -100,7 +120,9 @@ pub fn run_graph(opts: &Options) -> i32 {
     let root = opts.root();
     match graph::check(&root, &opts.ontology(&root), today) {
         Ok(report) => {
-            emit(&report, opts.format, graph::render_check);
+            if let Err(code) = emit(&report, opts.format, graph::render_check) {
+                return code;
+            }
             i32::from(!report.ok)
         }
         Err(err) => failed(&err, "graph check"),
@@ -115,7 +137,9 @@ pub fn run_impact(opts: &Options, project: &str, min_impact: &str) -> i32 {
     let root = opts.root();
     match graph::impact(&root, &opts.ontology(&root), project, min_impact) {
         Ok(report) => {
-            emit(&report, opts.format, graph::render_impact);
+            if let Err(code) = emit(&report, opts.format, graph::render_impact) {
+                return code;
+            }
             0
         }
         Err(err) => failed(&err, "graph check"),

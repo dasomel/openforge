@@ -1,7 +1,7 @@
 //! Shared helpers: the JSON-Schema-subset interpreter (D11/D12), mapping resolution, remedies, violations and the baseline.
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Result, anyhow, bail};
@@ -302,14 +302,32 @@ pub fn schema_definition_errors(schema: &Value, path: &str) -> SchemaErrors {
     errors
 }
 
+/// Compiled `pattern`s of one `schema_errors` run, keyed by pattern text (`None` = invalid), and the
+/// schema locations whose invalid pattern is already reported, so each is reported once, not per instance.
+#[derive(Default)]
+struct Patterns {
+    compiled: HashMap<String, Option<Regex>>,
+    reported: HashSet<*const Value>,
+}
+
 pub fn schema_errors(instance: &Value, schema: &Value, root: &Value, path: &str) -> SchemaErrors {
+    schema_errors_in(instance, schema, root, path, &mut Patterns::default())
+}
+
+fn schema_errors_in(
+    instance: &Value,
+    schema: &Value,
+    root: &Value,
+    path: &str,
+    patterns: &mut Patterns,
+) -> SchemaErrors {
     if let Some(reference) = schema.get("$ref") {
         let target = reference
             .as_str()
             .and_then(|r| r.strip_prefix('#'))
             .and_then(|pointer| root.pointer(pointer));
         return match target {
-            Some(t) => schema_errors(instance, t, root, path),
+            Some(t) => schema_errors_in(instance, t, root, path, patterns),
             None => vec![(path.to_string(), format!("unresolvable $ref {reference}"))],
         };
     }
@@ -343,16 +361,24 @@ pub fn schema_errors(instance: &Value, schema: &Value, root: &Value, path: &str)
             errors.push((path.to_string(), "must not be empty".to_string()));
         }
         if let Some(pattern) = schema["pattern"].as_str() {
-            match Regex::new(pattern) {
-                Ok(re) if !re.is_match(string) => errors.push((
+            let compiled = patterns
+                .compiled
+                .entry(pattern.to_string())
+                .or_insert_with_key(|p| Regex::new(p).ok());
+            match compiled {
+                Some(re) if !re.is_match(string) => errors.push((
                     path.to_string(),
                     format!("{instance} does not match {pattern}"),
                 )),
-                Ok(_) => {}
-                Err(why) => errors.push((
-                    path.to_string(),
-                    format!("invalid pattern {pattern}: {why}"),
-                )),
+                Some(_) => {}
+                None if patterns.reported.insert(schema as *const Value) => {
+                    let why = Regex::new(pattern).err().map(|e| e.to_string());
+                    errors.push((
+                        path.to_string(),
+                        format!("invalid pattern {pattern}: {}", why.unwrap_or_default()),
+                    ));
+                }
+                None => {}
             }
         }
         if schema["format"] == "date" && parse_date(string).is_none() {
@@ -370,7 +396,7 @@ pub fn schema_errors(instance: &Value, schema: &Value, root: &Value, path: &str)
         if let Some(item_schema) = schema.get("items") {
             for (index, item) in items.iter().enumerate() {
                 let at = format!("{path}[{index}]");
-                errors.extend(schema_errors(item, item_schema, root, &at));
+                errors.extend(schema_errors_in(item, item_schema, root, &at, patterns));
             }
         }
     }
@@ -385,7 +411,13 @@ pub fn schema_errors(instance: &Value, schema: &Value, root: &Value, path: &str)
         }
         for (name, value) in map {
             if let Some(sub) = schema["properties"].get(name) {
-                errors.extend(schema_errors(value, sub, root, &format!("{path}.{name}")));
+                errors.extend(schema_errors_in(
+                    value,
+                    sub,
+                    root,
+                    &format!("{path}.{name}"),
+                    patterns,
+                ));
             } else if schema["additionalProperties"] == false {
                 errors.push((path.to_string(), format!("unexpected property '{name}'")));
             }
@@ -612,7 +644,12 @@ fn python_literal_strings(source: &str, name: &str) -> Result<Option<Vec<String>
                 loop {
                     match chars.next() {
                         Some(c) if c == quote => break,
-                        Some('\\') => value.extend(chars.next()),
+                        Some('\\') => match chars.next() {
+                            Some('n') => value.push('\n'),
+                            Some('t') => value.push('\t'),
+                            Some(c @ ('\\' | '\'' | '"')) => value.push(c),
+                            _ => bail!("{name}: unsupported escape in string literal"),
+                        },
                         Some('\n') | None => bail!("{name}: unterminated string literal"),
                         Some(c) => value.push(c),
                     }
@@ -933,6 +970,14 @@ mod tests {
     }
 
     #[test]
+    fn an_invalid_pattern_is_reported_once_per_schema_location() {
+        let schema = json!({"type": "array", "items": {"type": "string", "pattern": "("}});
+        let errors = schema_errors(&json!(["a", "b", "c"]), &schema, &schema, "$");
+        assert_eq!(errors.len(), 1);
+        assert!(errors[0].1.starts_with("invalid pattern (:"));
+    }
+
+    #[test]
     fn schema_definition_fails_closed() {
         let schema = json!({"minimum": 1, "additionalProperties": {"type": "string"}, "properties": {"v": {"type": "integer"}}});
         let errors = schema_definition_errors(&schema, "$");
@@ -972,6 +1017,12 @@ mod tests {
         );
         assert!(python_literal_strings(src, "OTHER").unwrap().is_none());
         assert!(python_literal_strings("V = {1}\n", "V").is_err());
+        let escaped = r#"V = {"a\nb", 'it\'s', "t\tq", "back\\slash", "say \"hi\""}"#;
+        assert_eq!(
+            python_literal_strings(escaped, "V").unwrap().unwrap(),
+            ["a\nb", "back\\slash", "it's", "say \"hi\"", "t\tq"]
+        );
+        assert!(python_literal_strings(r#"V = {"a\qb"}"#, "V").is_err());
         assert_eq!(
             yaml_value("  - archetype: \"Admin Console\"  ", "archetype"),
             Some("\"Admin Console\"")
