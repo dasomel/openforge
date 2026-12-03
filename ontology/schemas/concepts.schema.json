@@ -36,6 +36,17 @@
         "parity": {"type": "boolean"}
       }
     },
+    "alignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vocabulary", "term_iri", "match", "note"],
+      "properties": {
+        "vocabulary": {"type": "string", "minLength": 1},
+        "term_iri": {"type": "string", "pattern": "^https?://[^\\s]+$"},
+        "match": {"enum": ["exact", "close", "broader", "narrower", "related"]},
+        "note": {"type": "string", "minLength": 1}
+      }
+    },
     "concept": {
       "type": "object",
       "additionalProperties": false,
@@ -49,6 +60,7 @@
         "narrower": {"$ref": "#/$defs/idList"},
         "related": {"$ref": "#/$defs/idList"},
         "mappings": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/mapping"}},
+        "alignments": {"type": "array", "items": {"$ref": "#/$defs/alignment"}},
         "certification": {"$ref": "#/$defs/certification"}
       }
     }

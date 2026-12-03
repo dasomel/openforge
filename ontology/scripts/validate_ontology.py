@@ -5,7 +5,8 @@
 2. cross references inside the ontology (concepts, vocabularies, mappings)
 3. every mapped registry value against its vocabulary; dangling project ids; Decision ids
 4. vocabulary parity with the registry (R3') and a few cross-registry contradictions
-5. the known-issue baseline: new violation, stale entry or expired entry fails (R5, R5')
+5. relation axiom self-consistency (`ontology-inconsistent`, never baselinable)
+6. the known-issue baseline: new violation, stale entry or expired entry fails (R5, R5')
 
 Exit 0 = clean (or fully baselined), 1 = failure, 2 = unusable input.
 """
@@ -18,7 +19,7 @@ import sys
 from pathlib import Path
 
 from ontology_common import (
-    GRAPH_RULES, ONTOLOGY_DIR, Hit, Violation, add_common_args, apply_baseline, load_json,
+    GRAPH_RULES, ONTOLOGY_DIR, REMEDIES, Hit, Violation, add_common_args, apply_baseline, load_json,
     parse_today, resolve_json_path, resolve_mapping, schema_definition_errors, schema_errors, source_escapes,
 )
 
@@ -121,6 +122,32 @@ def check_relations(concepts: dict, vocabularies: dict, relations: dict, out: li
             for ref in rel[field]:
                 if ref not in concepts:
                     out.append(Violation("ontology-ref", f"relations.{rid}.{field}:{ref}", f"relations.json {rid}: {field} refers to unknown concept '{ref}'"))
+
+
+def check_relation_axioms(relations: dict) -> tuple[list[Violation], list[Violation]]:
+    """A1 (D24): a contradictory ontology makes every data finding suspect, so these run before any data check. Returns (errors, warnings).
+
+    Only flags that exist are checked: there is no functional-style flag today, so `transitive` + functional is not tested (add it with the flag).
+    """
+    errors: list[Violation] = []
+    warnings: list[Violation] = []
+
+    def bad(rid, what, message):
+        errors.append(Violation("ontology-inconsistent", f"{rid}:{what}", f"relations.json {rid}: {message}"))
+
+    for rid, rel in sorted(relations.items()):
+        symmetric, asymmetric, inverse = rel["symmetric"], rel.get("asymmetric", False), rel["inverse"]
+        if symmetric and asymmetric:
+            bad(rid, "symmetric+asymmetric", "is both symmetric and asymmetric")
+        if symmetric and rel["propagates_impact"] != "both":
+            bad(rid, "symmetric-impact", f"is symmetric but propagates_impact is '{rel['propagates_impact']}', not 'both'")
+        if inverse == rid and not symmetric:
+            warnings.append(Violation("self-inverse-not-symmetric", rid, f"relations.json {rid}: its inverse names itself but it is not symmetric; set `symmetric` or name a real inverse"))
+        if inverse == rid and asymmetric:
+            bad(rid, "self-inverse+asymmetric", "is its own inverse and asymmetric")
+        if inverse != rid and inverse in relations and relations[inverse]["inverse"] != rid:
+            bad(rid, "inverse-not-mutual", f"names '{inverse}' as inverse but '{inverse}' names '{relations[inverse]['inverse']}'")
+    return errors, warnings
 
 
 def check_certification(concepts: dict, vocabularies: dict, relations: dict, out: list[Violation]) -> dict:
@@ -251,6 +278,7 @@ def check_ownership_contradictions(root: Path, vocabularies: dict, out: list[Vio
 def validate(root: Path, ontology_dir: Path, today) -> dict:
     violations: list[Violation] = []
     loaded = check_ontology_files(ontology_dir, violations)
+    warnings: list[Violation] = []
     base = {"concepts": 0, "vocabularies": 0, "terms": 0}
     summary = {**base, "certification": {}, "decisions": {}}
     issues: list[dict] = []
@@ -259,6 +287,8 @@ def validate(root: Path, ontology_dir: Path, today) -> dict:
         summary.update(concepts=len(concepts), vocabularies=len(vocabularies), terms=sum(len(v["terms"]) for v in vocabularies.values()))
         check_references(concepts, vocabularies, violations)
         check_relations(concepts, vocabularies, relations, violations)
+        axiom_errors, warnings = check_relation_axioms(relations)
+        violations += axiom_errors
         summary["certification"] = check_certification(concepts, vocabularies, relations, violations)
         summary["decisions"] = check_mappings(root, concepts, vocabularies, violations)
         check_extends_and_usage(root, vocabularies, violations)
@@ -269,13 +299,16 @@ def validate(root: Path, ontology_dir: Path, today) -> dict:
             if issue["id"] != key or key in seen:
                 violations.append(Violation("baseline-key", issue["id"], f"known-issues entry '{issue['id']}' must be unique and equal rule:subject ('{key}')"))
             seen.add(key)
+            if issue["rule"] == "ontology-inconsistent":
+                violations.append(Violation("baseline-key", issue["id"], f"known-issues entry '{issue['id']}': ontology-inconsistent cannot be baselined, fix relations.json"))
     result = apply_baseline(violations, [i for i in issues if i["rule"] not in GRAPH_RULES], today)
     rules: dict[str, dict] = {}
     for bucket in ("new", "baselined"):
         for v in result[bucket]:
             rules.setdefault(v["rule"], {"new": 0, "baselined": 0})[bucket] += 1
     ok = not (result["new"] or result["stale"] or result["expired"])
-    return {"ok": ok, "today": today.isoformat(), "summary": summary, "rules": rules, **result}
+    warning_rows = [{"rule": w.rule, "subject": w.subject, "message": w.message, "remedy": REMEDIES[w.rule][0], "hint": REMEDIES[w.rule][1]} for w in warnings]
+    return {"ok": ok, "today": today.isoformat(), "summary": summary, "rules": rules, **result, "warnings": warning_rows}
 
 
 def render_text(result: dict) -> str:
@@ -288,7 +321,10 @@ def render_text(result: dict) -> str:
     for title, bucket in (("NEW violations", "new"), ("baselined violations", "baselined")):
         if result[bucket]:
             lines.append(f"{title}:")
-            lines += [f"  [{v['rule']}] {v['message']}  ({v['key']})" for v in result[bucket]]
+            lines += [f"  [{v['rule']}] {v['message']}  ({v['key']})\n      remedy: {v['remedy']} - {v['hint']}" for v in result[bucket]]
+    if result["warnings"]:
+        lines.append("warnings (do not fail):")
+        lines += [f"  [{w['rule']}] {w['message']}\n      remedy: {w['remedy']} - {w['hint']}" for w in result["warnings"]]
     for title, bucket in (("STALE baseline entries (no longer reproduce)", "stale"), ("EXPIRED baseline entries (review_by passed)", "expired"),
                           ("warning: baseline entries expiring soon", "expiring")):
         if result[bucket]:

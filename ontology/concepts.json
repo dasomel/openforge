@@ -129,6 +129,14 @@
           "references": "project"
         }
       ],
+      "alignments": [
+        {
+          "vocabulary": "prov-o",
+          "term_iri": "http://www.w3.org/ns/prov#Entity",
+          "match": "broader",
+          "note": "An ADR is a recorded artifact; prov:Entity is the wider class of things whose provenance can be described."
+        }
+      ],
       "certification": {
         "status": "proposed",
         "by": null,
@@ -239,6 +247,14 @@
           "meaning": "Strength of the evidence (measured, observed, contextual)."
         }
       ],
+      "alignments": [
+        {
+          "vocabulary": "prov-o",
+          "term_iri": "http://www.w3.org/ns/prov#Entity",
+          "match": "broader",
+          "note": "Catalogued pre-existing evidence is an artifact with provenance; prov:Entity is wider."
+        }
+      ],
       "certification": {
         "status": "proposed",
         "by": null,
@@ -267,6 +283,20 @@
           "path": "$.projects[*].project",
           "meaning": "Project the maintenance record is about.",
           "references": "project"
+        }
+      ],
+      "alignments": [
+        {
+          "vocabulary": "foaf",
+          "term_iri": "http://xmlns.com/foaf/0.1/Agent",
+          "match": "broader",
+          "note": "A Maintainer is a person in an accountability role; foaf:Agent is the wider class of acting parties."
+        },
+        {
+          "vocabulary": "prov-o",
+          "term_iri": "http://www.w3.org/ns/prov#Agent",
+          "match": "broader",
+          "note": "A Maintainer is an agent responsible for a project in provenance terms; prov:Agent is wider."
         }
       ],
       "certification": {
@@ -393,6 +423,20 @@
           "source": "portfolio/projects.json",
           "path": "$.projects[*].repository",
           "meaning": "GitHub `owner/name` of the project."
+        }
+      ],
+      "alignments": [
+        {
+          "vocabulary": "doap",
+          "term_iri": "http://usefulinc.com/ns/doap#Project",
+          "match": "close",
+          "note": "A DOAP Project describes a software project and its repository, close to a registered portfolio repository; OpenForge adds portfolio-specific meaning DOAP does not carry."
+        },
+        {
+          "vocabulary": "schema.org",
+          "term_iri": "https://schema.org/SoftwareSourceCode",
+          "match": "related",
+          "note": "SoftwareSourceCode is the code a Project holds, not the portfolio record of it."
         }
       ],
       "certification": {
@@ -557,6 +601,14 @@
           "meaning": "Finding severity (high, medium, low)."
         }
       ],
+      "alignments": [
+        {
+          "vocabulary": "prov-o",
+          "term_iri": "http://www.w3.org/ns/prov#Entity",
+          "match": "broader",
+          "note": "A finding is a recorded observation; prov:Entity is wider and says nothing about severity."
+        }
+      ],
       "certification": {
         "status": "proposed",
         "by": null,
@@ -609,6 +661,14 @@
           "path": "$.projects[*].status.capabilities.*.standard",
           "meaning": "Standard a published capability references.",
           "vocabulary": "standard"
+        }
+      ],
+      "alignments": [
+        {
+          "vocabulary": "dcterms",
+          "term_iri": "http://purl.org/dc/terms/Standard",
+          "match": "close",
+          "note": "dcterms:Standard is a reference point things are evaluated against; an OpenForge Standard is that, scoped to named OpenForge standards."
         }
       ],
       "certification": {

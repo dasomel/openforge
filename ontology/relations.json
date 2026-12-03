@@ -7,6 +7,8 @@
       "inverse": "provides",
       "symmetric": false,
       "transitive": true,
+      "asymmetric": true,
+      "irreflexive": true,
       "propagates_impact": "reverse",
       "implies_dependency": true,
       "source_concepts": [
@@ -30,6 +32,8 @@
       "inverse": "controlled-via",
       "symmetric": false,
       "transitive": false,
+      "asymmetric": false,
+      "irreflexive": true,
       "propagates_impact": "reverse",
       "implies_dependency": true,
       "source_concepts": [
@@ -53,6 +57,8 @@
       "inverse": "required-by",
       "symmetric": false,
       "transitive": true,
+      "asymmetric": true,
+      "irreflexive": true,
       "propagates_impact": "reverse",
       "implies_dependency": true,
       "source_concepts": [
@@ -76,6 +82,8 @@
       "inverse": "implemented-by",
       "symmetric": false,
       "transitive": false,
+      "asymmetric": true,
+      "irreflexive": true,
       "propagates_impact": "reverse",
       "implies_dependency": true,
       "source_concepts": [
@@ -99,6 +107,8 @@
       "inverse": "consumes",
       "symmetric": false,
       "transitive": true,
+      "asymmetric": true,
+      "irreflexive": true,
       "propagates_impact": "forward",
       "implies_dependency": true,
       "source_concepts": [
@@ -122,6 +132,8 @@
       "inverse": "has-reference-implementation",
       "symmetric": false,
       "transitive": false,
+      "asymmetric": true,
+      "irreflexive": true,
       "propagates_impact": "forward",
       "implies_dependency": false,
       "source_concepts": [
@@ -145,6 +157,8 @@
       "inverse": "security-impacted-by",
       "symmetric": false,
       "transitive": false,
+      "asymmetric": false,
+      "irreflexive": true,
       "propagates_impact": "forward",
       "implies_dependency": false,
       "source_concepts": [
@@ -168,6 +182,8 @@
       "inverse": "shared-contract",
       "symmetric": true,
       "transitive": false,
+      "asymmetric": false,
+      "irreflexive": true,
       "propagates_impact": "both",
       "implies_dependency": false,
       "source_concepts": [
@@ -191,6 +207,8 @@
       "inverse": "standardized-by",
       "symmetric": false,
       "transitive": false,
+      "asymmetric": true,
+      "irreflexive": true,
       "propagates_impact": "forward",
       "implies_dependency": true,
       "source_concepts": [

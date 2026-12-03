@@ -32,6 +32,8 @@
         "inverse": {"type": "string", "minLength": 1},
         "symmetric": {"type": "boolean"},
         "transitive": {"type": "boolean"},
+        "asymmetric": {"type": "boolean"},
+        "irreflexive": {"type": "boolean"},
         "propagates_impact": {"enum": ["none", "forward", "reverse", "both"]},
         "implies_dependency": {"type": "boolean"},
         "source_concepts": {"$ref": "#/$defs/conceptList"},

@@ -4,7 +4,7 @@ English: [ontology.md](ontology.md)
 
 온톨로지는 OpenForge 포트폴리오 레지스트리에 공통된 의미를 부여합니다. 어떤 개념이 있는지, 각 필드가 어떤 값을 가질 수 있는지, 각 값이 무엇을 뜻하는지, 레지스트리 필드가 어떤 개념에 대응하는지를 정의합니다. `ontology/`에 자체 데이터, 스키마, 검증기를 갖춘 독립 영역으로 존재하며 CI에서 검증됩니다.
 
-상태: Phase 1(어휘, 스키마 검증, 베이스라인)과 Phase 2(관계 의미, 그래프 검사, 영향 질의)는 구현되었습니다. Phase 3-4는 로드맵이며 **아직 구현되지 않았습니다**(아래 참조). 추적: [#207](https://github.com/dasomel/openforge/issues/207).
+상태: Phase 1(어휘, 스키마 검증, 베이스라인), Phase 2(관계 의미, 그래프 검사, 영향 질의), 그리고 공리 작업(관계 공리, 데이터 공리 규칙, 파생 간선 출처, 조치 힌트, 외부 정렬)은 구현되었습니다. Phase 3-4는 로드맵이며 **아직 구현되지 않았습니다**(아래 참조). 추적: [#207](https://github.com/dasomel/openforge/issues/207), [#210](https://github.com/dasomel/openforge/issues/210).
 
 ## 목적과 경계
 
@@ -24,7 +24,7 @@ English: [ontology.md](ontology.md)
 | `ontology/schemas/*.schema.json` | 네 가지 파일 종류의 공개 계약 |
 | `ontology/scripts/validate_ontology.py` | 검증기(표준 라이브러리만 사용). 공용 도우미는 `ontology_common.py` |
 | `ontology/scripts/check_graph.py` | 그래프 검사와 `--impact` 질의(표준 라이브러리만 사용) |
-| `tests/test_ontology.py`, `tests/test_ontology_graph.py` | 테스트. 기대값은 요구사항에서 손으로 도출 |
+| `tests/test_ontology.py`, `tests/test_ontology_graph.py`, `tests/test_ontology_axioms.py` | 테스트. 기대값은 요구사항에서 손으로 도출 |
 
 스크립트는 `templates/scripts/`를 import하지 않습니다. 레지스트리 파일은 개념 매핑에 선언된 경로로만, `--source-root`(기본값: 저장소 루트) 기준으로 읽습니다.
 
@@ -93,12 +93,88 @@ English: [ontology.md](ontology.md)
 | `edge-endpoint-concept` | 끝점의 개념(Project)이 해당 유형에서 허용되지 않음 |
 | `edge-impact-invalid` | 엣지의 `impact`가 없거나 high|medium|low가 아님 (역방향 파생과 영향 조회에서 제외됨) |
 | `ownership-edge-gap` | capability 소비자가 owner와 의존으로 계산되는 유형의 간선(방향 무관)을 갖지 않음(D17) |
+| `axiom-self-loop`, `axiom-asymmetry`, `axiom-transitive-cycle` | 간선이 선언된 관계 공리를 어김(관계 공리 참조) |
 
 정보용(실패하지 않음): ownership 대응이 없는 간선, 고립된 프로젝트(간선도 ownership 쌍도 없음), 그리고 `validate_ontology.py`가 이미 `ownership-contradiction`으로 보고하는 gap 쌍(중복 보고 안 함, D18). 베이스라인은 Phase 1과 같고, `check_graph.py`와 `validate_ontology.py`는 각자의 규칙만 베이스라인으로 다룹니다(D19). 종료 코드: 0 정상, 1 실패, 2 사용할 수 없는 입력.
 
 ## 영향 질의
 
 `python3 ontology/scripts/check_graph.py --impact narwhal [--min-impact low|medium|high]`는 `narwhal`의 변경이 영향 전파 간선을 선언된 방향으로 따라 도달하는 프로젝트를 나열합니다. 각 행은 경로와 그 강도, 즉 경로에서 가장 약한 간선의 영향을 보여줍니다. 사슬은 가장 약한 고리만큼만 강하기 때문입니다(D21). `--min-impact`(기본 `low`, 모든 간선)보다 약한 간선은 건너뛰므로 더 약한 간선을 포함한 경로는 제외됩니다. 간선 뒤로 경로가 이어지려면 그 유형이 `transitive`여야 하며, 비전이 간선은 마지막 홉으로만 나타날 수 있습니다(D22). 프로젝트는 한 번만, 강도가 가장 높고 그다음 홉 수가 가장 적은 유효 경로로 보고하며, 행은 강도, 홉 수, 이름 순입니다. 알 수 없는 프로젝트는 종료 코드 2입니다. ownership 쌍은 영향 값이 없어 참여하지 않습니다.
+
+## 관계 공리
+
+`relations.json`은 유형마다 `symmetric`, `transitive` 옆에 선택적 불리언 공리 둘을 선언할 수 있습니다. `asymmetric`(A->B가 있으면 B->A는 없음)과 `irreflexive`(프로젝트가 자기 자신으로 가는 간선이 없음)입니다. 없으면 `false`입니다.
+
+| 유형 | `irreflexive` | `asymmetric` | 이유 |
+|------|---------------|--------------|------|
+| `consumes`, `provides` | 예 | 예 | 한 관계를 양 끝에서 본 것. 서로 소비하면 의존 루프이며 10개 간선 중 해당 쌍이 없음 |
+| `standardizes` | 예 | 예 | `note`에 채택자가 되돌려 표준화하지 않는다고 명시. 10개 간선 중 역방향 없음 |
+| `reference-implementation` | 예 | 예 | 반대 흐름은 이미 `standardizes`. 1개 간선에 역방향 없음 |
+| `depends-on`, `implements` | 예 | 예 | reserved, 간선 없음. 서로 강하게 의존하거나 구현하면 의미상 순환 |
+| `shared-contract` | 예 | 아니오 | 정의상 대칭이라 비대칭은 모순. 자기 자신과의 계약은 의미 없음 |
+| `control-surface`, `security-impact` | 예 | 아니오 | reserved, 간선 없음. 두 프로젝트가 서로 제어하거나 영향을 주는 것은 가능하므로 주장하지 않음(D28) |
+
+값은 간선의 `scope`와 `note` 문구에서 가져왔고, 선언하기 전에 `relationships.json`에 대해 측정했습니다. 현재 데이터는 어느 공리도 어기지 않으므로 베이스라인 항목을 추가하지 않았습니다(D28).
+
+**정의 검사.** `validate_ontology.py`는 먼저 정의끼리 모순되지 않는지 확인합니다. 모순된 온톨로지는 모든 데이터 발견을 의심스럽게 만들므로, 실패는 규칙 `ontology-inconsistent`이며 베이스라인할 수 없고, `check_graph.py`는 데이터 검사 전에 멈춥니다(`--impact`는 종료 코드 2)(D24).
+
+| subject | 실패 조건 |
+|---------|-----------|
+| `<유형>:symmetric+asymmetric` | 두 플래그가 모두 true |
+| `<유형>:symmetric-impact` | `symmetric`인데 `propagates_impact`가 `both`가 아님 |
+| `<유형>:self-inverse+asymmetric` | inverse가 자기 자신이고 `asymmetric` |
+| `<유형>:inverse-not-mutual` | inverse가 정의된 유형인데 그 유형의 inverse가 이 유형이 아님 |
+
+inverse가 자기 자신인데 `symmetric`이 아닌 유형은 경고(`self-inverse-not-symmetric`, `warnings`에 표시, 종료 코드 불변)일 뿐이며 `symmetric`을 지정하면 됩니다. `transitive`와 함수형 플래그의 모순은 그런 플래그가 없으므로 검사하지 않습니다. 플래그를 추가할 때 검사도 함께 추가합니다.
+
+## 데이터 공리 규칙
+
+`check_graph.py`는 단언된(asserted) 간선을 선언된 공리와 대조합니다. 각 규칙은 그룹당 하나씩, 정렬된 순서로, 베이스라인할 수 있는 정규형 subject로 보고합니다(D26).
+
+| 규칙 | subject | 발생 조건 |
+|------|---------|-----------|
+| `axiom-self-loop` | `<유형>:<프로젝트>` | `irreflexive` 유형에서 source와 target이 같음 |
+| `axiom-asymmetry` | `<유형>:<a><-><b>`(a < b) | `asymmetric` 유형에서 `a->b`와 `b->a`가 모두 있음 |
+| `axiom-transitive-cycle` | `<유형>:<구성원, 정렬>` | 한 `transitive` 유형의 간선으로 강연결 그룹이 순환을 이룸(깊이 우선 도달 검사) |
+
+결함 하나에 발견 하나입니다. 자기 루프는 순환으로 다시 보고하지 않고, 비대칭 쌍은 2-순환으로 다시 보고하지 않습니다. 순환은 유형별이며 다른 유형의 간선은 순환을 닫지 못합니다.
+
+## 파생 간선 출처
+
+역방향과 대칭 간선은 이전처럼 저장하지 않고 도출합니다(D8). `inverse_edges`의 파생 간선은 이제 `derived: true`, `via`(공리가 적용된 관계 유형), `premises`(근거가 된 단언 간선, `source->target:type` 형식)를 가집니다. 같은 사실을 단언한 간선이 이미 있으면 파생 간선은 버려지고 `summary.derived_suppressed`로 집계됩니다. 단언이 이깁니다. 현재 레지스트리에서는 후보 23개 중 8개(`consumes`/`provides` 쌍)가 억제되고 15개가 남습니다. 한 파생 간선의 근거가 여럿이면 가장 강한 영향을 유지합니다(D25). `--impact`는 저장된 간선 방향의 반대로 따라간 홉 중 역방향이 단언되지 않은 것을 `derived: true`(텍스트에서는 `*`)로 표시합니다.
+
+## 조치 힌트
+
+모든 규칙은 보통 어디서 고치는지 선언하며, 각 발견에 텍스트와 JSON으로 `remedy`와 `hint`가 표시됩니다.
+
+- `fix-data`: 레지스트리가 틀림(예: `axiom-self-loop`, `ownership-edge-gap`)
+- `fix-ontology`: 온톨로지 정의가 틀림(예: `ontology-inconsistent`)
+- `either`: 어느 쪽이 맞는지 판단(예: `axiom-asymmetry`는 두 간선이 모두 실제일 수 있어 공리가 틀릴 수 있음)
+
+표는 `ontology_common.py`의 `REMEDIES`에 있으며, 항목이 없는 규칙이 있으면 테스트가 실패합니다(D27).
+
+## 외부 정렬
+
+개념은 `alignments[]`를 가질 수 있습니다: `{vocabulary, term_iri, match, note}`. `vocabulary`는 외부 어휘의 이름표(`doap`, `prov-o`)이며 `ontology/vocabularies/`의 id가 아닙니다. `term_iri`는 `http(s)` IRI여야 하고, `match`는 `exact|close|broader|narrower|related`로 개념 쪽에서 읽습니다(`broader`는 외부 용어가 개념보다 넓다는 뜻). `note`는 이유를 적습니다. 아무것도 내려받지 않으며 형식은 스키마가 검사합니다. 모든 정렬은 다른 것과 같이 `proposed`입니다(D29).
+
+| 개념 | 용어 | match |
+|------|------|-------|
+| Project | `http://usefulinc.com/ns/doap#Project` | close |
+| Project | `https://schema.org/SoftwareSourceCode` | related |
+| Maintainer | `http://xmlns.com/foaf/0.1/Agent`, `http://www.w3.org/ns/prov#Agent` | broader |
+| Decision, LegacyEvidence, SecurityFinding | `http://www.w3.org/ns/prov#Entity` | broader |
+| Standard | `http://purl.org/dc/terms/Standard` | close |
+
+## 영향과 출처 표기
+
+공리 작업은 [deeplethe/utopia](https://github.com/deeplethe/utopia)의 아이디어를 받아들였습니다. 라이선스는 Apache-2.0으로 OpenForge의 Apache-2.0과 호환됩니다. 아이디어는 표준 라이브러리 Python으로 다시 구현했으며 **utopia 코드와 온톨로지 팩 데이터는 복사하지 않았습니다**(schema.org 데이터는 CC BY-SA 3.0이라 가져오지 않습니다). 받아들인 아이디어: 데이터를 보기 전에 온톨로지 자체의 일관성 검사(정의 모순), 결정적 그룹화를 갖춘 데이터 공리 검사, 단언된 사실이 파생 사실을 이기는 `via`/`premises`를 가진 파생 사실, 수정이 데이터 쪽인지 온톨로지 쪽인지 알려주는 조치 힌트.
+
+## 보류된 설계 (Phase 3)
+
+구현하지 않았으며, 이후 변경의 출발점으로 기록합니다.
+
+- **이중 시간(bitemporal) 모델.** 사실은 `valid_from`/`valid_to`(현실에서 참인 기간)와 `recorded_at`(레지스트리가 안 시점), 그리고 `supersedes`를 가집니다. 정정은 추가 전용입니다. 틀린 사실은 제자리에서 고치지 않고 닫은 뒤 대체합니다.
+- **후보 용어 흐름.** `unknown-term`으로 실패한 값을 후보로 모읍니다. 유지보수자는 후보를 횟수가 있는 플래그로 기각할 수 있으며, 용어나 공리로 자동 승격되는 것은 없습니다.
 
 ## 인증
 
@@ -155,9 +231,15 @@ English: [ontology.md](ontology.md)
 | D21 | 경로 영향은 경로 위 간선 영향의 최솟값. `--min-impact`와 순위가 이 값을 사용 | 사슬은 가장 약한 고리만큼만 강함. 이전의 최댓값은 `low` 꼬리를 `high`로 보이게 함 | 약한 간선 하나를 지나면 나머지가 강해도 낮게 순위 매겨짐 | 간선별 영향 표시(경로에 이미 있음) |
 | D22 | 다중 홉 전파는 `transitive: true` 유형만 통과. 비전이 간선은 마지막 홉으로만 허용. 유효 경로 중 D21 강도가 가장 높고 홉 수가 가장 적은 것을 선택 | narwhal 변경이 OpenForge가 `standardizes`하는 모든 프로젝트로 퍼지면 안 됨. 참조 구현이 바뀌어도 표준은 바뀌지 않음 | 도달 범위가 줄어듦. 전이로 읽어야 할 관계를 놓치면 프로젝트가 빠져 보임 | `relations.json`의 `transitive` 변경 |
 | D23 | `reference-implementation`은 정방향(참조 구현에서 OpenForge로) 전파하며 비전이 | 참조 구현의 변경은 규칙 검토를 촉발할 수 있으나 규칙 자체를 바꾸지 않음. 표준에서 구현으로의 흐름은 이미 `standardizes`가 담당 | `--impact narwhal`에서 OpenForge는 하드 파손이 아닌 검토 촉발로 나타남 | `propagates_impact` 변경 |
+| D24 | 관계 정의의 자기 모순을 먼저 검사(`ontology-inconsistent`). 실패는 베이스라인 불가이며 `check_graph.py`를 데이터 검사 전에, `--impact`를 종료 코드 2로 중단. `symmetric`이 아닌 자기 역방향 유형은 실패가 아닌 경고 | 모순된 온톨로지는 모든 데이터 발견을 의심스럽게 만듦 | 정의 오류가 고쳐질 때까지 데이터 발견이 가려짐 | 규칙의 베이스라인 허용 |
+| D25 | 파생 간선은 `derived`, `via`, `premises`를 가짐(`via`와 중복되는 `of`는 대체). 단언 간선이 이기며 `derived_suppressed`로 집계. 근거가 여럿이면 가장 강한 영향 유지. `--impact`가 파생 홉 표시 | 모든 파생 사실의 출처. 중복 사실 없음. 파일 순서와 무관한 출력 | `of`를 쓰던 JSON 소비자는 `via`를 읽어야 함(아직 없음) | 두 필드 모두 유지 |
+| D26 | 데이터 공리 규칙은 단언 간선에 대해 실행하며 그룹당 한 건, 정렬된 정규형 subject. 자기 루프는 순환이 아니고 비대칭 쌍은 2-순환이 아님 | 결함 하나에 발견 하나. 안정적인 베이스라인 키 | 비대칭 전이 유형의 두 노드 루프는 `axiom-asymmetry`로만 나타남 | 둘 다 보고 |
+| D27 | 각 규칙은 `REMEDIES`에 `remedy`(`fix-data`, `fix-ontology`, `either`)와 힌트를 가지며 모든 발견에 표시 | 어느 쪽을 고칠지 알 수 있음. utopia ADR-0017 | 새 규칙은 항목을 추가해야 함(테스트가 강제) | 없음 |
+| D28 | 9개 유형 모두 `irreflexive`. `asymmetric`은 `consumes`, `provides`, `standardizes`, `reference-implementation`, `depends-on`, `implements`. `control-surface`, `security-impact`, `shared-contract`는 선언하지 않음. 정책: 공리가 틀렸음을 보여 주는 위반은 베이스라인이 아니라 공리를 선언하지 않는 것으로 처리 | 값은 간선의 의미를 따르며 측정함: 현재 위반 없음, 베이스라인 항목 없음 | reserved 유형은 데이터가 아닌 의미로 선언 | `relations.json`의 플래그 변경 |
+| D29 | 개념의 `alignments[]`: 5단계 `match`, `http(s)` IRI만, 모두 `proposed`. 방어 가능한 정렬만, 네트워크 조회 없음, 용어 데이터 미수입 | 의존성이나 라이선스 문제 없이 널리 쓰이는 어휘와 연결 | 일부 개념은 정렬되지 않음 | 검토된 변경에서 정렬 추가 |
 
-## 로드맵 (Phase 2 구현됨, Phase 3-4는 아직 구현되지 않음)
+## 로드맵 (Phase 2와 공리 작업 구현됨, Phase 3-4는 아직 구현되지 않음)
 
 - **Phase 2: 유형 있는 관계 그래프.** 구현됨: 위의 관계 의미, 그래프 검사, 영향 질의 참고.
-- **Phase 3: 증거와 계보.** 구체적인 질문이 정해질 때만 시작합니다.
+- **Phase 3: 증거와 계보.** 구체적인 질문이 정해질 때만 시작합니다. 보류된 설계: 이중 시간 모델과 후보 용어 흐름(보류된 설계 참조).
 - **Phase 4: AI/MCP 의미 질의.** 소비자가 생길 때만 시작합니다.
