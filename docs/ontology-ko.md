@@ -204,6 +204,27 @@ inverse가 자기 자신인데 `symmetric`이 아닌 유형은 경고(`self-inve
 
 다음 중 하나라도 해당하면 `ontology/`를 별도 저장소로 옮깁니다. OpenForge 밖의 프로젝트가 사용한다, 다른 조직이나 유지보수자가 재사용한다, OpenForge와 독립된 릴리스 주기가 필요하다, API/SDK/MCP 서버가 필요하다. 이동은 디렉터리 이동과 `--source-root`뿐이며, `tests/test_ontology.py`는 이미 `ontology/`만 복사한 곳에서 검증기를 실행합니다.
 
+## 엔진
+
+두 엔진이 같은 데이터에 같은 검사를 구현합니다.
+
+| 엔진 | 위치 | 상태 |
+|------|------|------|
+| Python (표준 라이브러리) | `ontology/scripts/validate_ontology.py`, `check_graph.py` | PR-R2까지 **기준(authoritative)**. CI 검증 단계는 아직 이것을 실행 |
+| Rust | `crates/openforge-ontology`(라이브러리), `openforge ontology validate\|graph\|impact <project> [--min-impact low\|medium\|high]` | **목표**. `main`에서 동등성 게이트가 통과할 때까지 병행 실행 |
+
+```bash
+cargo run -q -- ontology validate --today 2026-12-04 --format json
+cargo run -q -- ontology graph
+cargo run -q -- ontology impact narwhal --min-impact medium
+```
+
+플래그는 Python 스크립트와 같습니다: `--source-root`(기본값: 현재 디렉터리), `--today YYYY-MM-DD`, `--format text|json`. `--ontology-dir`(기본값 `<source-root>/ontology`)은 Python 스크립트가 스크립트 위치에서 유도하던 값을 대신합니다(D34). 종료 코드도 같습니다: 0 = 통과 또는 질의 응답, 1 = 위반, 2 = 사용법 오류 또는 사용할 수 없는 입력(`impact`에서 `ontology-inconsistent`로 멈추는 경우 포함).
+
+**동등성 게이트.** `tests/test_ontology_rust_parity.py`는 바이너리를 한 번 빌드한 뒤, 실제 레지스트리와 `tests/test_ontology*.py`의 모든 부정 픽스처(알 수 없는 도메인, stale·만료 베이스라인, parity 드리프트, 스키마 키워드, 자기 루프, 비대칭, 순환, 대칭+비대칭, 잘못된 정렬, impact 누락, 소스 이탈 등)에 같은 `--today`로 두 엔진을 실행합니다. 종료 코드가 같고 stdout이 JSON과 text 모두 바이트 단위로 같을 때만 통과합니다. `rust-quality` CI 작업이 clippy 뒤에 실행하며, CI에서 `cargo`가 없으면 실패하고 로컬에서는 건너뜁니다. 크레이트의 `cargo test`는 각 규칙과 손으로 유도한 impact 집합을 따로 검사합니다.
+
+PR-R2에서 CI 검증 단계를 Rust로 바꾸고 `ontology/scripts/*.py`를 삭제하며 남은 Python 전용 테스트를 옮깁니다. 그때 이 절을 다시 씁니다. 1:1로 맞출 수 없는 차이는 D35에 있습니다.
+
 ## 결정
 
 | ID | 결정 | 이유 | 비용 | 탈출구 |
@@ -237,6 +258,12 @@ inverse가 자기 자신인데 `symmetric`이 아닌 유형은 경고(`self-inve
 | D27 | 각 규칙은 `REMEDIES`에 `remedy`(`fix-data`, `fix-ontology`, `either`)와 힌트를 가지며 모든 발견에 표시 | 어느 쪽을 고칠지 알 수 있음. utopia ADR-0017 | 새 규칙은 항목을 추가해야 함(테스트가 강제) | 없음 |
 | D28 | 9개 유형 모두 `irreflexive`. `asymmetric`은 `consumes`, `provides`, `standardizes`, `reference-implementation`, `depends-on`, `implements`. `control-surface`, `security-impact`, `shared-contract`는 선언하지 않음. 정책: 공리가 틀렸음을 보여 주는 위반은 베이스라인이 아니라 공리를 선언하지 않는 것으로 처리 | 값은 간선의 의미를 따르며 측정함: 현재 위반 없음, 베이스라인 항목 없음 | reserved 유형은 데이터가 아닌 의미로 선언 | `relations.json`의 플래그 변경 |
 | D29 | 개념의 `alignments[]`: 5단계 `match`, `http(s)` IRI만, 모두 `proposed`. 방어 가능한 정렬만, 네트워크 조회 없음, 용어 데이터 미수입 | 의존성이나 라이선스 문제 없이 널리 쓰이는 어휘와 연결 | 일부 개념은 정렬되지 않음 | 검토된 변경에서 정렬 추가 |
+| D30 | Rust 이식을 병행 실행으로 진행: 새 워크스페이스 멤버 `crates/openforge-ontology`(lib), 루트 `[workspace]`의 `default-members`에 둘 다 나열, 루트 패키지가 크레이트를 path 의존성으로 사용, `cargo run -- ontology ...`가 동작하도록 `default-run = "openforge"`. PR-R2까지 Python이 기준 | 분리 가능한 크레이트, 단일 바이너리 배포, 타입 계약, Phase 4의 기반. 병행 실행으로 삭제 전에 이식을 증명. `default-members`로 기존 `cargo test`·`clippy` CI 명령이 크레이트를 포함 | PR-R2까지 두 구현을 맞춰야 함. 크레이트는 루트 크레이트에 의존하지 않아 분리는 디렉터리 이동 | 멤버와 CLI 그룹을 제거. Python은 그대로 |
+| D31 | 크레이트는 자체 JSON 모델(`value.rs`)을 가짐: 삽입 순서 dict, Python `repr()`, `json.dumps(indent=2, sort_keys=True)` 형식. 타입 구조체는 `Relation`뿐. serde 미사용, 새 의존성 없음 | 바이트 동일 출력에는 dict 순서와 메시지에 나오는 Python `repr`가 필요. `serde_json::Value`는 키를 정렬하고 `preserve_order`는 루트 크레이트에 `indexmap`을 끌어들임 | `serde_json`보다 코드가 많음. 데이터 계약은 타입 시스템이 아니라 스키마 해석기가 강제 | PR-R2로 동등성 제약이 사라지면 고정 형태를 serde 구조체로 이전 |
+| D32 | 동등성 방법: unittest가 같은 `--today`로 두 엔진을 실제 데이터와 Python 테스트의 픽스처에 실행하고 종료 코드 일치와 stdout 바이트 일치(JSON, text)를 요구. CI 단계는 `rust-quality`에 있으며 `cargo`가 없으면 CI에서는 실패, 로컬에서는 건너뜀 | Python 출력이 명세이고, 어느 엔진 작성자에도 의존하지 않는 증거는 diff뿐 | CI 시간 약 1분. 케이스마다 두 엔진 실행 | PR-R2 이후 더 작은 스모크 집합 유지 |
+| D33 | 트리에 regex 크레이트가 없어 `pattern`은 작은 백트래킹 매처(리터럴, 문자 클래스, `\d \w \s`, 앵커, `? * + {n,m}`)로, `Path.glob`은 `* ? [...]` 세그먼트로 제한, `python-set` 리더는 문자열 리터럴로 된 `NAME = {...}`/`[...]`/`(...)`만 파싱. 범위 밖은 조용히 통과하지 않고 오류로 실패(fail closed) | 새 외부 크레이트(공급망 검토) 없음. 현재 스키마와 매핑은 이 부분집합이면 충분 | 새 스키마 패턴이나 매핑 형식에는 매처 확장이 필요할 수 있음 | 의존성 검토를 통과하면 `regex` 추가 |
+| D34 | `--source-root` 기본값은 현재 디렉터리, `--ontology-dir` 기본값은 `<source-root>/ontology`(Python은 둘 다 스크립트 위치에서 유도). `ontology`가 `assess`, `compare`, `calibrate`, `baseline`과 함께 서브커맨드 이름이 됨 | 바이너리에는 스크립트 위치가 없음. 저장소 루트가 일반적인 작업 디렉터리 | 이름이 `ontology`인 디렉터리는 이제 `openforge assess ontology`로 평가해야 함 | `--source-root`와 `--ontology-dir`을 명시 |
+| D35 | Python 스크립트와 알려진 차이(유효한 데이터에서는 도달 불가): JSON 파싱 오류 문구는 Python 3.10 기준(더 새로운 Python은 일부 다르게 표기), Python 트레이스백(크래시)은 stderr 메시지와 종료 코드 1, 해석할 수 없는 `$ref`는 크래시 대신 `schema` 발견, 특이한 유니코드의 `repr()`과 `\d`는 근사(ASCII 숫자), `Path.glob`의 `**` 미지원, `python-set` 소스는 전체 파싱 대신 리터럴 리더로 읽음 | 크래시 동작이나 Python 문법 전체를 맞춰도 얻는 것이 없음. 게이트가 유효한 데이터와 Python 테스트가 닿는 모든 동작을 덮음 | 잘못된 입력은 문구가 조금 다를 수 있음 | 게이트에 케이스를 추가한 뒤 코드를 확장 |
 
 ## 로드맵 (Phase 2와 공리 작업 구현됨, Phase 3-4는 아직 구현되지 않음)
 

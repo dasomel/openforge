@@ -204,6 +204,27 @@ Current baseline (9 entries, owner `dasomel`, `review_by` 2027-03-04, tracking #
 
 Move `ontology/` to its own repository when any of these holds: a project outside OpenForge consumes it; another organization or maintainer reuses it; it needs a release cycle independent of OpenForge; an API, SDK or MCP server is needed. The move is a directory move plus `--source-root`; `tests/test_ontology.py` already runs the validator from a copy of `ontology/` alone.
 
+## Engines
+
+Two engines implement the same checks over the same data:
+
+| Engine | Where | Status |
+|--------|-------|--------|
+| Python (stdlib) | `ontology/scripts/validate_ontology.py`, `check_graph.py` | **Authoritative** until PR-R2; CI validation steps still run it |
+| Rust | `crates/openforge-ontology` (library) and `openforge ontology validate\|graph\|impact <project> [--min-impact low\|medium\|high]` | **Target**; run in parallel until the parity gate has been green on `main` |
+
+```bash
+cargo run -q -- ontology validate --today 2026-12-04 --format json
+cargo run -q -- ontology graph
+cargo run -q -- ontology impact narwhal --min-impact medium
+```
+
+The flags match the Python scripts: `--source-root` (default: the current directory), `--today YYYY-MM-DD`, `--format text|json`; `--ontology-dir` (default `<source-root>/ontology`) replaces the script location the Python scripts derive it from (D34). Exit codes are the same: 0 = pass or query answered, 1 = violations, 2 = usage error or unusable input (including an `ontology-inconsistent` stop for `impact`).
+
+**Parity gate.** `tests/test_ontology_rust_parity.py` builds the binary once and runs both engines on the real registry and on every negative fixture of `tests/test_ontology*.py` (unknown domain, stale or expired baseline, parity drift, schema keyword, self-loop, asymmetry, cycle, symmetric plus asymmetric, bad alignment, missing impact, source escape, and more) with the same `--today`. A case passes only when the exit codes are equal and stdout is byte-identical, for JSON and text. The `rust-quality` CI job runs it after clippy; under CI a missing `cargo` is a failure, locally it skips. `cargo test` in the crate covers each rule and the hand-derived impact sets separately.
+
+PR-R2 switches the CI validation steps to Rust, deletes `ontology/scripts/*.py` and ports the remaining Python-only tests; this section is then rewritten. Differences that cannot be matched one to one are listed in D35.
+
 ## Decisions
 
 | ID | Decision | Reason | Cost | Escape hatch |
@@ -237,6 +258,12 @@ Move `ontology/` to its own repository when any of these holds: a project outsid
 | D27 | Each rule has a `remedy` (`fix-data`, `fix-ontology`, `either`) and a hint in `REMEDIES`, shown on every finding | The reader learns which side to edit; utopia ADR-0017 | A new rule must add an entry (a test enforces it) | None |
 | D28 | `irreflexive` on all nine types; `asymmetric` on `consumes`, `provides`, `standardizes`, `reference-implementation`, `depends-on`, `implements`; not declared on `control-surface`, `security-impact` or `shared-contract`. Policy: a violation that shows the axiom is wrong means do not declare the axiom, not baseline it | Values follow the edges' meaning and were measured: no current violation, no baseline entry | Reserved types are declared from meaning, not data | Flip a flag in `relations.json` |
 | D29 | `alignments[]` on concepts with a five-level `match`, `http(s)` IRIs only, all `proposed`; only defensible matches, no network fetch, no imported term data | Links to well-known vocabularies without a dependency or a licence question | Some concepts stay unaligned | Add alignments in a reviewed change |
+| D30 | Port to Rust as a parallel run: new workspace member `crates/openforge-ontology` (lib), root `[workspace]` with `default-members` listing both, crate added as a path dependency of the root package, `default-run = "openforge"` so `cargo run -- ontology ...` works; Python stays authoritative until PR-R2 | Extractable crate, single-binary distribution, typed contract, base for Phase 4; a parallel run proves the port before anything is deleted. `default-members` makes the existing `cargo test` and `clippy` CI commands cover the crate | A second implementation to keep in step until PR-R2; the crate has no tie to the root crate, so extraction stays a directory move | Drop the member and the CLI group; Python is unchanged |
+| D31 | The crate has its own JSON model (`value.rs`): insertion-ordered dicts, Python `repr()` and `json.dumps(indent=2, sort_keys=True)` layout. Only `Relation` is a typed struct; no serde and no new dependency | Byte-identical output needs dict order and the Python `repr` that appears in messages; `serde_json::Value` sorts keys and `preserve_order` would pull `indexmap` into the root crate | More code than `serde_json`; the schema interpreter, not the type system, enforces the data contract | Move fixed shapes to serde structs once PR-R2 removes the parity constraint |
+| D32 | Parity method: a unittest runs both engines with the same `--today` on the real data and on the fixtures of the Python tests, and requires equal exit codes and byte-identical stdout (JSON and text); the CI step is in `rust-quality`; a missing `cargo` fails under CI and skips locally | The Python output is the spec; a diff is the only proof that does not depend on the author of either engine | About a minute of CI time; both engines run per case | Keep a smaller smoke set after PR-R2 |
+| D33 | No regex crate is in the tree, so `pattern` runs on a small backtracking matcher (literals, classes, `\d \w \s`, anchors, `? * + {n,m}`), `Path.glob` is limited to `* ? [...]` segments, and the `python-set` reader parses `NAME = {...}`/`[...]`/`(...)` of string literals. Anything outside these subsets fails closed with an error, never a silent pass | No new third-party crate (supply-chain review); the schemas and mappings in use need only these subsets | A new schema pattern or mapping form may need the matcher extended | Add `regex` once a dependency review accepts it |
+| D34 | `--source-root` defaults to the current directory and `--ontology-dir` to `<source-root>/ontology` (Python derives both from the script location); `ontology` joins `assess`, `compare`, `calibrate` and `baseline` as a subcommand name | A binary has no script location; the repository root is the normal working directory | A directory literally named `ontology` must now be assessed as `openforge assess ontology` | Pass `--source-root` and `--ontology-dir` explicitly |
+| D35 | Known differences from the Python scripts, none reachable from valid data: JSON parse errors use Python 3.10 wording (newer Pythons word a few differently); a Python traceback (crash) becomes a stderr message with exit 1; an unresolvable `$ref` is a `schema` finding instead of a crash; `repr()` of unusual Unicode and `\d` are approximated (ASCII digits); `Path.glob` `**` is unsupported; a `python-set` source is read with a literal reader instead of a full parse | Matching crash behaviour or the whole Python grammar buys nothing; the gate covers every behaviour that valid data and the Python tests can reach | A malformed input may report slightly different text | Extend the gate with the case, then the code |
 
 ## Roadmap (Phase 2 and the axiom work implemented; Phases 3-4 not yet implemented)
 
