@@ -62,6 +62,21 @@ class AxiomTests(unittest.TestCase):
                 self.assertEqual(code, 1)
                 self.assertIn(f"ontology-inconsistent:{rid}:{what}", self.keys(result))
 
+    def test_symmetric_relation_must_be_its_own_inverse(self):
+        ws = self.ws()
+        self.set_relation(ws, "shared-contract", inverse="consumes")
+        code, result = ws.run_json()
+        self.assertEqual(code, 1)
+        self.assertIn("ontology-inconsistent:shared-contract:symmetric-inverse", self.keys(result))
+
+    def test_symmetric_self_inverse_asymmetric_is_reported_once(self):
+        ws = self.ws()
+        self.set_relation(ws, "shared-contract", asymmetric=True)  # symmetric and self-inverse already
+        code, result = ws.run_json()
+        mine = [k for k in self.keys(result) if k.startswith("ontology-inconsistent:shared-contract:")]
+        self.assertEqual(code, 1)
+        self.assertEqual(mine, ["ontology-inconsistent:shared-contract:symmetric+asymmetric"])
+
     def test_self_inverse_without_symmetric_is_a_warning_not_a_failure(self):
         ws = self.ws()
         self.set_relation(ws, "standardizes", inverse="standardizes", asymmetric=False)

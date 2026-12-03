@@ -129,6 +129,7 @@ def check_relation_axioms(relations: dict) -> tuple[list[Violation], list[Violat
 
     Only flags that exist are checked: there is no functional-style flag today, so `transitive` + functional is not tested (add it with the flag).
     """
+    # Definition-consistency idea from deeplethe/utopia (Apache-2.0): ideas reimplemented, no code copied; see docs/ontology.md "Influences and attribution".
     errors: list[Violation] = []
     warnings: list[Violation] = []
 
@@ -139,11 +140,13 @@ def check_relation_axioms(relations: dict) -> tuple[list[Violation], list[Violat
         symmetric, asymmetric, inverse = rel["symmetric"], rel.get("asymmetric", False), rel["inverse"]
         if symmetric and asymmetric:
             bad(rid, "symmetric+asymmetric", "is both symmetric and asymmetric")
+        if symmetric and inverse != rid:
+            bad(rid, "symmetric-inverse", f"is symmetric but its inverse is '{inverse}', not itself")
         if symmetric and rel["propagates_impact"] != "both":
             bad(rid, "symmetric-impact", f"is symmetric but propagates_impact is '{rel['propagates_impact']}', not 'both'")
         if inverse == rid and not symmetric:
             warnings.append(Violation("self-inverse-not-symmetric", rid, f"relations.json {rid}: its inverse names itself but it is not symmetric; set `symmetric` or name a real inverse"))
-        if inverse == rid and asymmetric:
+        if inverse == rid and asymmetric and not symmetric:  # symmetric+asymmetric already reported this type
             bad(rid, "self-inverse+asymmetric", "is its own inverse and asymmetric")
         if inverse != rid and inverse in relations and relations[inverse]["inverse"] != rid:
             bad(rid, "inverse-not-mutual", f"names '{inverse}' as inverse but '{inverse}' names '{relations[inverse]['inverse']}'")
