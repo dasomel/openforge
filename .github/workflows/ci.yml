@@ -191,3 +191,9 @@ jobs:
         run: |
           set -euo pipefail
           python3 ontology/scripts/validate_ontology.py
+
+      - name: Check portfolio relationship graph
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 ontology/scripts/check_graph.py

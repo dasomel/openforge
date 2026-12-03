@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 from ontology_common import (
-    ONTOLOGY_DIR, Hit, Violation, add_common_args, apply_baseline, load_json,
+    GRAPH_RULES, ONTOLOGY_DIR, Hit, Violation, add_common_args, apply_baseline, load_json,
     parse_today, resolve_json_path, resolve_mapping, schema_definition_errors, schema_errors, source_escapes,
 )
 
@@ -50,7 +50,7 @@ def check_ontology_files(ontology_dir: Path, out: list[Violation]):
     checked_schemas: set[str] = set()
     plan = [("concepts.json", "concepts.schema.json")] + [
         (f"vocabularies/{p.name}", "vocabulary.schema.json") for p in sorted((ontology_dir / "vocabularies").glob("*.json"))
-    ] + [("known-issues.json", "known-issues.schema.json")]
+    ] + [("relations.json", "relations.schema.json"), ("known-issues.json", "known-issues.schema.json")]
     for rel, schema_name in plan:
         try:
             doc = load_json(ontology_dir / rel)
@@ -71,7 +71,8 @@ def check_ontology_files(ontology_dir: Path, out: list[Violation]):
     if any(v.rule == "schema" for v in out):
         return None
     vocabularies = {v["id"]: v for rel, v in loaded.items() if rel.startswith("vocabularies/")}
-    return {c["id"]: c for c in loaded["concepts.json"]["concepts"]}, vocabularies, loaded["known-issues.json"]["issues"]
+    return ({c["id"]: c for c in loaded["concepts.json"]["concepts"]}, vocabularies,
+            loaded["known-issues.json"]["issues"], {r["id"]: r for r in loaded["relations.json"]["relations"]})
 
 
 def check_references(concepts: dict, vocabularies: dict, out: list[Violation]):
@@ -106,11 +107,28 @@ def check_references(concepts: dict, vocabularies: dict, out: list[Violation]):
                         bad(f"{vid}.{term['id']}.{field}:{ref}", f"vocabulary {vid}: term '{term['id']}' {field} refers to unknown term '{ref}'")
 
 
-def check_certification(concepts: dict, vocabularies: dict, out: list[Violation]) -> dict:
+def check_relations(concepts: dict, vocabularies: dict, relations: dict, out: list[Violation]):
+    """Phase 2: relations.json must equal the relationship-type vocabulary (ids and usage) and name real concepts."""
+    vocab = {t["id"]: t for t in vocabularies.get("relationship-type", {"terms": []})["terms"]}
+    for rid in sorted(set(relations) - set(vocab)):
+        out.append(Violation("relations-parity", f"{rid}:missing-from-vocabulary", f"relations.json type '{rid}' is not a term of vocabulary 'relationship-type'"))
+    for rid in sorted(set(vocab) - set(relations)):
+        out.append(Violation("relations-parity", f"{rid}:missing-from-relations", f"vocabulary 'relationship-type' term '{rid}' has no entry in relations.json"))
+    for rid, rel in sorted(relations.items()):
+        if rid in vocab and rel["usage"] != vocab[rid].get("usage"):
+            out.append(Violation("relations-parity", f"{rid}:usage", f"relations.json '{rid}' usage={rel['usage']} but vocabulary says {vocab[rid].get('usage')}"))
+        for field in ("source_concepts", "target_concepts"):
+            for ref in rel[field]:
+                if ref not in concepts:
+                    out.append(Violation("ontology-ref", f"relations.{rid}.{field}:{ref}", f"relations.json {rid}: {field} refers to unknown concept '{ref}'"))
+
+
+def check_certification(concepts: dict, vocabularies: dict, relations: dict, out: list[Violation]) -> dict:
     """R11: count by status; never fail on `proposed`. A `certified` entry must say who and when."""
-    counts = {"concepts": {}, "terms": {}}
+    counts = {"concepts": {}, "terms": {}, "relations": {}}
     items = [("concepts", cid, c["certification"]) for cid, c in concepts.items()]
     items += [("terms", f"{vid}/{t['id']}", t["certification"]) for vid, v in vocabularies.items() for t in v["terms"]]
+    items += [("relations", rid, r["certification"]) for rid, r in relations.items()]
     for scope, name, cert in items:
         counts[scope][cert["status"]] = counts[scope].get(cert["status"], 0) + 1
         if cert["status"] == "certified" and not (cert["by"] and cert.get("date")):
@@ -237,10 +255,11 @@ def validate(root: Path, ontology_dir: Path, today) -> dict:
     summary = {**base, "certification": {}, "decisions": {}}
     issues: list[dict] = []
     if loaded:
-        concepts, vocabularies, issues = loaded
+        concepts, vocabularies, issues, relations = loaded
         summary.update(concepts=len(concepts), vocabularies=len(vocabularies), terms=sum(len(v["terms"]) for v in vocabularies.values()))
         check_references(concepts, vocabularies, violations)
-        summary["certification"] = check_certification(concepts, vocabularies, violations)
+        check_relations(concepts, vocabularies, relations, violations)
+        summary["certification"] = check_certification(concepts, vocabularies, relations, violations)
         summary["decisions"] = check_mappings(root, concepts, vocabularies, violations)
         check_extends_and_usage(root, vocabularies, violations)
         check_ownership_contradictions(root, vocabularies, violations)
@@ -250,7 +269,7 @@ def validate(root: Path, ontology_dir: Path, today) -> dict:
             if issue["id"] != key or key in seen:
                 violations.append(Violation("baseline-key", issue["id"], f"known-issues entry '{issue['id']}' must be unique and equal rule:subject ('{key}')"))
             seen.add(key)
-    result = apply_baseline(violations, issues, today)
+    result = apply_baseline(violations, [i for i in issues if i["rule"] not in GRAPH_RULES], today)
     rules: dict[str, dict] = {}
     for bucket in ("new", "baselined"):
         for v in result[bucket]:

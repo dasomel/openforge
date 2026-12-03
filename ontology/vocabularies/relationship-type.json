@@ -3,7 +3,7 @@
   "id": "relationship-type",
   "concept": "RelationshipType",
   "label": "Relationship type",
-  "definition": "Kinds of directed edge in `relationships.json`. Must equal `relationship_types` there (R3'). Direction, inverse and propagation semantics arrive in Phase 2.",
+  "definition": "Kinds of directed edge in `relationships.json`. Must equal `relationship_types` there (R3'). Direction, inverse and impact-propagation semantics live in `ontology/relations.json`.",
   "terms": [
     {
       "id": "consumes",

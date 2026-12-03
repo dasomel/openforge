@@ -4,7 +4,7 @@ English: [ontology.md](ontology.md)
 
 온톨로지는 OpenForge 포트폴리오 레지스트리에 공통된 의미를 부여합니다. 어떤 개념이 있는지, 각 필드가 어떤 값을 가질 수 있는지, 각 값이 무엇을 뜻하는지, 레지스트리 필드가 어떤 개념에 대응하는지를 정의합니다. `ontology/`에 자체 데이터, 스키마, 검증기를 갖춘 독립 영역으로 존재하며 CI에서 검증됩니다.
 
-상태: Phase 1(어휘, 스키마 검증, 베이스라인)은 구현되었습니다. Phase 2-4는 로드맵이며 **아직 구현되지 않았습니다**(아래 참조). 추적: [#207](https://github.com/dasomel/openforge/issues/207).
+상태: Phase 1(어휘, 스키마 검증, 베이스라인)과 Phase 2(관계 의미, 그래프 검사, 영향 질의)는 구현되었습니다. Phase 3-4는 로드맵이며 **아직 구현되지 않았습니다**(아래 참조). 추적: [#207](https://github.com/dasomel/openforge/issues/207).
 
 ## 목적과 경계
 
@@ -19,10 +19,12 @@ English: [ontology.md](ontology.md)
 |------|------|
 | `ontology/concepts.json` | 정의, 연결, 매핑, 인증 상태를 가진 개념 목록 |
 | `ontology/vocabularies/*.json` | 값 집합별 통제 어휘. 각 용어에 정의 포함 |
+| `ontology/relations.json` | 관계 유형별 의미(방향, 역방향, 영향) |
 | `ontology/known-issues.json` | 현재 허용된 위반의 베이스라인 |
-| `ontology/schemas/*.schema.json` | 세 가지 파일 종류의 공개 계약 |
+| `ontology/schemas/*.schema.json` | 네 가지 파일 종류의 공개 계약 |
 | `ontology/scripts/validate_ontology.py` | 검증기(표준 라이브러리만 사용). 공용 도우미는 `ontology_common.py` |
-| `tests/test_ontology.py` | 테스트. 기대값은 요구사항에서 손으로 도출 |
+| `ontology/scripts/check_graph.py` | 그래프 검사와 `--impact` 질의(표준 라이브러리만 사용) |
+| `tests/test_ontology.py`, `tests/test_ontology_graph.py` | 테스트. 기대값은 요구사항에서 손으로 도출 |
 
 스크립트는 `templates/scripts/`를 import하지 않습니다. 레지스트리 파일은 개념 매핑에 선언된 경로로만, `--source-root`(기본값: 저장소 루트) 기준으로 읽습니다.
 
@@ -62,6 +64,42 @@ English: [ontology.md](ontology.md)
 - `parity`: 레지스트리의 값 집합과 어휘가 양방향으로 같아야 합니다.
 - `kind`: `json`(기본, JSONPath 유사 부분집합: `name`, `[*]`, `*`, `{keys}`), `yaml-key`(단순 `key: value` 줄 파싱), `python-set`(모듈 변수에 대입된 리터럴 집합), `adr-dir`.
 
+## 관계 의미
+
+`ontology/relations.json`(스키마 `relations.schema.json`)은 각 관계 유형의 의미를 정의합니다. `relationship-type` 어휘의 용어와 정확히 같은 목록이어야 하며 `usage`도 같아야 합니다. 어긋나면 `relations-parity`로 실패합니다. 모든 항목은 `proposed`이고, 끝점은 항상 Project입니다.
+
+| 유형 | 방향(source에서 target) | 역방향 | 영향이 닿는 쪽 | 대칭 | 전이 | 의존으로 계산 | usage |
+|------|--------------------------|--------|----------------|------|------|----------------|-------|
+| `consumes` | source가 target이 제공하는 capability를 사용 | `provides` | source(reverse) | 아니오 | 예 | 예 | active |
+| `provides` | source가 target이 소비하는 capability를 제공 | `consumes` | target(forward) | 아니오 | 예 | 예 | active |
+| `standardizes` | source가 target에 영향을 줄 규칙을 발행 | `standardized-by` | target(forward) | 아니오 | 아니오 | 예 | active |
+| `reference-implementation` | source의 경험이 target 표준의 재사용 규칙이 됨 | `has-reference-implementation` | target(forward) | 아니오 | 아니오 | 아니오 | active |
+| `shared-contract` | 강한 의존 없이 이식 가능한 계약을 공유 | `shared-contract` | 양쪽 | 예 | 아니오 | 아니오 | active |
+| `depends-on` | 빌드/런타임의 강한 의존 | `required-by` | source(reverse) | 아니오 | 예 | 예 | reserved |
+| `implements` | source가 target이 정의한 것을 구현 | `implemented-by` | source(reverse) | 아니오 | 아니오 | 예 | reserved |
+| `security-impact` | source 변경이 target의 신뢰 경계를 바꿀 수 있음 | `security-impacted-by` | target(forward) | 아니오 | 아니오 | 아니오 | reserved |
+| `control-surface` | source가 target의 제어 화면 | `controlled-via` | source(reverse) | 아니오 | 아니오 | 예 | reserved |
+
+의미는 23개 간선의 `scope` 문구에 근거합니다. 예를 들어 `provides`와 `consumes`는 같은 관계를 양 끝에서 본 것이므로(`narwhal consumes ldapium`과 `ldapium provides narwhal`은 모두 "ldapium의 capability를 narwhal이 사용") 영향은 항상 제공자에서 소비자로 흐릅니다. `propagates_impact`는 `none|forward|reverse|both`입니다. `transitive`는 해당 유형의 간선 뒤로 영향 경로가 이어질 수 있는지를 정합니다(D22).
+
+## 그래프 검사
+
+`python3 ontology/scripts/check_graph.py`(`--format json`, `--today`, `--source-root` 지원)는 `relationships.json`의 간선과 `capability-ownership.json`의 owner-consumer 쌍으로 그래프를 만듭니다. 역방향 간선은 저장하지 않고 `inverse`에서 도출하며 JSON 출력의 `inverse_edges`에 나타납니다.
+
+| 규칙 | 실패 조건 |
+|------|-----------|
+| `edge-type-undefined` | 간선 유형이 `relations.json`에 없음 |
+| `edge-endpoint-unknown` | 간선 끝점이 `projects.json`에 없음 |
+| `edge-endpoint-concept` | 끝점의 개념(Project)이 해당 유형에서 허용되지 않음 |
+| `edge-impact-invalid` | 엣지의 `impact`가 없거나 high|medium|low가 아님 (역방향 파생과 영향 조회에서 제외됨) |
+| `ownership-edge-gap` | capability 소비자가 owner와 의존으로 계산되는 유형의 간선(방향 무관)을 갖지 않음(D17) |
+
+정보용(실패하지 않음): ownership 대응이 없는 간선, 고립된 프로젝트(간선도 ownership 쌍도 없음), 그리고 `validate_ontology.py`가 이미 `ownership-contradiction`으로 보고하는 gap 쌍(중복 보고 안 함, D18). 베이스라인은 Phase 1과 같고, `check_graph.py`와 `validate_ontology.py`는 각자의 규칙만 베이스라인으로 다룹니다(D19). 종료 코드: 0 정상, 1 실패, 2 사용할 수 없는 입력.
+
+## 영향 질의
+
+`python3 ontology/scripts/check_graph.py --impact narwhal [--min-impact low|medium|high]`는 `narwhal`의 변경이 영향 전파 간선을 선언된 방향으로 따라 도달하는 프로젝트를 나열합니다. 각 행은 경로와 그 강도, 즉 경로에서 가장 약한 간선의 영향을 보여줍니다. 사슬은 가장 약한 고리만큼만 강하기 때문입니다(D21). `--min-impact`(기본 `low`, 모든 간선)보다 약한 간선은 건너뛰므로 더 약한 간선을 포함한 경로는 제외됩니다. 간선 뒤로 경로가 이어지려면 그 유형이 `transitive`여야 하며, 비전이 간선은 마지막 홉으로만 나타날 수 있습니다(D22). 프로젝트는 한 번만, 강도가 가장 높고 그다음 홉 수가 가장 적은 유효 경로로 보고하며, 행은 강도, 홉 수, 이름 순입니다. 알 수 없는 프로젝트는 종료 코드 2입니다. ownership 쌍은 영향 값이 없어 참여하지 않습니다.
+
 ## 인증
 
 모든 개념과 용어는 `certification: {status, by, date, note}`를 가집니다. 모두 `proposed`와 `by: null`로 시작합니다. 유지보수자만 검토된 풀 리퀘스트에서 `certified`로 바꿀 수 있으며, AI 작업은 어떤 것도 certified로 표시하지 않습니다. 검증기는 상태별 개수를 보고하고 `proposed`로는 실패하지 않습니다. 다만 `by`와 `date` 없는 `certified`는 실패합니다. 여기서 인증은 소프트웨어 검증이 아니라 의미 검토를 뜻합니다.
@@ -84,7 +122,7 @@ English: [ontology.md](ontology.md)
 - `--today YYYY-MM-DD`로 시스템 날짜를 대체해 결과를 재현할 수 있습니다.
 - 위반을 고치면 같은 풀 리퀘스트에서 항목을 삭제합니다. `review_by` 연장에는 사유가 필요합니다.
 
-현재 베이스라인(5개 항목, owner `dasomel`, `review_by` 2027-03-04): `vocabulary-leak` 3개(beluga가 `peer`, `unavailable`, `not-applicable`을 관계 유형으로 사용)와 `ownership-contradiction` 2개(beluga가 kubemetal과 nfs-quota-agent의 capability 소비자로 등록되어 있으나 해당 프로젝트에 `unavailable`, `not-applicable`을 선언).
+현재 베이스라인(9개 항목, owner `dasomel`, `review_by` 2027-03-04, 추적 #207): `vocabulary-leak` 3개(beluga가 `peer`, `unavailable`, `not-applicable`을 관계 유형으로 사용)와 `ownership-contradiction` 2개(beluga가 kubemetal과 nfs-quota-agent의 capability 소비자로 등록되어 있으나 해당 프로젝트에 `unavailable`, `not-applicable`을 선언), `ownership-edge-gap` 4개(`kube-ready-box->beluga`, `ldapium->beluga`, `kubemetal->siqoq`는 어떤 유형의 간선도 없음, `narwhal->kubemetal`은 `shared-contract`뿐).
 
 ## 분리 기준
 
@@ -101,7 +139,7 @@ English: [ontology.md](ontology.md)
 | D5' | `MilestoneProjectStatus` 어휘(`milestone-project-status`) = `allowed_statuses` + `design-adopted`. 레지스트리 변경 없음(D5 대체) | `allowed_statuses`는 `development_status`와 `status.schema.json`도 제어 | 어휘 하나 추가 | 나중에 용어 폐기 |
 | D6 | capability availability는 관계 유형이 아닌 별도 어휘 | beluga를 건드리지 않고 범주 오류 교정 | beluga의 leak은 베이스라인에 남음 | beluga가 해당 용어를 availability 필드로 이동 |
 | D7 | `review_by` 만료가 있는 known-issue 베이스라인 | 기존 부채는 CI를 막지 않고 새 부채는 잡음 | 주기적 검토 필요 | `review_by` 단축 |
-| D8 | 역방향 간선은 저장하지 않고 도출(Phase 2) | 역방향 수동 관리 제거 | 없음 | 없음 |
+| D8 | 역방향 간선은 저장하지 않고 도출(Phase 2에서 구현) | 역방향 수동 관리 제거 | 없음 | 없음 |
 | D9 | Decision id `<project>:ADR-<NNNN>` | 번호 변경 없이 저장소 간 충돌 해결 | 없음 | 없음 |
 | D10 | 인증은 사람만 수행, `proposed`는 CI를 실패시키지 않음 | 막지 않으면서 검토 단계 확보 | 인증이 뒤처질 수 있음 | 없음 |
 | D11 | 검증기는 표준 라이브러리만 사용 | CI 작업이 아무것도 설치하지 않음, 분리 시 의존성 불필요 | JSON Schema 부분집합을 직접 구현 | CI에 의존성 설치 단계가 생기면 `jsonschema`로 전환 |
@@ -109,9 +147,17 @@ English: [ontology.md](ontology.md)
 | D13 | 매핑이 검사를 주도(`vocabulary`, `references`, `parity`, `kind`), 어휘에 `extends`와 `usage` 추가 | 검증 대상에 대한 단일 선언 | 매핑 문법 학습 | 없음 |
 | D14 | `capability-ownership.json`의 `policy.allowed_relationships`는 매핑만 하고 검증하지 않음 | 관계, availability, 소유 용어가 섞여 있음 | 목록 하나는 미검증 | ownership-role 어휘 추가 |
 | D15 | 베이스라인 키는 `rule:subject`, 항목 `id`는 이와 같아야 함. 검증기가 도출한 위반만 베이스라인에 포함 | 순서 변경에 안정적. ownership-edge gap은 Phase 2 | subject를 정규형으로 유지해야 함 | 없음 |
+| D16 | `--impact`는 각 프로젝트를 한 번만, D21 강도가 가장 높고 그다음 홉 수(D22)가 가장 적은 유효 경로로 보고하고 동률은 경로 문자열로 정함. 순위는 강도, 홉 수, 이름 | 직접 원인이 먼저 보이고, 강한 경로가 약한 지름길 뒤에 숨지 않으며 출력이 결정적 | 더 긴 강한 경로가 더 짧은 약한 경로를 가릴 수 있음 | `--max-hops` 추가 |
+| D17 | `ownership-edge-gap`은 `implies_dependency`인 유형(`standardizes`, `consumes`, `provides`, `depends-on`, `implements`, `control-surface`)만 계산. `shared-contract`, `reference-implementation`, `security-impact`는 제외 | shared contract는 정의상 의존이 아니므로 소비자 주장을 뒷받침할 수 없음 | "아무 간선"보다 엄격: 간선이 전혀 없는 5쌍 대신 gap 4개(D18 참조) | `relations.json`의 플래그 변경 |
+| D18 | 이미 `ownership-contradiction`으로 보고된 쌍은 gap으로 다시 보고하지 않음 | 원인 하나에 발견 하나(소비자가 `unavailable`/`not-applicable` 선언) | 두 쌍(`kubemetal->beluga`, `nfs-quota-agent->beluga`)은 `check_graph.py`에서 정보용으로만 표시 | 건너뛰기 제거 |
+| D19 | `known-issues.json`은 한 파일 유지. `ontology_common.py`의 `GRAPH_RULES`가 항목을 나누고 각 스크립트는 자신의 규칙만 베이스라인으로 다룸 | 소유자가 검토할 베이스라인이 하나. 다른 도구에서 stale이 생기지 않음 | 새 그래프 규칙은 `GRAPH_RULES`에 추가해야 함 | 파일 분리 |
+| D20 | `propagates_impact`는 `none|forward|reverse|both`. ownership 쌍은 영향 간선이 아님 | 순회에 방향이 필요. ownership 쌍에는 영향 값이 없음 | 없음 | 없음 |
+| D21 | 경로 영향은 경로 위 간선 영향의 최솟값. `--min-impact`와 순위가 이 값을 사용 | 사슬은 가장 약한 고리만큼만 강함. 이전의 최댓값은 `low` 꼬리를 `high`로 보이게 함 | 약한 간선 하나를 지나면 나머지가 강해도 낮게 순위 매겨짐 | 간선별 영향 표시(경로에 이미 있음) |
+| D22 | 다중 홉 전파는 `transitive: true` 유형만 통과. 비전이 간선은 마지막 홉으로만 허용. 유효 경로 중 D21 강도가 가장 높고 홉 수가 가장 적은 것을 선택 | narwhal 변경이 OpenForge가 `standardizes`하는 모든 프로젝트로 퍼지면 안 됨. 참조 구현이 바뀌어도 표준은 바뀌지 않음 | 도달 범위가 줄어듦. 전이로 읽어야 할 관계를 놓치면 프로젝트가 빠져 보임 | `relations.json`의 `transitive` 변경 |
+| D23 | `reference-implementation`은 정방향(참조 구현에서 OpenForge로) 전파하며 비전이 | 참조 구현의 변경은 규칙 검토를 촉발할 수 있으나 규칙 자체를 바꾸지 않음. 표준에서 구현으로의 흐름은 이미 `standardizes`가 담당 | `--impact narwhal`에서 OpenForge는 하드 파손이 아닌 검토 촉발로 나타남 | `propagates_impact` 변경 |
 
-## 로드맵 (아직 구현되지 않음)
+## 로드맵 (Phase 2 구현됨, Phase 3-4는 아직 구현되지 않음)
 
-- **Phase 2: 유형 있는 관계 그래프.** 관계 의미(방향, 역방향, 대칭, 전이, `propagates_impact`), `check_graph.py`, ownership과 관계 간 gap 검사, `--min-impact`를 포함한 `--impact <project>`, 간선이 없는 owner-consumer 쌍의 베이스라인 항목. 관계 용어는 이미 `usage: active|reserved`를 가집니다.
+- **Phase 2: 유형 있는 관계 그래프.** 구현됨: 위의 관계 의미, 그래프 검사, 영향 질의 참고.
 - **Phase 3: 증거와 계보.** 구체적인 질문이 정해질 때만 시작합니다.
 - **Phase 4: AI/MCP 의미 질의.** 소비자가 생길 때만 시작합니다.

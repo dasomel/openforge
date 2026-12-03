@@ -1,0 +1,212 @@
+{
+  "version": "openforge-ontology-relations/v1",
+  "relations": [
+    {
+      "id": "consumes",
+      "direction": "Source uses a capability that the target provides.",
+      "inverse": "provides",
+      "symmetric": false,
+      "transitive": true,
+      "propagates_impact": "reverse",
+      "implies_dependency": true,
+      "source_concepts": [
+        "Project"
+      ],
+      "target_concepts": [
+        "Project"
+      ],
+      "usage": "active",
+      "note": "Edges: narwhal/kubemetal consume kube-ready-box; narwhal consumes nfs-quota-agent and ldapium; clusterdeck consumes narwhal; dasomel-github-io consumes openforge. A change in the provider (target) reaches the consumer (source). Transitive: a consumer of a consumer is affected by the provider.",
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "control-surface",
+      "direction": "Source is an operational or user control surface for the target.",
+      "inverse": "controlled-via",
+      "symmetric": false,
+      "transitive": false,
+      "propagates_impact": "reverse",
+      "implies_dependency": true,
+      "source_concepts": [
+        "Project"
+      ],
+      "target_concepts": [
+        "Project"
+      ],
+      "usage": "reserved",
+      "note": "Reserved, unused in the registry. A change in the controlled project (target) can break its surface (source).",
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "depends-on",
+      "direction": "Source has a hard build or runtime dependency on the target.",
+      "inverse": "required-by",
+      "symmetric": false,
+      "transitive": true,
+      "propagates_impact": "reverse",
+      "implies_dependency": true,
+      "source_concepts": [
+        "Project"
+      ],
+      "target_concepts": [
+        "Project"
+      ],
+      "usage": "reserved",
+      "note": "Reserved, unused in the registry. A hard dependency is changed from the target side.",
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "implements",
+      "direction": "Source implements a standard or capability that the target defines.",
+      "inverse": "implemented-by",
+      "symmetric": false,
+      "transitive": false,
+      "propagates_impact": "reverse",
+      "implies_dependency": true,
+      "source_concepts": [
+        "Project"
+      ],
+      "target_concepts": [
+        "Project"
+      ],
+      "usage": "reserved",
+      "note": "Reserved, unused in the registry. The standard's owner (target) changes what the implementer (source) must do.",
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "provides",
+      "direction": "Source exposes a capability that the target consumes.",
+      "inverse": "consumes",
+      "symmetric": false,
+      "transitive": true,
+      "propagates_impact": "forward",
+      "implies_dependency": true,
+      "source_concepts": [
+        "Project"
+      ],
+      "target_concepts": [
+        "Project"
+      ],
+      "usage": "active",
+      "note": "Edges: kube-ready-box, nfs-quota-agent, ldapium provide to narwhal (kube-ready-box also to kubemetal). Exact inverse of consumes. A change in the provider (source) reaches the consumer (target).",
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "reference-implementation",
+      "direction": "Source is the reference implementation whose experience feeds a reusable rule of the target standard.",
+      "inverse": "has-reference-implementation",
+      "symmetric": false,
+      "transitive": false,
+      "propagates_impact": "forward",
+      "implies_dependency": false,
+      "source_concepts": [
+        "Project"
+      ],
+      "target_concepts": [
+        "Project"
+      ],
+      "usage": "active",
+      "note": "Edge: narwhal to openforge. Forward reading (D23): a change in the reference implementation (source) can prompt OpenForge (target) to review a rule, but it does not change the rule, so it ends the path; the opposite flow, a standard change reaching its implementation, is already carried by `standardizes`.",
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "security-impact",
+      "direction": "A change in source may alter a trust or authorization boundary of the target.",
+      "inverse": "security-impacted-by",
+      "symmetric": false,
+      "transitive": false,
+      "propagates_impact": "forward",
+      "implies_dependency": false,
+      "source_concepts": [
+        "Project"
+      ],
+      "target_concepts": [
+        "Project"
+      ],
+      "usage": "reserved",
+      "note": "Reserved, unused in the registry. A trust-boundary change flows from source to target.",
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "shared-contract",
+      "direction": "Source and target share a portable contract without a hard runtime dependency (symmetric).",
+      "inverse": "shared-contract",
+      "symmetric": true,
+      "transitive": false,
+      "propagates_impact": "both",
+      "implies_dependency": false,
+      "source_concepts": [
+        "Project"
+      ],
+      "target_concepts": [
+        "Project"
+      ],
+      "usage": "active",
+      "note": "Edges: narwhal with kubemetal and beluga. Portable patterns shared both ways, so symmetric and impact flows both ways; not a hard dependency, so it does not count as a consumer edge.",
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "standardizes",
+      "direction": "Source publishes a rule or contract that is expected to influence the target.",
+      "inverse": "standardized-by",
+      "symmetric": false,
+      "transitive": false,
+      "propagates_impact": "forward",
+      "implies_dependency": true,
+      "source_concepts": [
+        "Project"
+      ],
+      "target_concepts": [
+        "Project"
+      ],
+      "usage": "active",
+      "note": "Edges: openforge to ten adopters. A standard change reaches adopters; an adopter does not in turn standardize others, so not transitive.",
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    }
+  ]
+}
