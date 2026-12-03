@@ -78,6 +78,68 @@ struct AssessArgs {
     web_cache_effectiveness_url: Option<String>,
 }
 
+#[derive(Copy, Clone, Debug, ValueEnum)]
+enum ImpactLevel {
+    Low,
+    Medium,
+    High,
+}
+
+#[derive(Args, Debug, Clone)]
+struct OntologyArgs {
+    #[arg(
+        long,
+        default_value = ".",
+        help = "Directory that mapping `source` paths are relative to (default: current directory)."
+    )]
+    source_root: PathBuf,
+
+    #[arg(
+        long,
+        help = "Ontology data directory (default: <source-root>/ontology)."
+    )]
+    ontology_dir: Option<PathBuf>,
+
+    #[arg(
+        long,
+        help = "YYYY-MM-DD used for baseline expiry (default: system date)."
+    )]
+    today: Option<String>,
+
+    #[arg(long, value_enum, default_value_t = OutputFormat::Text)]
+    format: OutputFormat,
+}
+
+impl From<OntologyArgs> for openforge_ontology::Options {
+    fn from(args: OntologyArgs) -> Self {
+        Self {
+            source_root: args.source_root,
+            ontology_dir: args.ontology_dir,
+            today: args.today,
+            format: match args.format {
+                OutputFormat::Text => openforge_ontology::Format::Text,
+                OutputFormat::Json => openforge_ontology::Format::Json,
+            },
+        }
+    }
+}
+
+#[derive(Subcommand, Debug)]
+enum OntologyCommand {
+    /// Validate the ontology files and the registry values they map.
+    Validate(OntologyArgs),
+    /// Check the typed relationship graph.
+    Graph(OntologyArgs),
+    /// List the projects affected by a change in PROJECT.
+    Impact {
+        project: String,
+        #[arg(long, value_enum, default_value_t = ImpactLevel::Low, help = "Skip edges below this impact.")]
+        min_impact: ImpactLevel,
+        #[command(flatten)]
+        common: OntologyArgs,
+    },
+}
+
 #[derive(Parser, Debug)]
 #[command(
     name = "openforge",
@@ -118,6 +180,11 @@ enum Command {
     Baseline {
         #[command(subcommand)]
         command: BaselineCommand,
+    },
+    /// Portfolio ontology engine (Rust port of ontology/scripts/*.py).
+    Ontology {
+        #[command(subcommand)]
+        command: OntologyCommand,
     },
 }
 
@@ -242,6 +309,22 @@ fn run_unified(cli: UnifiedCli) -> Result<i32> {
             output.as_deref(),
             require_complete,
         ),
+        Command::Ontology { command } => Ok(match command {
+            OntologyCommand::Validate(args) => openforge_ontology::run_validate(&args.into()),
+            OntologyCommand::Graph(args) => openforge_ontology::run_graph(&args.into()),
+            OntologyCommand::Impact {
+                project,
+                min_impact,
+                common,
+            } => {
+                let level = match min_impact {
+                    ImpactLevel::Low => "low",
+                    ImpactLevel::Medium => "medium",
+                    ImpactLevel::High => "high",
+                };
+                openforge_ontology::run_impact(&common.into(), &project, level)
+            }
+        }),
         Command::Baseline { command } => match command {
             BaselineCommand::Create { assessment, output } => {
                 openforge::baseline_create(&assessment, &output)?;
@@ -269,7 +352,7 @@ fn run() -> Result<i32> {
     let is_subcommand = args.get(1).is_some_and(|arg| {
         matches!(
             arg.as_str(),
-            "assess" | "compare" | "calibrate" | "baseline"
+            "assess" | "compare" | "calibrate" | "baseline" | "ontology"
         )
     });
 
