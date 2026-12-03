@@ -1,0 +1,603 @@
+{
+  "version": "openforge-ontology-vocabulary/v1",
+  "id": "domain",
+  "concept": "Domain",
+  "label": "Domain",
+  "definition": "Free-form topic tags carried by `projects.json` `domains[]`. Synonym, broader and related links are suggestions only; the registry is not rewritten (D3).",
+  "terms": [
+    {
+      "id": "admin",
+      "definition": "Administrative console or back-office management of a service's data (carried by ldapium's directory admin UI).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "management",
+        "ui"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "agent",
+      "definition": "Software that acts autonomously on behalf of an operator; the general term, carried by kubemetal for its remediation agent.",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "ai-agent",
+        "operations-agent",
+        "remediation"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ai-agent",
+      "definition": "An agent whose behaviour is driven by an AI model and which therefore falls under OpenForge's agent execution-security standards (narwhal, siqoq).",
+      "synonyms": [],
+      "broader": [
+        "agent"
+      ],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "automation",
+      "definition": "Scripted or scheduled execution of repetitive engineering tasks (kairos).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "developer-experience"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "community",
+      "definition": "Open-source community-facing material such as outreach and public presentation (dasomel-github-io).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "documentation"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "compliance",
+      "definition": "Conformance to OSS and engineering requirements, with evidence (openforge).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "governance",
+        "standards"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "controller",
+      "definition": "A Kubernetes controller that reconciles declared state (nfs-quota-agent).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "data-platform",
+      "definition": "Ingestion, lakehouse storage, quality, catalog and analytics infrastructure (beluga).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "desktop",
+      "definition": "Software delivered as a local desktop application rather than a hosted service (clusterdeck).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "ui"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "developer-experience",
+      "definition": "Tooling that shortens the developer workflow from setup to productive work (egovframe-launcher).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "automation",
+        "egovframe"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "documentation",
+      "definition": "Authored explanatory material and its publication (dasomel-github-io).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "community"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "edge-ai",
+      "definition": "AI inference or training placed on local or edge hardware instead of a central cloud (siqoq).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "local-ai",
+        "physical-ai"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "education",
+      "definition": "Teaching and certification-preparation material (cka-lab).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "lab"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "egovframe",
+      "definition": "The eGovFrame Korean public-sector application framework and its tooling (egovframe-launcher).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "developer-experience"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "evidence",
+      "definition": "Recorded, reproducible proof that a requirement was verified (kube-ready-box node evidence).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "gitops",
+      "definition": "Operating infrastructure and platform state through declarative configuration reconciled from Git (narwhal).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "platform-engineering"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "governance",
+      "definition": "Decision, ownership and change-control rules across projects (openforge).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "compliance",
+        "standards"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "identity",
+      "definition": "Authentication and directory-backed identity services (ldapium).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "ldap"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "kubernetes",
+      "definition": "Software that provisions, operates or runs on Kubernetes; the broadest domain, carried by 7 projects.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "lab",
+      "definition": "Hands-on practice environment (cka-lab).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "education"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ldap",
+      "definition": "The LDAP directory protocol and its server lifecycle (ldapium).",
+      "synonyms": [],
+      "broader": [
+        "identity"
+      ],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "local-ai",
+      "definition": "Model execution on the operator's own machine, including Apple Silicon accelerators (kubemetal).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "edge-ai",
+        "mlops"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "management",
+      "definition": "Operational management surface for a platform's resources (beluga manager).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "admin",
+        "operations"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "mlops",
+      "definition": "Lifecycle operations for machine-learning models and their runtime (kubemetal).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "local-ai"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "operations",
+      "definition": "Day-2 running of clusters and platforms: health, remediation, operator UX (narwhal, clusterdeck).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "management",
+        "operations-agent"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "operations-agent",
+      "definition": "An agent that performs or proposes operational actions on a data platform (beluga); a narrower kind of agent.",
+      "synonyms": [],
+      "broader": [
+        "agent"
+      ],
+      "related": [
+        "operations"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "physical-ai",
+      "definition": "AI that perceives and acts in the physical world, such as robotics (siqoq).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "edge-ai",
+        "simulation"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "platform-engineering",
+      "definition": "Building an internal developer platform that other teams consume (narwhal).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "gitops",
+        "portal"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "portal",
+      "definition": "A web portal exposing platform capabilities to developers (narwhal portal).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "ui"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "portfolio",
+      "definition": "The set of OpenForge-family projects viewed as one managed portfolio (openforge, dasomel-github-io).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "governance"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "quota",
+      "definition": "Limits on how much storage a project or tenant may use (nfs-quota-agent).",
+      "synonyms": [],
+      "broader": [
+        "storage"
+      ],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "remediation",
+      "definition": "Detecting a fault and applying or proposing a fix (kubemetal).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "agent",
+        "operations-agent"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "runtime",
+      "definition": "The execution environment of a node or workload (kube-ready-box).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "sandbox"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "sandbox",
+      "definition": "Isolation that confines untrusted or agent-driven execution (kube-ready-box).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "runtime",
+        "security"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "security",
+      "definition": "Protection of confidentiality, integrity and authorization boundaries (openforge, kube-ready-box).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "simulation",
+      "definition": "Running a model of a system before deploying it to real hardware (siqoq).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "physical-ai"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "standards",
+      "definition": "Reusable, normative engineering rules published for other projects (openforge).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "compliance",
+        "governance"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "storage",
+      "definition": "Persistent data storage including network filesystems (nfs-quota-agent).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "quota"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "ui",
+      "definition": "A user-interface layer is part of the project (beluga, clusterdeck).",
+      "synonyms": [],
+      "broader": [],
+      "related": [
+        "admin",
+        "desktop",
+        "portal"
+      ],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    }
+  ]
+}

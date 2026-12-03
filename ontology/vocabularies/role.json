@@ -1,0 +1,154 @@
+{
+  "version": "openforge-ontology-vocabulary/v1",
+  "id": "role",
+  "concept": "Role",
+  "label": "Project role",
+  "definition": "The part a project plays in the portfolio, from `projects.json` `role`.",
+  "terms": [
+    {
+      "id": "adopter",
+      "definition": "Applies OpenForge standards within its own domain (kubemetal, beluga).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "developer-tool",
+      "definition": "Tooling for developers rather than a platform capability (egovframe-launcher).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "enforcement-provider",
+      "definition": "Provides the runtime enforcement and its evidence that other projects consume (kube-ready-box).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "experiment",
+      "definition": "Exploratory project that is not a portfolio capability owner (siqoq).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "independent-adopter",
+      "definition": "Applies OpenForge standards but is developed independently of the rest of the portfolio (kairos).",
+      "synonyms": [],
+      "broader": [
+        "adopter"
+      ],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "lab",
+      "definition": "Practice or certification simulator (cka-lab).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "operations-client",
+      "definition": "Client-side tool operators use to work with clusters (clusterdeck).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "portfolio-governance",
+      "definition": "Owns portfolio-wide standards, registry and evidence (openforge).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "presentation",
+      "definition": "Publishes portfolio information to an audience (dasomel-github-io).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "reference-implementation",
+      "definition": "Project whose real experience feeds reusable OpenForge rules (narwhal).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "service-provider",
+      "definition": "Provides a capability service that platform projects consume (ldapium, nfs-quota-agent).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    }
+  ]
+}

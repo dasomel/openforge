@@ -1,0 +1,152 @@
+{
+  "version": "openforge-ontology-vocabulary/v1",
+  "id": "portfolio-archetype",
+  "concept": "PortfolioArchetype",
+  "label": "Portfolio archetype",
+  "definition": "Portfolio classification of what kind of project this is, from `projects.json` `archetype`. Distinct from DesignArchetype (D4); the names `Desktop Operator` and `Developer Tool` occur in both vocabularies with different meanings.",
+  "terms": [
+    {
+      "id": "Data Platform",
+      "definition": "Data ingestion, lakehouse and analytics platform (beluga).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Desktop Operator",
+      "definition": "Desktop application an operator runs locally against clusters or hardware (kubemetal, clusterdeck).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Developer Tool",
+      "definition": "Tool that supports a developer workflow (egovframe-launcher, kairos).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Edge AI Infrastructure",
+      "definition": "Infrastructure for edge and physical-AI experiments (siqoq).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Engineering Control Plane",
+      "definition": "Project that governs the engineering state of other projects (openforge).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Identity Service",
+      "definition": "Directory and identity service (ldapium).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Lab Simulator",
+      "definition": "Simulated environment for practice (cka-lab).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Platform",
+      "definition": "Internal developer platform other projects build on (narwhal).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Portfolio Site",
+      "definition": "Website that presents the portfolio (dasomel-github-io).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Runtime Foundation",
+      "definition": "Node image and runtime baseline underneath Kubernetes (kube-ready-box).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Storage Controller",
+      "definition": "Controller that manages storage behaviour in a cluster (nfs-quota-agent).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    }
+  ]
+}

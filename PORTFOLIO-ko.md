@@ -12,6 +12,7 @@ OpenForge는 여러 OSS의 공통 Engineering State, 표준 적용, 의존 관�
 - [Ecosystem Architecture](docs/portfolio-architecture.md)
 - [Dependency & Impact Intelligence](docs/portfolio-impact.md)
 - [Portfolio Governance / Status PR Workflow](docs/portfolio-governance-ko.md)
+- [포트폴리오 온톨로지](docs/ontology-ko.md)
 
 ## Canonical Data
 
