@@ -81,6 +81,8 @@ jobs:
       - name: Clippy
         run: cargo clippy --all-targets --all-features -- -D warnings
       - name: Ontology parity gate (Rust vs Python)
+        env:
+          OPENFORGE_ONTOLOGY_PARITY: "1"
         run: python3 -m unittest tests.test_ontology_rust_parity -v
       - name: Tests
         run: cargo test --all-targets --all-features

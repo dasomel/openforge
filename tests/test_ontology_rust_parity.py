@@ -4,7 +4,8 @@ Every case runs both engines on the same workspace with the same `--today` and r
 byte-identical stdout (JSON and text). The fixtures are the ones the Python ontology tests build (tests/test_ontology*.py),
 so a rule that one engine implements differently shows up here, not in review.
 
-Skipped only when cargo is missing on a developer machine; under CI (the `CI` variable) a missing cargo is a failure.
+Opt-in (a cargo build, about a minute): runs only with OPENFORGE_ONTOLOGY_PARITY=1, which the `rust-quality` CI job sets; otherwise
+it is skipped so `python3 -m unittest discover -s tests` stays fast. With the variable set, a missing cargo is a failure, never a skip.
 """
 import json
 import os
@@ -34,10 +35,10 @@ class ParityCase(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        if os.environ.get("OPENFORGE_ONTOLOGY_PARITY") != "1":
+            raise unittest.SkipTest("opt-in: set OPENFORGE_ONTOLOGY_PARITY=1 to run the Rust ontology parity gate (cargo build, ~1 min)")
         if not shutil.which("cargo"):
-            if os.environ.get("CI"):
-                raise AssertionError("cargo is required for the ontology parity gate in CI")
-            raise unittest.SkipTest("cargo not on PATH: the Rust ontology parity gate cannot run")
+            raise AssertionError("OPENFORGE_ONTOLOGY_PARITY=1 but cargo is not on PATH: the parity gate cannot run")
         build = subprocess.run(["cargo", "build", "-q", "--bin", "openforge"], cwd=ROOT, capture_output=True, text=True)
         if build.returncode != 0:
             raise AssertionError(f"cargo build failed:\n{build.stderr}")

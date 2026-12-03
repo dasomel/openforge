@@ -447,6 +447,9 @@ struct Parser<'a> {
 
 type PResult<T> = Result<T, JsonError>;
 
+/// D36: containers nest at most this deep; the parser recurses, so unbounded input would overflow the stack.
+const MAX_DEPTH: usize = 256;
+
 impl Parser<'_> {
     fn err<T>(&self, msg: &'static str, pos: usize) -> PResult<T> {
         Err(JsonError { msg, pos })
@@ -459,12 +462,15 @@ impl Parser<'_> {
         at
     }
 
-    fn value(&self, at: usize) -> PResult<(Value, usize)> {
+    fn value(&self, at: usize, depth: usize) -> PResult<(Value, usize)> {
+        if matches!(self.bytes.get(at), Some(b'{' | b'[')) && depth >= MAX_DEPTH {
+            return self.err("Maximum nesting depth exceeded", at);
+        }
         let rest = &self.src[at..];
         match self.bytes.get(at) {
             Some(b'"') => self.string(at + 1).map(|(s, end)| (Value::Str(s), end)),
-            Some(b'{') => self.object(at + 1),
-            Some(b'[') => self.array(at + 1),
+            Some(b'{') => self.object(at + 1, depth + 1),
+            Some(b'[') => self.array(at + 1, depth + 1),
             Some(b'n') if rest.starts_with("null") => Ok((Value::Null, at + 4)),
             Some(b't') if rest.starts_with("true") => Ok((Value::Bool(true), at + 4)),
             Some(b'f') if rest.starts_with("false") => Ok((Value::Bool(false), at + 5)),
@@ -583,7 +589,7 @@ impl Parser<'_> {
         }
     }
 
-    fn object(&self, at: usize) -> PResult<(Value, usize)> {
+    fn object(&self, at: usize, depth: usize) -> PResult<(Value, usize)> {
         let mut map = OMap::new();
         let mut i = self.ws(at);
         if self.bytes.get(i) == Some(&b'}') {
@@ -599,7 +605,7 @@ impl Parser<'_> {
                 return self.err("Expecting ':' delimiter", i);
             }
             i = self.ws(i + 1);
-            let (value, next) = self.value(i)?;
+            let (value, next) = self.value(i, depth)?;
             map.insert(key, value);
             i = self.ws(next);
             match self.bytes.get(i) {
@@ -610,14 +616,14 @@ impl Parser<'_> {
         }
     }
 
-    fn array(&self, at: usize) -> PResult<(Value, usize)> {
+    fn array(&self, at: usize, depth: usize) -> PResult<(Value, usize)> {
         let mut items = Vec::new();
         let mut i = self.ws(at);
         if self.bytes.get(i) == Some(&b']') {
             return Ok((Value::List(items), i + 1));
         }
         loop {
-            let (value, next) = self.value(i)?;
+            let (value, next) = self.value(i, depth)?;
             items.push(value);
             i = self.ws(next);
             match self.bytes.get(i) {
@@ -641,7 +647,7 @@ pub fn loads(src: &str) -> Result<Value, JsonError> {
             pos: 0,
         });
     }
-    let (value, end) = parser.value(parser.ws(0))?;
+    let (value, end) = parser.value(parser.ws(0), 0)?;
     let end = parser.ws(end);
     if end != src.len() {
         return parser.err("Extra data", end);
@@ -668,6 +674,17 @@ mod tests {
             dumps(&v, false),
             "{\"a\": {}, \"b\": [1, []], \"\\u00e9\": \"x\\\"\\ud83d\\ude00\"}"
         );
+    }
+
+    #[test]
+    fn loads_rejects_nesting_beyond_the_depth_limit() {
+        let nest = |n: usize| format!("{}{}", "[".repeat(n), "]".repeat(n));
+        assert!(loads(&nest(MAX_DEPTH)).is_ok());
+        let err = loads(&nest(MAX_DEPTH + 1)).unwrap_err();
+        assert_eq!(err.msg, "Maximum nesting depth exceeded");
+        // Unclosed input far past the limit must fail the same way instead of overflowing the stack.
+        assert!(loads(&"[".repeat(5000)).is_err());
+        assert!(loads(&"{\"a\":".repeat(5000)).is_err());
     }
 
     #[test]
