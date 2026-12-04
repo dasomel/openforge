@@ -28,8 +28,10 @@ smallest useful schema/validator follow-ups; human review queue. Mark every cand
 Separate observed facts from hypotheses."""
 
 def run(command, cwd=None, timeout=180):
-    result = subprocess.run(command, cwd=cwd, text=True, capture_output=True,
-                            timeout=timeout, check=False)
+    child_env = os.environ.copy()
+    child_env.pop("ANTHROPIC_API_KEY", None)
+    result = subprocess.run(command, cwd=cwd, env=child_env, text=True,
+                            capture_output=True, timeout=timeout, check=False)
     if result.returncode:
         raise RuntimeError(f"command failed ({result.returncode}): {result.stderr[-1200:]}")
     return result.stdout.strip()
