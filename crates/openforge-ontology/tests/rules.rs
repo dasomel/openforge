@@ -1,193 +1,23 @@
 //! One test per rule, plus the hand-derived impact sets (RR5). Expected values come from the requirements and the
 //! registry files (see the derivations), never from running the code under test.
 
-use std::collections::BTreeSet;
+mod support;
+
 use std::fs;
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use chrono::NaiveDate;
 use openforge_ontology::common::REMEDIES;
 use openforge_ontology::graph;
 use openforge_ontology::validate;
-use openforge_ontology::value::Value;
 use serde_json::{Value as Json, json};
-
-fn repo() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .unwrap()
-}
-
-fn today() -> NaiveDate {
-    NaiveDate::from_ymd_opt(2026, 12, 4).unwrap()
-}
-
-/// Temp copy of the ontology plus the registry data it reads (layout of the repository root).
-struct Workspace {
-    root: PathBuf,
-}
-
-impl Workspace {
-    fn new() -> Self {
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let root = std::env::temp_dir().join(format!(
-            "ontology-rs-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::SeqCst)
-        ));
-        for rel in [
-            "ontology",
-            "portfolio",
-            "docs/adr",
-            "templates/portfolio.example.yml",
-            "templates/scripts/audit-portfolio.py",
-        ] {
-            copy(&repo().join(rel), &root.join(rel));
-        }
-        Workspace { root }
-    }
-
-    fn edit(&self, rel: &str, f: impl FnOnce(&mut Json)) {
-        let path = self.root.join(rel);
-        let mut doc: Json = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
-        f(&mut doc);
-        fs::write(path, serde_json::to_string_pretty(&doc).unwrap()).unwrap();
-    }
-
-    fn relation(&self, id: &str, fields: Json) {
-        self.edit("ontology/relations.json", |d| {
-            let rel = d["relations"]
-                .as_array_mut()
-                .unwrap()
-                .iter_mut()
-                .find(|r| r["id"] == id)
-                .unwrap();
-            for (k, v) in fields.as_object().unwrap() {
-                rel[k] = v.clone();
-            }
-        });
-    }
-
-    /// Replace the edges; the ownership pairs and baseline go too, so `ownership-edge-gap` does not drown the finding.
-    fn set_edges(&self, edges: &[(&str, &str, &str, &str)]) {
-        let rows: Vec<Json> = edges.iter().map(|(s, t, ty, i)| json!({"source": s, "target": t, "type": ty, "impact": i, "scope": "test"})).collect();
-        self.edit("portfolio/relationships.json", |d| {
-            d["relationships"] = Json::Array(rows)
-        });
-        self.edit("portfolio/capability-ownership.json", |d| {
-            d["capabilities"] = json!([])
-        });
-        self.edit("ontology/known-issues.json", |d| d["issues"] = json!([]));
-    }
-
-    fn validate(&self) -> Value {
-        validate::validate(&self.root, &self.root.join("ontology"), today()).unwrap()
-    }
-
-    fn graph(&self) -> Value {
-        graph::check(&self.root, &self.root.join("ontology"), today()).unwrap()
-    }
-
-    fn impact(&self, project: &str, min: &str) -> Vec<(String, String, usize, Vec<String>)> {
-        impact_rows(&graph::impact(&self.root, &self.root.join("ontology"), project, min).unwrap())
-    }
-}
-
-impl Drop for Workspace {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.root);
-    }
-}
-
-fn copy(from: &Path, to: &Path) {
-    if from.is_dir() {
-        fs::create_dir_all(to).unwrap();
-        for entry in fs::read_dir(from).unwrap().flatten() {
-            copy(&entry.path(), &to.join(entry.file_name()));
-        }
-    } else {
-        fs::create_dir_all(to.parent().unwrap()).unwrap();
-        fs::copy(from, to).unwrap();
-    }
-}
-
-fn keys(result: &Value, bucket: &str) -> Vec<String> {
-    let mut keys: Vec<String> = result
-        .list(bucket)
-        .iter()
-        .map(|r| r.s("key").to_string())
-        .collect();
-    keys.sort();
-    keys
-}
-
-fn new_keys(result: &Value) -> Vec<String> {
-    keys(result, "new")
-}
-
-fn ok(result: &Value) -> bool {
-    matches!(result.get("ok"), Some(Value::Bool(true)))
-}
-
-fn impact_rows(result: &Value) -> Vec<(String, String, usize, Vec<String>)> {
-    result
-        .list("affected")
-        .iter()
-        .map(|r| {
-            let hops = match r.get("hops") {
-                Some(Value::Int(n)) => *n as usize,
-                _ => panic!("hops"),
-            };
-            (
-                r.s("project").to_string(),
-                r.s("strength").to_string(),
-                hops,
-                r.list("path")
-                    .iter()
-                    .map(|h| h.s("type").to_string())
-                    .collect(),
-            )
-        })
-        .collect()
-}
-
-fn row(
-    project: &str,
-    strength: &str,
-    hops: usize,
-    types: &[&str],
-) -> (String, String, usize, Vec<String>) {
-    (
-        project.into(),
-        strength.into(),
-        hops,
-        types.iter().map(|t| t.to_string()).collect(),
-    )
-}
-
-// Hand-derived from portfolio/projects.json (beluga status.proposed_relationships) and
-// portfolio/capability-ownership.json (beluga is a consumer of kubemetal's and nfs-quota-agent's capabilities).
-const BASELINE_KEYS: [&str; 5] = [
-    "ownership-contradiction:beluga->kubemetal:unavailable",
-    "ownership-contradiction:beluga->nfs-quota-agent:not-applicable",
-    "vocabulary-leak:beluga->kubemetal:unavailable",
-    "vocabulary-leak:beluga->narwhal:peer",
-    "vocabulary-leak:beluga->nfs-quota-agent:not-applicable",
-];
-const GAP_KEYS: [&str; 4] = [
-    "ownership-edge-gap:kube-ready-box->beluga",
-    "ownership-edge-gap:kubemetal->siqoq",
-    "ownership-edge-gap:ldapium->beluga",
-    "ownership-edge-gap:narwhal->kubemetal",
-];
+use std::collections::BTreeSet;
+use support::*;
 
 // --- the real registry ---------------------------------------------------------------
 
 #[test]
 fn real_registry_validates_with_the_exact_baseline() {
-    let result = validate::validate(&repo(), &repo().join("ontology"), today()).unwrap();
+    let result = j(validate::validate(&repo(), &repo().join("ontology"), today()).unwrap());
     assert!(ok(&result));
     assert_eq!(keys(&result, "baselined"), BASELINE_KEYS);
     assert!(result.list("new").is_empty());
@@ -195,21 +25,18 @@ fn real_registry_validates_with_the_exact_baseline() {
 
 #[test]
 fn real_graph_passes_with_the_exact_gap_baseline() {
-    // 18 owner->consumer pairs; four have no dependency-implying edge (see tests/test_ontology_graph.py for the derivation).
-    let result = graph::check(&repo(), &repo().join("ontology"), today()).unwrap();
+    // 18 owner->consumer pairs; four have no dependency-implying edge (derivation in `registry.rs`).
+    let result = j(graph::check(&repo(), &repo().join("ontology"), today()).unwrap());
     assert!(ok(&result));
     assert_eq!(keys(&result, "baselined"), GAP_KEYS);
-    let summary = result.get("summary").unwrap();
+    let summary = &result["summary"];
     assert_eq!(
-        (summary.get("ownership_pairs"), summary.get("edges")),
-        (Some(&Value::Int(18)), Some(&Value::Int(23)))
+        (&summary["ownership_pairs"], &summary["edges"]),
+        (&json!(18), &json!(23))
     );
     assert_eq!(
-        (
-            summary.get("derived_suppressed"),
-            summary.get("inverse_edges")
-        ),
-        (Some(&Value::Int(8)), Some(&Value::Int(15)))
+        (&summary["derived_suppressed"], &summary["inverse_edges"]),
+        (&json!(8), &json!(15))
     );
 }
 
@@ -219,7 +46,7 @@ fn real_graph_passes_with_the_exact_gap_baseline() {
 fn impact_of_narwhal_reaches_four_projects_in_one_hop() {
     // reference-implementation -> openforge (high); shared-contract -> kubemetal, beluga (medium); clusterdeck consumes narwhal (low,
     // derived). Non-transitive edges end the path, so openforge's own adopters are not reached.
-    let result = graph::impact(&repo(), &repo().join("ontology"), "narwhal", "low").unwrap();
+    let result = j(graph::impact(&repo(), &repo().join("ontology"), "narwhal", "low").unwrap());
     assert_eq!(
         impact_rows(&result),
         [
@@ -234,16 +61,13 @@ fn impact_of_narwhal_reaches_four_projects_in_one_hop() {
         .iter()
         .find(|r| r.s("project") == "clusterdeck")
         .unwrap();
-    assert_eq!(
-        clusterdeck.list("path")[0].get("derived"),
-        Some(&Value::Bool(true))
-    );
+    assert_eq!(clusterdeck.list("path")[0]["derived"], json!(true));
 }
 
 #[test]
 fn impact_of_kubemetal_is_narwhal_only() {
     // Only `narwhal shared-contract kubemetal` (medium, both ways) leaves kubemetal; narwhal is a non-transitive end.
-    let result = graph::impact(&repo(), &repo().join("ontology"), "kubemetal", "low").unwrap();
+    let result = j(graph::impact(&repo(), &repo().join("ontology"), "kubemetal", "low").unwrap());
     assert_eq!(
         impact_rows(&result),
         [row("narwhal", "medium", 1, &["shared-contract"])]
@@ -253,7 +77,13 @@ fn impact_of_kubemetal_is_narwhal_only() {
 #[test]
 fn min_impact_filters_narwhal_paths() {
     let rows = |min| {
-        impact_rows(&graph::impact(&repo(), &repo().join("ontology"), "narwhal", min).unwrap())
+        impact_rows(&j(graph::impact(
+            &repo(),
+            &repo().join("ontology"),
+            "narwhal",
+            min,
+        )
+        .unwrap()))
     };
     assert_eq!(rows("medium").len(), 3);
     assert_eq!(
@@ -264,11 +94,15 @@ fn min_impact_filters_narwhal_paths() {
 
 #[test]
 fn impact_rejects_unknown_projects_and_inconsistent_ontologies() {
-    let err = graph::impact(&repo(), &repo().join("ontology"), "ghost", "low").unwrap_err();
+    let err = graph::impact(&repo(), &repo().join("ontology"), "ghost", "low")
+        .err()
+        .unwrap();
     assert!(err.downcast_ref::<graph::Unusable>().is_some());
     let ws = Workspace::new();
     ws.relation("shared-contract", json!({"asymmetric": true}));
-    let err = graph::impact(&ws.root, &ws.root.join("ontology"), "narwhal", "low").unwrap_err();
+    let err = graph::impact(&ws.root, &ws.root.join("ontology"), "narwhal", "low")
+        .err()
+        .unwrap();
     assert!(err.to_string().starts_with("ontology-inconsistent:"));
 }
 
@@ -631,9 +465,9 @@ fn decision_unresolved_ignores_korean_twins_and_trusts_downstream() {
         new_keys(&result),
         ["decision-unresolved:openforge:ADR-0099"]
     );
-    let decisions = result.get("summary").unwrap().get("decisions").unwrap();
-    assert_eq!(decisions.get("openforge_adrs"), Some(&Value::Int(16))); // 15 existing English ADRs + 0098
-    assert_eq!(decisions.get("unverified_external"), Some(&Value::Int(1)));
+    let decisions = &result["summary"]["decisions"];
+    assert_eq!(decisions["openforge_adrs"], 16); // 15 existing English ADRs + 0098
+    assert_eq!(decisions["unverified_external"], 1);
 }
 
 #[test]
@@ -651,15 +485,8 @@ fn certification_needs_attribution_when_certified() {
     let result = ws.validate();
     assert!(ok(&result));
     assert_eq!(
-        result
-            .get("summary")
-            .unwrap()
-            .get("certification")
-            .unwrap()
-            .get("concepts")
-            .unwrap()
-            .get("certified"),
-        Some(&Value::Int(1))
+        result["summary"]["certification"]["concepts"]["certified"],
+        1
     );
 }
 
@@ -699,12 +526,12 @@ fn baseline_key_stale_expired_and_expiring() {
     );
     // today is injectable: 14 days before review_by warns, 15 does not, the day itself is valid, the day after expires (5 entries)
     let at = |d: u32, m: u32, y: i32| {
-        validate::validate(
+        j(validate::validate(
             &repo(),
             &repo().join("ontology"),
             NaiveDate::from_ymd_opt(y, m, d).unwrap(),
         )
-        .unwrap()
+        .unwrap())
     };
     assert_eq!(
         (ok(&at(18, 2, 2027)), at(18, 2, 2027).list("expiring").len()),
@@ -887,7 +714,9 @@ fn invalid_relations_file_is_unusable_input() {
     ws.edit("ontology/relations.json", |d| {
         d["relations"][0]["propagates_impact"] = json!("sideways")
     });
-    let err = graph::check(&ws.root, &ws.root.join("ontology"), today()).unwrap_err();
+    let err = graph::check(&ws.root, &ws.root.join("ontology"), today())
+        .err()
+        .unwrap();
     assert!(err.downcast_ref::<graph::Unusable>().is_some());
 }
 
@@ -945,20 +774,20 @@ fn graph_baseline_expiry() {
         (ok(&result), keys(&result, "expired")),
         (false, vec![GAP_KEYS[1].to_string()])
     );
-    let before = graph::check(
+    let before = j(graph::check(
         &ws.root,
         &ws.root.join("ontology"),
         NaiveDate::from_ymd_opt(2026, 11, 30).unwrap(),
     )
-    .unwrap();
+    .unwrap());
     assert!(ok(&before));
     // 12 days before review_by 2027-03-04: the four graph entries only warn
-    let soon = graph::check(
+    let soon = j(graph::check(
         &repo(),
         &repo().join("ontology"),
         NaiveDate::from_ymd_opt(2027, 2, 20).unwrap(),
     )
-    .unwrap();
+    .unwrap());
     assert_eq!((ok(&soon), soon.list("expiring").len()), (true, 4));
 }
 
@@ -1044,10 +873,7 @@ fn derived_edges_carry_via_and_premises_and_asserted_wins() {
     ]);
     let result = ws.graph();
     assert!(ok(&result));
-    assert_eq!(
-        result.get("summary").unwrap().get("derived_suppressed"),
-        Some(&Value::Int(2))
-    );
+    assert_eq!(result["summary"]["derived_suppressed"], 2);
     let derived: Vec<(String, String, String, String, String)> = result
         .list("inverse_edges")
         .iter()
@@ -1092,14 +918,14 @@ fn derived_edges_carry_via_and_premises_and_asserted_wins() {
     // the two asserted edges state the same fact, so they share one premise label
     assert_eq!(
         result.list("inverse_edges")[1].list("premises"),
-        [Value::from("openforge->narwhal:standardizes")]
+        [Json::from("openforge->narwhal:standardizes")]
     );
 }
 
 #[test]
 fn shared_contract_is_symmetric_on_the_real_registry() {
     // relationships.json stores narwhal -> kubemetal (shared-contract) only; the reverse is derived, not stored.
-    let result = graph::check(&repo(), &repo().join("ontology"), today()).unwrap();
+    let result = j(graph::check(&repo(), &repo().join("ontology"), today()).unwrap());
     let reverse = result.list("inverse_edges").iter().find(|e| {
         e.s("source") == "kubemetal"
             && e.s("target") == "narwhal"
@@ -1109,7 +935,7 @@ fn shared_contract_is_symmetric_on_the_real_registry() {
     assert_eq!(reverse.s("via"), "shared-contract");
     assert_eq!(
         reverse.list("premises")[0],
-        Value::from("narwhal->kubemetal:shared-contract")
+        Json::from("narwhal->kubemetal:shared-contract")
     );
 }
 
@@ -1144,16 +970,15 @@ fn every_rule_the_crate_raises_has_a_remedy_and_every_remedy_a_rule() {
 }
 
 #[test]
-fn json_output_is_deterministic_and_python_formatted() {
-    let a = openforge_ontology::value::dumps(
-        &graph::check(&repo(), &repo().join("ontology"), today()).unwrap(),
-        true,
-    );
-    let b = openforge_ontology::value::dumps(
-        &graph::check(&repo(), &repo().join("ontology"), today()).unwrap(),
-        true,
-    );
+fn json_output_is_deterministic_with_sorted_keys() {
+    let render = || {
+        let report = graph::check(&repo(), &repo().join("ontology"), today()).unwrap();
+        serde_json::to_string_pretty(&j(report)).unwrap()
+    };
+    let (a, b) = (render(), render());
     assert_eq!(a, b);
     let parsed: Json = serde_json::from_str(&a).unwrap();
     assert_eq!(parsed["ok"], true);
+    let top: Vec<&String> = parsed.as_object().unwrap().keys().collect();
+    assert!(top.windows(2).all(|w| w[0] < w[1]), "{top:?}");
 }

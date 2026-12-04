@@ -163,3 +163,64 @@ fn baseline_create_and_check_use_unified_cli() {
         String::from_utf8_lossy(&check.stderr)
     );
 }
+
+#[test]
+fn ontology_subcommands_answer_on_the_real_registry() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let ok = |args: &[&str]| {
+        let mut full = vec!["ontology"];
+        full.extend_from_slice(args);
+        full.extend([
+            "--source-root",
+            root,
+            "--today",
+            "2026-12-04",
+            "--format",
+            "json",
+        ]);
+        run(&full)
+    };
+    for sub in [["validate"], ["graph"]] {
+        let out = ok(&sub);
+        assert_eq!(out.status.code(), Some(0), "{sub:?}");
+        let report: Value = serde_json::from_slice(&out.stdout).expect("json report");
+        assert_eq!(report["ok"], true);
+    }
+    let out = ok(&["impact", "narwhal"]);
+    let report: Value = serde_json::from_slice(&out.stdout).expect("json report");
+    let projects: Vec<&str> = report["affected"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["project"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        projects,
+        ["openforge", "beluga", "kubemetal", "clusterdeck"]
+    );
+    assert_eq!(ok(&["impact", "ghost"]).status.code(), Some(2));
+    let bad_level = run(&["ontology", "impact", "narwhal", "--min-impact", "critical"]);
+    assert_eq!(bad_level.status.code(), Some(2));
+}
+
+#[test]
+fn ontology_graph_survives_a_closed_stdout_pipe() {
+    let mut child = Command::new(openforge())
+        .args([
+            "ontology",
+            "graph",
+            "--format",
+            "json",
+            "--today",
+            "2026-12-04",
+        ])
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .expect("openforge command should run");
+    drop(child.stdout.take());
+    let out = child.wait_with_output().expect("openforge should exit");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(!stderr.contains("panicked"), "{stderr}");
+    assert_eq!(out.status.code(), Some(0), "{stderr}");
+}

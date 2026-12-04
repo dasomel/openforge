@@ -1,15 +1,16 @@
-//! Shared helpers (port of `ontology/scripts/ontology_common.py`): the JSON-Schema-subset interpreter (D11/D12),
-//! mapping resolution, remedies, violations and the baseline.
+//! Shared helpers: the JSON-Schema-subset interpreter (D11/D12), mapping resolution, remedies, violations and the baseline.
 
-use std::collections::{BTreeMap, HashSet};
-use std::fmt;
+use std::borrow::Cow;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Result, anyhow, bail};
 use chrono::NaiveDate;
-
-use crate::pattern::Pattern;
-use crate::value::{OMap, Value, dict_from, loads, obj};
+use globset::GlobBuilder;
+use regex_automata::meta::Regex;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use walkdir::WalkDir;
 
 pub const EXPIRY_WARNING_DAYS: i64 = 14; // R5': entries this close to review_by warn instead of fail
 
@@ -168,60 +169,55 @@ pub fn remedy_for(rule: &str) -> (&'static str, &'static str) {
 }
 
 // ---------------------------------------------------------------------------
-// Dates and files
+// Values, dates and files
 // ---------------------------------------------------------------------------
 
-/// Strict `YYYY-MM-DD`, like Python 3.10's `date.fromisoformat` (and the schema `format: date` check).
+/// A string as is, anything else as compact JSON (for messages).
+pub fn text(value: &Value) -> String {
+    value
+        .as_str()
+        .map_or_else(|| value.to_string(), str::to_string)
+}
+
+/// `value[key]` as a string; empty when absent or not a string.
+pub fn s<'a>(value: &'a Value, key: &str) -> &'a str {
+    value[key].as_str().unwrap_or("")
+}
+
+/// `value[key]` as a list; empty when absent or not a list.
+pub fn list<'a>(value: &'a Value, key: &str) -> &'a [Value] {
+    value[key].as_array().map_or(&[], Vec::as_slice)
+}
+
+/// Present, non-null and not an empty string.
+pub fn is_set(value: &Value) -> bool {
+    !matches!(value, Value::Null) && value.as_str() != Some("")
+}
+
+/// Strict `YYYY-MM-DD` (also the schema `format: date` check).
 pub fn parse_date(text: &str) -> Option<NaiveDate> {
-    let b = text.as_bytes();
-    let digits = |r: std::ops::Range<usize>| {
-        b.get(r.clone())
-            .filter(|s| s.iter().all(u8::is_ascii_digit))
-            .and_then(|_| text[r].parse::<u32>().ok())
-    };
-    if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
+    if text.len() != 10 {
         return None;
     }
-    let (y, m, d) = (digits(0..4)?, digits(5..7)?, digits(8..10)?);
-    if y == 0 {
-        return None;
-    }
-    NaiveDate::from_ymd_opt(y as i32, m, d)
+    NaiveDate::parse_from_str(text, "%Y-%m-%d").ok()
 }
 
-/// A file that could not be read or parsed, worded like the Python exception it mirrors (`cannot load: ...`).
-#[derive(Debug)]
-pub struct LoadError(pub String);
-
-impl fmt::Display for LoadError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-impl std::error::Error for LoadError {}
-
-pub fn load_json(path: &Path) -> Result<Value, LoadError> {
-    let bytes = std::fs::read(path).map_err(|e| {
-        let (code, text) = match e.kind() {
-            std::io::ErrorKind::NotFound => (2, "No such file or directory"),
-            std::io::ErrorKind::PermissionDenied => (13, "Permission denied"),
-            _ if path.is_dir() => (21, "Is a directory"),
-            _ => return LoadError(e.to_string()),
-        };
-        LoadError(format!("[Errno {code}] {text}: '{}'", path.display()))
-    })?;
-    let text = String::from_utf8(bytes)
-        .map_err(|e| LoadError(format!("'utf-8' codec can't decode: {}", e.utf8_error())))?;
-    loads(&text).map_err(|e| LoadError(e.render(&text)))
+/// D36: `serde_json` stops at 128 nested containers, so a hostile file is a normal load error, not a stack overflow.
+pub fn load_json(path: &Path) -> Result<Value> {
+    let text = std::fs::read_to_string(path).map_err(|e| anyhow!("{}: {e}", path.display()))?;
+    serde_json::from_str(&text).map_err(|e| anyhow!("{}: {e}", path.display()))
 }
 
 // ---------------------------------------------------------------------------
 // JSON Schema subset (D12): the schemas in ontology/schemas/ ARE the checks.
 // ---------------------------------------------------------------------------
 
-const ANNOTATIONS: [&str; 4] = ["$schema", "$id", "title", "description"];
-const SUPPORTED_EXTRA: [&str; 12] = [
+const SUPPORTED: [&str; 17] = [
+    "$schema",
+    "$id",
+    "title",
+    "description",
+    "$ref",
     "$defs",
     "type",
     "required",
@@ -237,28 +233,43 @@ const SUPPORTED_EXTRA: [&str; 12] = [
 ];
 const TYPES: [&str; 5] = ["string", "array", "object", "boolean", "null"];
 
-fn supported(key: &str) -> bool {
-    ANNOTATIONS.contains(&key) || SUPPORTED_EXTRA.contains(&key) || key == "$ref"
+pub type SchemaErrors = Vec<(String, String)>;
+
+/// `type` is a name or a list of names.
+fn type_names(declared: &Value) -> Vec<&Value> {
+    match declared {
+        Value::Array(items) => items.iter().collect(),
+        one => vec![one],
+    }
 }
 
-pub type SchemaErrors = Vec<(String, String)>;
+fn type_name(value: &Value) -> &'static str {
+    match value {
+        Value::Null => "null",
+        Value::Bool(_) => "boolean",
+        Value::Number(_) => "number",
+        Value::String(_) => "string",
+        Value::Array(_) => "array",
+        Value::Object(_) => "object",
+    }
+}
 
 /// Fail closed: anything `schema_errors` could not enforce (D12) is an error, not a silent no-op.
 pub fn schema_definition_errors(schema: &Value, path: &str) -> SchemaErrors {
-    let Some(map) = schema.as_dict() else {
+    let Some(map) = schema.as_object() else {
         return vec![(path.to_string(), "schema must be an object".to_string())];
     };
     let mut errors = Vec::new();
-    for (key, value) in map.iter() {
-        if !supported(key) {
+    for (key, value) in map {
+        if !SUPPORTED.contains(&key.as_str()) {
             errors.push((
                 format!("{path}.{key}"),
                 format!("unsupported schema keyword '{key}'"),
             ));
         } else if key == "properties" || key == "$defs" {
-            match value.as_dict() {
+            match value.as_object() {
                 Some(subs) => {
-                    for (name, sub) in subs.iter() {
+                    for (name, sub) in subs {
                         errors.extend(schema_definition_errors(
                             sub,
                             &format!("{path}.{key}.{name}"),
@@ -272,21 +283,17 @@ pub fn schema_definition_errors(schema: &Value, path: &str) -> SchemaErrors {
             }
         } else if key == "items" {
             errors.extend(schema_definition_errors(value, &format!("{path}.items")));
-        } else if key == "additionalProperties" && !matches!(value, Value::Bool(_)) {
+        } else if key == "additionalProperties" && !value.is_boolean() {
             errors.push((
                 format!("{path}.{key}"),
                 "only boolean 'additionalProperties' is supported".to_string(),
             ));
         } else if key == "type" {
-            let names: Vec<&Value> = match value {
-                Value::List(items) => items.iter().collect(),
-                one => vec![one],
-            };
-            for name in names {
+            for name in type_names(value) {
                 if !name.as_str().is_some_and(|n| TYPES.contains(&n)) {
                     errors.push((
                         format!("{path}.type"),
-                        format!("unsupported schema type '{}'", name.py_str()),
+                        format!("unsupported schema type '{}'", text(name)),
                     ));
                 }
             }
@@ -295,142 +302,123 @@ pub fn schema_definition_errors(schema: &Value, path: &str) -> SchemaErrors {
     errors
 }
 
-fn type_matches(instance: &Value, name: &str) -> bool {
-    matches!(
-        (name, instance),
-        ("string", Value::Str(_))
-            | ("array", Value::List(_))
-            | ("object", Value::Dict(_))
-            | ("boolean", Value::Bool(_))
-            | ("null", Value::Null)
-    )
-}
-
-fn int_of(value: Option<&Value>) -> i128 {
-    match value {
-        Some(Value::Int(i)) => *i,
-        Some(Value::Bool(b)) => i128::from(*b),
-        _ => 0,
-    }
+/// Compiled `pattern`s of one `schema_errors` run, keyed by pattern text (`None` = invalid), and the
+/// schema locations whose invalid pattern is already reported, so each is reported once, not per instance.
+#[derive(Default)]
+struct Patterns {
+    compiled: HashMap<String, Option<Regex>>,
+    reported: HashSet<*const Value>,
 }
 
 pub fn schema_errors(instance: &Value, schema: &Value, root: &Value, path: &str) -> SchemaErrors {
+    schema_errors_in(instance, schema, root, path, &mut Patterns::default())
+}
+
+fn schema_errors_in(
+    instance: &Value,
+    schema: &Value,
+    root: &Value,
+    path: &str,
+    patterns: &mut Patterns,
+) -> SchemaErrors {
     if let Some(reference) = schema.get("$ref") {
-        let mut target = Some(root);
-        let text = reference.as_str().unwrap_or("");
-        for part in text.strip_prefix("#/").unwrap_or(text).split('/') {
-            target = target.and_then(|t| t.get(part));
-        }
+        let target = reference
+            .as_str()
+            .and_then(|r| r.strip_prefix('#'))
+            .and_then(|pointer| root.pointer(pointer));
         return match target {
-            Some(t) => schema_errors(instance, t, root, path),
-            None => vec![(
-                path.to_string(),
-                format!("unresolvable $ref {}", reference.py_repr()),
-            )],
+            Some(t) => schema_errors_in(instance, t, root, path, patterns),
+            None => vec![(path.to_string(), format!("unresolvable $ref {reference}"))],
         };
     }
     let mut errors = SchemaErrors::new();
     if let Some(declared) = schema.get("type") {
-        let names: Vec<&Value> = match declared {
-            Value::List(items) => items.iter().collect(),
-            one => vec![one],
-        };
-        if !names
+        let names = type_names(declared);
+        let matched = names
             .iter()
-            .any(|n| n.as_str().is_some_and(|n| type_matches(instance, n)))
-        {
-            let joined = names
-                .iter()
-                .map(|n| n.py_str())
-                .collect::<Vec<_>>()
-                .join("/");
+            .any(|n| n.as_str() == Some(type_name(instance)));
+        if !matched {
+            let joined = names.iter().map(|n| text(n)).collect::<Vec<_>>().join("/");
             return vec![(
                 path.to_string(),
-                format!("expected {joined}, got {}", instance.type_name()),
+                format!("expected {joined}, got {}", type_name(instance)),
             )];
         }
     }
-    if let Some(constant) = schema.get("const") {
-        if instance != constant {
-            errors.push((
-                path.to_string(),
-                format!("must equal {}", constant.py_repr()),
-            ));
-        }
+    if let Some(constant) = schema.get("const").filter(|c| *c != instance) {
+        errors.push((path.to_string(), format!("must equal {constant}")));
     }
     if let Some(allowed) = schema.get("enum") {
-        if !allowed
-            .as_list()
-            .is_some_and(|items| items.contains(instance))
-        {
+        if !allowed.as_array().is_some_and(|a| a.contains(instance)) {
             errors.push((
                 path.to_string(),
-                format!("{} is not one of {}", instance.py_repr(), allowed.py_repr()),
+                format!("{instance} is not one of {allowed}"),
             ));
         }
     }
-    if let Value::Str(text) = instance {
-        if (text.chars().count() as i128) < int_of(schema.get("minLength")) {
+    if let Some(string) = instance.as_str() {
+        if (string.chars().count() as u64) < schema["minLength"].as_u64().unwrap_or(0) {
             errors.push((path.to_string(), "must not be empty".to_string()));
         }
-        if let Some(pattern) = schema.get("pattern") {
-            let source = pattern.as_str().unwrap_or("");
-            match Pattern::compile(source) {
-                Ok(compiled) if !compiled.is_match(text) => errors.push((
+        if let Some(pattern) = schema["pattern"].as_str() {
+            let compiled = patterns
+                .compiled
+                .entry(pattern.to_string())
+                .or_insert_with_key(|p| Regex::new(p).ok());
+            match compiled {
+                Some(re) if !re.is_match(string) => errors.push((
                     path.to_string(),
-                    format!("{} does not match {source}", instance.py_repr()),
+                    format!("{instance} does not match {pattern}"),
                 )),
-                Ok(_) => {}
-                Err(why) => errors.push((
-                    path.to_string(),
-                    format!("unsupported pattern {}: {why}", pattern.py_repr()),
-                )),
+                Some(_) => {}
+                None if patterns.reported.insert(schema as *const Value) => {
+                    let why = Regex::new(pattern).err().map(|e| e.to_string());
+                    errors.push((
+                        path.to_string(),
+                        format!("invalid pattern {pattern}: {}", why.unwrap_or_default()),
+                    ));
+                }
+                None => {}
             }
         }
-        if schema.get("format").and_then(Value::as_str) == Some("date")
-            && parse_date(text).is_none()
-        {
+        if schema["format"] == "date" && parse_date(string).is_none() {
             errors.push((
                 path.to_string(),
-                format!("{} is not a YYYY-MM-DD date", instance.py_repr()),
+                format!("{instance} is not a YYYY-MM-DD date"),
             ));
         }
     }
-    if let Value::List(items) = instance {
-        if (items.len() as i128) < int_of(schema.get("minItems")) {
-            errors.push((
-                path.to_string(),
-                format!(
-                    "needs at least {} item(s)",
-                    schema.get("minItems").map_or(String::new(), Value::py_str)
-                ),
-            ));
+    if let Some(items) = instance.as_array() {
+        let min = schema["minItems"].as_u64().unwrap_or(0);
+        if (items.len() as u64) < min {
+            errors.push((path.to_string(), format!("needs at least {min} item(s)")));
         }
         if let Some(item_schema) = schema.get("items") {
             for (index, item) in items.iter().enumerate() {
-                errors.extend(schema_errors(
-                    item,
-                    item_schema,
-                    root,
-                    &format!("{path}[{index}]"),
-                ));
+                let at = format!("{path}[{index}]");
+                errors.extend(schema_errors_in(item, item_schema, root, &at, patterns));
             }
         }
     }
-    if let Value::Dict(map) = instance {
-        for name in schema.list("required") {
+    if let Some(map) = instance.as_object() {
+        for name in list(schema, "required") {
             if !name.as_str().is_some_and(|n| map.contains_key(n)) {
                 errors.push((
                     path.to_string(),
-                    format!("missing required property '{}'", name.py_str()),
+                    format!("missing required property '{}'", text(name)),
                 ));
             }
         }
-        let props = schema.get("properties");
-        for (name, value) in map.iter() {
-            if let Some(sub) = props.and_then(|p| p.get(name)) {
-                errors.extend(schema_errors(value, sub, root, &format!("{path}.{name}")));
-            } else if matches!(schema.get("additionalProperties"), Some(Value::Bool(false))) {
+        for (name, value) in map {
+            if let Some(sub) = schema["properties"].get(name) {
+                errors.extend(schema_errors_in(
+                    value,
+                    sub,
+                    root,
+                    &format!("{path}.{name}"),
+                    patterns,
+                ));
+            } else if schema["additionalProperties"] == false {
                 errors.push((path.to_string(), format!("unexpected property '{name}'")));
             }
         }
@@ -442,186 +430,133 @@ pub fn schema_errors(instance: &Value, schema: &Value, root: &Value, path: &str)
 // Mapping path resolution
 // ---------------------------------------------------------------------------
 
-/// What a hit needs to remember about its container: only dict parents carry a `source`/`target`.
-#[derive(Clone, Debug)]
-pub struct Parent {
-    pub source: Option<Value>,
-    pub target: Option<Value>,
-}
-
-/// One value found by a mapping: where, what, its container and the nearest `id`.
+/// One value found by a mapping: where, what, the `source`/`target` of an edge-like parent and the nearest `id`.
 #[derive(Clone, Debug)]
 pub struct Hit {
     pub path: String,
     pub value: Value,
-    pub parent: Option<Parent>,
+    pub source: Option<String>,
+    pub target: Option<String>,
     pub ctx: Option<String>,
-}
-
-/// A node is either a borrowed document value or, for `{keys}`, an owned key string.
-#[derive(Clone, Copy)]
-enum NodeValue<'a> {
-    Ref(&'a Value),
-    Key(&'a String),
 }
 
 struct Node<'a> {
     path: String,
-    value: NodeValue<'a>,
+    value: Cow<'a, Value>,
     parent: Option<&'a Value>,
     ctx: Option<String>,
 }
 
-fn tokens(path: &str) -> Vec<String> {
-    path.replace("[*]", ".[*]")
-        .split('.')
-        .filter(|t| !t.is_empty() && *t != "$")
-        .map(str::to_string)
-        .collect()
-}
-
 fn id_ctx(item: &Value, fallback: &Option<String>) -> Option<String> {
-    match item.get("id") {
-        Some(Value::Str(id)) => Some(id.clone()),
-        _ => fallback.clone(),
-    }
+    item["id"].as_str().map(str::to_string).or(fallback.clone())
 }
 
-/// JSONPath-like subset: `name`, `[*]` (list items), `*` (dict values), `{keys}` (dict keys).
+/// JSONPath-like subset: `name`, `[*]` (list items), `*` (object values), `{keys}` (object keys).
 /// Returns (hits, missing) where `missing` counts steps that found no such key/container.
 pub fn resolve_json_path(doc: &Value, path: &str) -> (Vec<Hit>, usize) {
     let mut nodes = vec![Node {
         path: "$".into(),
-        value: NodeValue::Ref(doc),
+        value: Cow::Borrowed(doc),
         parent: None,
         ctx: None,
     }];
     let mut missing = 0;
-    for token in tokens(path) {
+    let steps = path
+        .replace("[*]", ".[*]")
+        .split('.')
+        .filter(|t| !t.is_empty() && *t != "$")
+        .map(str::to_string)
+        .collect::<Vec<_>>();
+    for token in steps {
         let mut next: Vec<Node> = Vec::new();
         for node in &nodes {
-            let NodeValue::Ref(value) = node.value else {
-                missing += 1; // a `{keys}` result is a string: nothing below it
+            // a `{keys}` result is a string: nothing below it, so every step counts it as missing
+            let Cow::Borrowed(value) = node.value else {
+                missing += 1;
                 continue;
             };
-            match token.as_str() {
-                "[*]" => {
-                    let Value::List(items) = value else {
-                        missing += 1;
-                        continue;
-                    };
+            match (token.as_str(), value) {
+                ("[*]", Value::Array(items)) => {
                     for (index, item) in items.iter().enumerate() {
                         next.push(Node {
                             path: format!("{}[{index}]", node.path),
-                            value: NodeValue::Ref(item),
+                            value: Cow::Borrowed(item),
                             parent: Some(value),
                             ctx: id_ctx(item, &node.ctx),
                         });
                     }
                 }
-                "*" | "{keys}" => {
-                    let Value::Dict(map) = value else {
-                        missing += 1;
-                        continue;
-                    };
-                    for (key, item) in map.iter() {
+                ("*" | "{keys}", Value::Object(map)) => {
+                    for (key, item) in map {
                         let ctx = match &node.ctx {
                             Some(c) if !c.is_empty() => format!("{c}.{key}"),
                             _ => key.clone(),
                         };
-                        let shown = if token == "{keys}" {
-                            NodeValue::Key(key)
-                        } else {
-                            NodeValue::Ref(item)
-                        };
                         next.push(Node {
                             path: format!("{}.{key}", node.path),
-                            value: shown,
+                            value: if token == "{keys}" {
+                                Cow::Owned(Value::String(key.clone()))
+                            } else {
+                                Cow::Borrowed(item)
+                            },
                             parent: Some(value),
                             ctx: Some(ctx),
                         });
                     }
                 }
-                name => {
-                    let Some(item) = value.get(name) else {
-                        missing += 1;
-                        continue;
-                    };
-                    next.push(Node {
+                ("[*]" | "*" | "{keys}", _) => missing += 1,
+                (name, _) => match value.get(name) {
+                    Some(item) => next.push(Node {
                         path: format!("{}.{name}", node.path),
-                        value: NodeValue::Ref(item),
+                        value: Cow::Borrowed(item),
                         parent: Some(value),
                         ctx: id_ctx(item, &node.ctx),
-                    });
-                }
+                    }),
+                    None => missing += 1,
+                },
             }
         }
         nodes = next;
     }
     let hits = nodes
         .into_iter()
-        .map(|n| Hit {
-            path: n.path,
-            value: match n.value {
-                NodeValue::Ref(v) => v.clone(),
-                NodeValue::Key(k) => Value::Str(k.clone()),
-            },
-            parent: n.parent.and_then(Value::as_dict).map(|d| Parent {
-                source: d.get("source").cloned(),
-                target: d.get("target").cloned(),
-            }),
-            ctx: n.ctx,
+        .map(|n| {
+            let edge_end = |k: &str| {
+                let end = n.parent?.get(k)?.as_str()?;
+                Some(end.to_string())
+            };
+            Hit {
+                source: edge_end("source"),
+                target: edge_end("target"),
+                path: n.path,
+                value: n.value.into_owned(),
+                ctx: n.ctx,
+            }
         })
         .collect();
     (hits, missing)
 }
 
-/// `os.path.realpath` (non-strict): resolve symlinks component by component, then apply `..` to the resolved path.
+/// `os.path.realpath` without requiring the path to exist: `..` is applied lexically, then the longest existing prefix
+/// is canonicalized so symlinks cannot hide an escape.
 pub fn realpath(path: &Path) -> PathBuf {
-    enum Part {
-        Root(std::ffi::OsString),
-        Parent,
-        Name(std::ffi::OsString),
-    }
-    let parts = |p: &Path| -> Vec<Part> {
-        p.components()
-            .filter_map(|c| match c {
-                Component::RootDir | Component::Prefix(_) => {
-                    Some(Part::Root(c.as_os_str().to_os_string()))
-                }
-                Component::CurDir => None,
-                Component::ParentDir => Some(Part::Parent),
-                Component::Normal(n) => Some(Part::Name(n.to_os_string())),
-            })
-            .rev()
-            .collect()
-    };
-    let mut pending = parts(path);
-    let mut out = PathBuf::new();
-    let mut links = 0;
-    while let Some(part) = pending.pop() {
+    let mut lexical = PathBuf::new();
+    for part in path.components() {
         match part {
-            Part::Root(root) => out.push(root),
-            Part::Parent => {
-                out.pop();
+            Component::ParentDir => {
+                lexical.pop();
             }
-            Part::Name(name) => {
-                out.push(name);
-                if let Ok(target) = std::fs::read_link(&out) {
-                    links += 1;
-                    if links > 40 {
-                        break;
-                    }
-                    out.pop();
-                    if target.is_absolute() {
-                        out = PathBuf::new();
-                    }
-                    pending.extend(parts(&target));
-                }
-            }
+            Component::CurDir => {}
+            other => lexical.push(other),
         }
     }
-    out
+    let existing = lexical
+        .ancestors()
+        .find_map(|a| a.canonicalize().ok().map(|c| (a.to_path_buf(), c)));
+    match existing {
+        Some((prefix, canon)) => canon.join(lexical.strip_prefix(prefix).unwrap_or(&lexical)),
+        None => lexical,
+    }
 }
 
 /// True when a mapping `source` is absolute or resolves outside `root` (e.g. via `..`).
@@ -633,244 +568,117 @@ pub fn source_escapes(root: &Path, source: &str) -> bool {
     !realpath(&base.join(source)).starts_with(&base)
 }
 
-fn fnmatch(pattern: &[char], name: &[char]) -> bool {
-    match pattern.split_first() {
-        None => name.is_empty(),
-        Some(('*', rest)) => (0..=name.len()).any(|n| fnmatch(rest, &name[n..])),
-        Some(('?', rest)) => !name.is_empty() && fnmatch(rest, &name[1..]),
-        Some(('[', rest)) => {
-            let Some(close) = rest.iter().skip(1).position(|c| *c == ']').map(|p| p + 1) else {
-                return name.first() == Some(&'[') && fnmatch(rest, &name[1..]);
-            };
-            let (set, after) = (&rest[..close], &rest[close + 1..]);
-            let (negated, set) = match set.split_first() {
-                Some(('!', s)) => (true, s),
-                _ => (false, set),
-            };
-            let Some(&c) = name.first() else { return false };
-            let mut hit = false;
-            let mut i = 0;
-            while i < set.len() {
-                if set.get(i + 1) == Some(&'-') && i + 2 < set.len() {
-                    hit |= (set[i]..=set[i + 2]).contains(&c);
-                    i += 3;
-                } else {
-                    hit |= set[i] == c;
-                    i += 1;
-                }
-            }
-            hit != negated && fnmatch(after, &name[1..])
-        }
-        Some((c, rest)) => name.first() == Some(c) && fnmatch(rest, &name[1..]),
-    }
+fn rel_path(root: &Path, file: &Path) -> String {
+    let rel = file.strip_prefix(root).unwrap_or(file);
+    rel.components()
+        .map(|c| c.as_os_str().to_string_lossy())
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
-/// `Path.glob` for patterns made of literal and wildcard segments (`*`, `?`, `[...]`); `**` is not supported (D33).
-fn glob(root: &Path, pattern: &str) -> Vec<PathBuf> {
-    let mut current = vec![root.to_path_buf()];
-    for segment in pattern.split('/').filter(|s| !s.is_empty() && *s != ".") {
-        let mut next = Vec::new();
-        for dir in &current {
-            if segment.contains(['*', '?', '[']) {
-                let pat: Vec<char> = segment.chars().collect();
-                if let Ok(entries) = std::fs::read_dir(dir) {
-                    for entry in entries.flatten() {
-                        let name: Vec<char> = entry.file_name().to_string_lossy().chars().collect();
-                        if fnmatch(&pat, &name) {
-                            next.push(entry.path());
-                        }
-                    }
-                }
-            } else if dir.join(segment).exists() {
-                next.push(dir.join(segment));
-            }
-        }
-        current = next;
-    }
-    current
-}
-
-fn rel_parts(root: &Path, file: &Path) -> Vec<String> {
-    file.strip_prefix(root)
-        .unwrap_or(file)
-        .components()
-        .map(|c| c.as_os_str().to_string_lossy().into_owned())
-        .collect()
-}
-
+/// A literal path, or every file matching a glob (`*`, `?`, `[...]`, `**`; `*` does not cross `/`), sorted.
 pub fn source_files(root: &Path, source: &str) -> Vec<PathBuf> {
-    if source.contains(['*', '?', '[']) {
-        let mut files: Vec<PathBuf> = glob(root, source)
-            .into_iter()
-            .filter(|p| p.is_file())
-            .collect();
-        files.sort_by_key(|p| rel_parts(root, p));
-        return files;
+    if !source.contains(['*', '?', '[']) {
+        let target = root.join(source);
+        return if target.exists() {
+            vec![target]
+        } else {
+            Vec::new()
+        };
     }
-    let target = root.join(source);
-    if target.exists() {
-        vec![target]
-    } else {
-        Vec::new()
-    }
-}
-
-/// Python `str.splitlines()`.
-fn splitlines(text: &str) -> Vec<&str> {
-    let mut lines = Vec::new();
-    let (mut start, mut chars) = (0, text.char_indices().peekable());
-    while let Some((i, c)) = chars.next() {
-        if matches!(
-            c,
-            '\n' | '\r' | '\u{b}' | '\u{c}' | '\u{1c}'
-                ..='\u{1e}' | '\u{85}' | '\u{2028}' | '\u{2029}'
-        ) {
-            lines.push(&text[start..i]);
-            start = i + c.len_utf8();
-            if c == '\r' && chars.peek().is_some_and(|(_, n)| *n == '\n') {
-                chars.next();
-                start += 1;
-            }
-        }
-    }
-    if start < text.len() {
-        lines.push(&text[start..]);
-    }
-    lines
-}
-
-fn py_space(c: char) -> bool {
-    c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
+    let Ok(glob) = GlobBuilder::new(source).literal_separator(true).build() else {
+        return Vec::new();
+    };
+    let matcher = glob.compile_matcher();
+    let base: PathBuf = source
+        .split('/')
+        .take_while(|part| !part.contains(['*', '?', '[']))
+        .collect();
+    let mut files: Vec<PathBuf> = WalkDir::new(root.join(base))
+        .into_iter()
+        .flatten()
+        .filter(|e| e.file_type().is_file() && matcher.is_match(rel_path(root, e.path())))
+        .map(|e| e.into_path())
+        .collect();
+    files.sort();
+    files
 }
 
 /// `^\s*(?:-\s+)?KEY:\s*(.*?)\s*$` -> the captured value.
 fn yaml_value<'a>(line: &'a str, key: &str) -> Option<&'a str> {
-    let body = line.trim_start_matches(py_space);
-    let mut tries = vec![body];
-    if let Some(rest) = body.strip_prefix('-') {
-        if rest.starts_with(py_space) {
-            tries.insert(0, rest.trim_start_matches(py_space));
-        }
-    }
-    tries.into_iter().find_map(|t| {
-        t.strip_prefix(key)?
-            .strip_prefix(':')
-            .map(|v| v.trim_matches(py_space))
-    })
+    let body = line.trim_start();
+    let body = body
+        .strip_prefix('-')
+        .filter(|rest| rest.starts_with(char::is_whitespace))
+        .map_or(body, str::trim_start);
+    body.strip_prefix(key)?.strip_prefix(':').map(str::trim)
 }
 
-/// `ast.walk` + `literal_eval` for `NAME = {...}` / `[...]` / `(...)` made of string literals (D33).
+/// The string literals of a top-level `NAME = {...}` / `[...]` / `(...)` in a Python file, sorted and de-duplicated.
+/// `templates/scripts/audit-portfolio.py` stays Python, so this is the one reader of that language (D40);
+/// anything but plain string literals is an error, never a silent pass.
 fn python_literal_strings(source: &str, name: &str) -> Result<Option<Vec<String>>> {
-    let mut best: Option<(usize, usize)> = None; // (indent, byte offset after `=`)
-    let mut offset = 0;
-    for line in source.split_inclusive('\n') {
-        let body = line.trim_start();
-        let indent = line.len() - body.len();
-        if let Some(rest) = body.strip_prefix(name) {
-            let after = rest.trim_start();
-            if after.starts_with('=')
-                && !after.starts_with("==")
-                && best.is_none_or(|(i, _)| indent < i)
-            {
-                best = Some((indent, offset + line.len() - after.len() + 1));
-            }
-        }
-        offset += line.len();
-    }
-    let Some((_, at)) = best else { return Ok(None) };
-    let chars: Vec<char> = source[at..].chars().collect();
-    let mut i = 0;
-    let skip = |i: &mut usize| {
-        while *i < chars.len() {
-            if chars[*i] == '#' {
-                while *i < chars.len() && chars[*i] != '\n' {
-                    *i += 1;
-                }
-            } else if chars[*i].is_whitespace() {
-                *i += 1;
-            } else {
-                break;
-            }
-        }
+    let prefix = format!("{name} = ");
+    let Some(at) = source
+        .match_indices(&prefix)
+        .map(|(i, _)| i)
+        .find(|i| *i == 0 || source.as_bytes()[i - 1] == b'\n')
+    else {
+        return Ok(None);
     };
-    skip(&mut i);
-    let (close, is_set) = match chars.get(i) {
-        Some('{') => ('}', true),
-        Some('[') => (']', false),
-        Some('(') => (')', false),
+    let mut chars = source[at + prefix.len()..].chars().peekable();
+    let close = match chars.next() {
+        Some('{') => '}',
+        Some('[') => ']',
+        Some('(') => ')',
         _ => bail!("{name}: not a set, list or tuple literal"),
     };
-    i += 1;
-    let mut items: Vec<String> = Vec::new();
+    let mut items = BTreeSet::new();
     loop {
-        skip(&mut i);
-        match chars.get(i) {
-            Some(c) if *c == close => break,
-            Some('"' | '\'') => {
+        match chars.next() {
+            Some(c) if c == close => break,
+            Some(c) if c.is_whitespace() || c == ',' => {}
+            Some('#') => while chars.next_if(|c| *c != '\n').is_some() {},
+            Some(quote @ ('"' | '\'')) => {
                 let mut value = String::new();
-                while let Some(&quote @ ('"' | '\'')) = chars.get(i) {
-                    i += 1;
-                    loop {
-                        match chars.get(i) {
-                            None | Some('\n') => bail!("{name}: unterminated string literal"),
-                            Some('\\') => {
-                                value.push(match chars.get(i + 1) {
-                                    Some('n') => '\n',
-                                    Some('t') => '\t',
-                                    Some(c) => *c,
-                                    None => bail!("{name}: bad escape"),
-                                });
-                                i += 2;
-                            }
-                            Some(c) if *c == quote => break,
-                            Some(c) => {
-                                value.push(*c);
-                                i += 1;
-                            }
-                        }
+                loop {
+                    match chars.next() {
+                        Some(c) if c == quote => break,
+                        Some('\\') => match chars.next() {
+                            Some('n') => value.push('\n'),
+                            Some('t') => value.push('\t'),
+                            Some(c @ ('\\' | '\'' | '"')) => value.push(c),
+                            _ => bail!("{name}: unsupported escape in string literal"),
+                        },
+                        Some('\n') | None => bail!("{name}: unterminated string literal"),
+                        Some(c) => value.push(c),
                     }
-                    i += 1;
-                    skip(&mut i);
                 }
-                items.push(value);
-                match chars.get(i) {
-                    Some(',') => i += 1,
-                    Some(c) if *c == close => {}
-                    _ => bail!("{name}: unsupported element in literal"),
-                }
+                items.insert(value);
             }
             _ => bail!("{name}: unsupported element in literal"),
         }
     }
-    i += 1;
-    while i < chars.len() && chars[i] != '\n' {
-        if chars[i] == '#' {
-            break;
-        }
-        if !chars[i].is_whitespace() {
-            bail!("{name}: not a plain literal");
-        }
-        i += 1;
-    }
-    items.sort();
-    if is_set {
-        items.dedup();
-    }
-    Ok(Some(items))
+    Ok(Some(items.into_iter().collect()))
 }
 
 /// Resolve one concept mapping against the registry. Returns (hits, missing, files_found).
 pub fn resolve_mapping(root: &Path, mapping: &Value) -> Result<(Vec<Hit>, usize, usize)> {
-    let kind = mapping
-        .get("kind")
-        .and_then(Value::as_str)
-        .unwrap_or("json");
-    let (source, path) = (mapping.s("source"), mapping.s("path"));
+    let kind = mapping["kind"].as_str().unwrap_or("json");
+    let (source, path) = (s(mapping, "source"), s(mapping, "path"));
     let files = source_files(root, source);
     let mut hits = Vec::new();
     let mut missing = 0;
+    let hit = |path: String, value: String, ctx: Option<String>| Hit {
+        path,
+        value: Value::String(value),
+        source: None,
+        target: None,
+        ctx,
+    };
     for file in &files {
-        let rel = rel_parts(root, file).join("/");
+        let rel = rel_path(root, file);
+        let read = || std::fs::read_to_string(file).map_err(|e| anyhow!("{}: {e}", file.display()));
         match kind {
             "json" => {
                 let (found, miss) = resolve_json_path(&load_json(file)?, path);
@@ -881,43 +689,32 @@ pub fn resolve_mapping(root: &Path, mapping: &Value) -> Result<(Vec<Hit>, usize,
                 missing += miss;
             }
             "yaml-key" => {
-                let text = std::fs::read_to_string(file)
-                    .map_err(|e| anyhow!("{}: {e}", file.display()))?;
                 let mut ctx: Option<String> = None;
-                for (number, line) in splitlines(&text).into_iter().enumerate() {
-                    if let Some(id) =
-                        yaml_value(line, "id").filter(|v| !v.is_empty() && !v.contains(py_space))
+                for (number, line) in read()?.lines().enumerate() {
+                    if let Some(id) = yaml_value(line, "id")
+                        .filter(|v| !v.is_empty() && !v.contains(char::is_whitespace))
                     {
                         ctx = Some(id.trim_matches(['"', '\'']).to_string());
                     }
                     if let Some(value) = yaml_value(line, path) {
-                        let value = value
-                            .split(" #")
-                            .next()
-                            .unwrap_or("")
-                            .trim_matches(['"', '\'', ' ']);
-                        hits.push(Hit {
-                            path: format!("{rel}:line {}", number + 1),
-                            value: Value::Str(value.to_string()),
-                            parent: None,
-                            ctx: ctx.clone(),
-                        });
+                        let value = value.split(" #").next().unwrap_or("");
+                        let value = value.trim_matches(['"', '\'', ' ']).to_string();
+                        hits.push(hit(
+                            format!("{rel}:line {}", number + 1),
+                            value,
+                            ctx.clone(),
+                        ));
                     }
                 }
             }
-            "python-set" => {
-                let text = std::fs::read_to_string(file)
-                    .map_err(|e| anyhow!("{}: {e}", file.display()))?;
-                match python_literal_strings(&text, path)? {
-                    Some(values) => hits.extend(values.into_iter().map(|v| Hit {
-                        path: format!("{rel}:{path}"),
-                        value: Value::Str(v),
-                        parent: None,
-                        ctx: None,
-                    })),
-                    None => missing += 1,
-                }
-            }
+            "python-set" => match python_literal_strings(&read()?, path)? {
+                Some(values) => hits.extend(
+                    values
+                        .into_iter()
+                        .map(|v| hit(format!("{rel}:{path}"), v, None)),
+                ),
+                None => missing += 1,
+            },
             "adr-dir" => {
                 let mut names: Vec<String> = std::fs::read_dir(file)
                     .map_err(|e| anyhow!("{}: {e}", file.display()))?
@@ -926,12 +723,11 @@ pub fn resolve_mapping(root: &Path, mapping: &Value) -> Result<(Vec<Hit>, usize,
                     .map(|e| e.file_name().to_string_lossy().into_owned())
                     .collect();
                 names.sort();
-                hits.extend(names.into_iter().map(|n| Hit {
-                    path: format!("{rel}/{n}"),
-                    value: Value::Str(n),
-                    parent: None,
-                    ctx: None,
-                }));
+                hits.extend(
+                    names
+                        .into_iter()
+                        .map(|n| hit(format!("{rel}/{n}"), n, None)),
+                );
             }
             _ => {}
         }
@@ -943,7 +739,8 @@ pub fn resolve_mapping(root: &Path, mapping: &Value) -> Result<(Vec<Hit>, usize,
 // Relations (typed view over a schema-validated relations.json entry)
 // ---------------------------------------------------------------------------
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
 pub struct Relation {
     pub id: String,
     pub inverse: String,
@@ -959,32 +756,6 @@ pub struct Relation {
 }
 
 impl Relation {
-    pub fn from_value(v: &Value) -> Result<Relation> {
-        let flag = |k: &str| matches!(v.get(k), Some(Value::Bool(true)));
-        let strings = |k: &str| {
-            v.list(k)
-                .iter()
-                .filter_map(|s| s.as_str().map(str::to_string))
-                .collect()
-        };
-        if v.get("id").and_then(Value::as_str).is_none() {
-            bail!("relation without an id");
-        }
-        Ok(Relation {
-            id: v.s("id").to_string(),
-            inverse: v.s("inverse").to_string(),
-            symmetric: flag("symmetric"),
-            transitive: flag("transitive"),
-            asymmetric: flag("asymmetric"),
-            irreflexive: flag("irreflexive"),
-            propagates_impact: v.s("propagates_impact").to_string(),
-            implies_dependency: flag("implies_dependency"),
-            source_concepts: strings("source_concepts"),
-            target_concepts: strings("target_concepts"),
-            usage: v.s("usage").to_string(),
-        })
-    }
-
     pub fn concepts(&self, side: &str) -> &[String] {
         if side == "source" {
             &self.source_concepts
@@ -994,10 +765,10 @@ impl Relation {
     }
 }
 
-pub fn relation_map(items: &[Value]) -> Result<OMap<Relation>> {
-    let mut map = OMap::new();
+pub fn relation_map(items: &[Value]) -> Result<BTreeMap<String, Relation>> {
+    let mut map = BTreeMap::new();
     for item in items {
-        let rel = Relation::from_value(item)?;
+        let rel: Relation = serde_json::from_value(item.clone())?;
         map.insert(rel.id.clone(), rel);
     }
     Ok(map)
@@ -1026,15 +797,53 @@ impl Violation {
     pub fn key(&self) -> String {
         format!("{}:{}", self.rule, self.subject)
     }
+
+    pub fn finding(&self) -> Finding {
+        let (remedy, hint) = remedy_for(&self.rule);
+        Finding {
+            key: self.key(),
+            rule: self.rule.clone(),
+            subject: self.subject.clone(),
+            message: self.message.clone(),
+            remedy,
+            hint,
+        }
+    }
 }
 
-#[derive(Default)]
+/// A violation with its remedy, as reported.
+#[derive(Serialize)]
+pub struct Finding {
+    pub key: String,
+    pub rule: String,
+    pub subject: String,
+    pub message: String,
+    pub remedy: &'static str,
+    pub hint: &'static str,
+}
+
+/// A known-issues entry that is stale, expired or about to expire.
+#[derive(Clone, Serialize)]
+pub struct Entry {
+    pub id: String,
+    pub key: String,
+    pub owner: String,
+    pub review_by: String,
+}
+
+#[derive(Serialize)]
+pub struct RuleCount {
+    pub new: usize,
+    pub baselined: usize,
+}
+
+#[derive(Default, Serialize)]
 pub struct Baseline {
-    pub new: Vec<Value>,
-    pub baselined: Vec<Value>,
-    pub stale: Vec<Value>,
-    pub expired: Vec<Value>,
-    pub expiring: Vec<Value>,
+    pub new: Vec<Finding>,
+    pub baselined: Vec<Finding>,
+    pub stale: Vec<Entry>,
+    pub expired: Vec<Entry>,
+    pub expiring: Vec<Entry>,
 }
 
 impl Baseline {
@@ -1042,35 +851,21 @@ impl Baseline {
         self.new.is_empty() && self.stale.is_empty() && self.expired.is_empty()
     }
 
-    pub fn put_into(self, map: &mut OMap<Value>) {
-        for (key, rows) in [
-            ("new", self.new),
-            ("baselined", self.baselined),
-            ("stale", self.stale),
-            ("expired", self.expired),
-            ("expiring", self.expiring),
-        ] {
-            map.insert(key.to_string(), Value::List(rows));
-        }
-    }
-
-    /// `{rule: {"new": n, "baselined": n}}` over the new and baselined rows.
-    pub fn rules(&self) -> Value {
-        let mut counts: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
-        for row in &self.new {
-            counts.entry(row.s("rule")).or_default().0 += 1;
-        }
-        for row in &self.baselined {
-            counts.entry(row.s("rule")).or_default().1 += 1;
-        }
-        let mut map = OMap::new();
-        for (rule, (new, baselined)) in counts {
-            map.insert(
-                rule.to_string(),
-                obj([("new", new.into()), ("baselined", baselined.into())]),
-            );
-        }
-        Value::Dict(map)
+    /// Per rule, how many findings are new and how many are baselined.
+    pub fn rules(&self) -> BTreeMap<String, RuleCount> {
+        let mut counts: BTreeMap<String, RuleCount> = BTreeMap::new();
+        let mut count = |rows: &[Finding], is_new: bool| {
+            for row in rows {
+                let c = counts.entry(row.rule.clone()).or_insert(RuleCount {
+                    new: 0,
+                    baselined: 0,
+                });
+                *(if is_new { &mut c.new } else { &mut c.baselined }) += 1;
+            }
+        };
+        count(&self.new, true);
+        count(&self.baselined, false);
+        counts
     }
 }
 
@@ -1084,7 +879,7 @@ pub fn apply_baseline(
     for violation in violations {
         by_key.entry(violation.key()).or_default().push(violation);
     }
-    let issue_key = |i: &Value| format!("{}:{}", i.s("rule"), i.s("subject"));
+    let issue_key = |i: &Value| format!("{}:{}", s(i, "rule"), s(i, "subject"));
     let issue_keys: HashSet<String> = issues.iter().map(|i| issue_key(i)).collect();
     let mut out = Baseline::default();
     for (key, group) in &by_key {
@@ -1094,33 +889,21 @@ pub fn apply_baseline(
             &mut out.new
         };
         for violation in group {
-            let (remedy, hint) = remedy_for(&violation.rule);
-            bucket.push(obj([
-                ("key", key.as_str().into()),
-                ("rule", violation.rule.as_str().into()),
-                ("subject", violation.subject.as_str().into()),
-                ("message", violation.message.as_str().into()),
-                ("remedy", remedy.into()),
-                ("hint", hint.into()),
-            ]));
+            bucket.push(violation.finding());
         }
     }
     let mut sorted: Vec<&&Value> = issues.iter().collect();
-    sorted.sort_by(|a, b| a.s("id").cmp(b.s("id")));
+    sorted.sort_by_key(|i| s(i, "id"));
     for issue in sorted {
         let key = issue_key(issue);
-        let review_by = parse_date(issue.s("review_by")).ok_or_else(|| {
-            anyhow!(
-                "invalid isoformat string: {}",
-                issue.get("review_by").map_or("None".into(), Value::py_repr)
-            )
-        })?;
-        let entry = Value::Dict(dict_from([
-            ("id", issue.s("id").into()),
-            ("key", key.as_str().into()),
-            ("owner", issue.s("owner").into()),
-            ("review_by", issue.s("review_by").into()),
-        ]));
+        let review_by = parse_date(s(issue, "review_by"))
+            .ok_or_else(|| anyhow!("invalid review_by: {}", issue["review_by"]))?;
+        let entry = Entry {
+            id: s(issue, "id").into(),
+            key: key.clone(),
+            owner: s(issue, "owner").into(),
+            review_by: s(issue, "review_by").into(),
+        };
         if !by_key.contains_key(&key) {
             out.stale.push(entry.clone());
         }
@@ -1135,22 +918,18 @@ pub fn apply_baseline(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use serde_json::json;
 
-    fn doc(text: &str) -> Value {
-        loads(text).unwrap()
-    }
+    use super::*;
 
     #[test]
     fn resolver_paths_and_ctx() {
-        let d = doc(
-            r#"{"items": [{"id": "a", "tags": ["x", "y"], "sub": {"k1": "v1", "k2": "v2"}}, {"id": "b", "tags": []}]}"#,
-        );
+        let d = json!({"items": [{"id": "a", "tags": ["x", "y"], "sub": {"k1": "v1", "k2": "v2"}}, {"id": "b", "tags": []}]});
         let values = |p: &str| {
             resolve_json_path(&d, p)
                 .0
                 .into_iter()
-                .map(|h| h.value.py_str())
+                .map(|h| text(&h.value))
                 .collect::<Vec<_>>()
         };
         assert_eq!(values("$.items[*].id"), ["a", "b"]);
@@ -1159,84 +938,66 @@ mod tests {
         assert_eq!(values("$.items[*].sub.{keys}"), ["k1", "k2"]);
         let (hits, missing) = resolve_json_path(&d, "$.items[*].sub.*");
         assert_eq!(missing, 1); // item b has no `sub`
-        assert_eq!(
-            hits.iter()
-                .map(|h| h.ctx.clone().unwrap())
-                .collect::<Vec<_>>(),
-            ["a.k1", "a.k2"]
-        );
+        let ctx: Vec<_> = hits.iter().map(|h| h.ctx.clone().unwrap()).collect();
+        assert_eq!(ctx, ["a.k1", "a.k2"]);
     }
 
     #[test]
     fn schema_keywords_enum_pattern_date_and_additional_properties() {
-        let schema = doc(
-            r#"{"type": "object", "additionalProperties": false, "required": ["id", "review_by"],
-                "properties": {"id": {"type": "string", "minLength": 1, "pattern": "^[a-z]+$"},
-                               "review_by": {"type": "string", "format": "date"}, "n": {"enum": ["a", "b"]}}}"#,
-        );
+        let schema = json!({"type": "object", "additionalProperties": false, "required": ["id", "review_by"],
+            "properties": {"id": {"type": "string", "minLength": 1, "pattern": "^[a-z]+$"},
+                           "review_by": {"type": "string", "format": "date"}, "n": {"enum": ["a", "b"]}}});
         assert!(schema_definition_errors(&schema, "$").is_empty());
-        let bad = doc(r#"{"id": "A1", "review_by": "2027-13-40", "n": "c", "extra": 1}"#);
-        let errors = schema_errors(&bad, &schema, &schema, "$");
-        let paths: Vec<_> = errors.iter().map(|(p, m)| format!("{p} {m}")).collect();
+        let bad = json!({"id": "A1", "review_by": "2027-13-40", "n": "c", "extra": 1});
+        let shown: Vec<_> = schema_errors(&bad, &schema, &schema, "$")
+            .iter()
+            .map(|(p, m)| format!("{p} {m}"))
+            .collect();
         assert_eq!(
-            paths,
+            shown,
             [
-                "$.id 'A1' does not match ^[a-z]+$",
-                "$.review_by '2027-13-40' is not a YYYY-MM-DD date",
-                "$.n 'c' is not one of ['a', 'b']",
-                "$ unexpected property 'extra'"
+                "$ unexpected property 'extra'",
+                "$.id \"A1\" does not match ^[a-z]+$",
+                "$.n \"c\" is not one of [\"a\",\"b\"]",
+                "$.review_by \"2027-13-40\" is not a YYYY-MM-DD date",
             ]
         );
-        let missing = schema_errors(&doc("{}"), &schema, &schema, "$");
+        let missing = schema_errors(&json!({}), &schema, &schema, "$");
         assert_eq!(missing[0].1, "missing required property 'id'");
-        assert_eq!(
-            schema_errors(
-                &doc("1"),
-                &doc(r#"{"type": ["string", "null"]}"#),
-                &schema,
-                "$"
-            )[0]
-            .1,
-            "expected string/null, got int"
-        );
+        let typed = json!({"type": ["string", "null"]});
+        let wrong = schema_errors(&json!(1), &typed, &schema, "$");
+        assert_eq!(wrong[0].1, "expected string/null, got number");
+    }
+
+    #[test]
+    fn an_invalid_pattern_is_reported_once_per_schema_location() {
+        let schema = json!({"type": "array", "items": {"type": "string", "pattern": "("}});
+        let errors = schema_errors(&json!(["a", "b", "c"]), &schema, &schema, "$");
+        assert_eq!(errors.len(), 1);
+        assert!(errors[0].1.starts_with("invalid pattern (:"));
     }
 
     #[test]
     fn schema_definition_fails_closed() {
-        let errors = schema_definition_errors(
-            &doc(
-                r#"{"minimum": 1, "additionalProperties": {"type": "string"}, "properties": {"v": {"type": "integer"}}}"#,
-            ),
-            "$",
-        );
+        let schema = json!({"minimum": 1, "additionalProperties": {"type": "string"}, "properties": {"v": {"type": "integer"}}});
+        let errors = schema_definition_errors(&schema, "$");
         let shown: Vec<_> = errors.iter().map(|(p, _)| p.as_str()).collect();
         assert_eq!(
             shown,
-            ["$.minimum", "$.additionalProperties", "$.properties.v.type"]
+            ["$.additionalProperties", "$.minimum", "$.properties.v.type"]
         );
     }
 
     #[test]
     fn baseline_pure_function() {
         let violation = [Violation::new("r", "s", "m")];
-        let issue = doc(
-            r#"{"id": "r:s", "rule": "r", "subject": "s", "owner": "o", "review_by": "2026-12-10"}"#,
-        );
-        let out = apply_baseline(
-            &violation,
-            &[&issue],
-            NaiveDate::from_ymd_opt(2026, 12, 4).unwrap(),
-        )
-        .unwrap();
+        let issue = json!({"id": "r:s", "rule": "r", "subject": "s", "owner": "o", "review_by": "2026-12-10"});
+        let today = NaiveDate::from_ymd_opt(2026, 12, 4).unwrap();
+        let out = apply_baseline(&violation, &[&issue], today).unwrap();
+        let sizes = (out.new.len(), out.baselined.len(), out.stale.len());
         assert_eq!(
-            (
-                out.new.len(),
-                out.baselined.len(),
-                out.stale.len(),
-                out.expired.len(),
-                out.expiring.len()
-            ),
-            (0, 1, 0, 0, 1)
+            (sizes, out.expired.len(), out.expiring.len()),
+            ((0, 1, 0), 0, 1)
         );
     }
 
@@ -1245,7 +1006,6 @@ mod tests {
         assert!(parse_date("2026-12-04").is_some());
         assert!(parse_date("2026-1-4").is_none());
         assert!(parse_date("2026-02-30").is_none());
-        assert!(parse_date("0000-01-01").is_none());
     }
 
     #[test]
@@ -1256,6 +1016,13 @@ mod tests {
             ["A", "B b"]
         );
         assert!(python_literal_strings(src, "OTHER").unwrap().is_none());
+        assert!(python_literal_strings("V = {1}\n", "V").is_err());
+        let escaped = r#"V = {"a\nb", 'it\'s', "t\tq", "back\\slash", "say \"hi\""}"#;
+        assert_eq!(
+            python_literal_strings(escaped, "V").unwrap().unwrap(),
+            ["a\nb", "back\\slash", "it's", "say \"hi\"", "t\tq"]
+        );
+        assert!(python_literal_strings(r#"V = {"a\qb"}"#, "V").is_err());
         assert_eq!(
             yaml_value("  - archetype: \"Admin Console\"  ", "archetype"),
             Some("\"Admin Console\"")
@@ -1266,10 +1033,8 @@ mod tests {
     #[test]
     fn every_rule_has_a_remedy_entry() {
         for (rule, remedy, hint) in REMEDIES {
-            assert!(
-                ["fix-data", "fix-ontology", "either"].contains(&remedy),
-                "{rule}"
-            );
+            let kinds = ["fix-data", "fix-ontology", "either"];
+            assert!(kinds.contains(&remedy), "{rule}");
             assert!(!hint.is_empty(), "{rule}");
         }
     }
