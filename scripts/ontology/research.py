@@ -62,7 +62,7 @@ def collect_context(root):
             continue
         if not body.strip():
             continue
-        chunk = f"\\n--- FILE: {relative} ---\\n{body}\\n"[:MAX_REPO_CHARS-total]
+        chunk = f"\n--- FILE: {relative} ---\n{body}\n"[:MAX_REPO_CHARS-total]
         chunks.append(chunk)
         total += len(chunk)
     return commit, "".join(chunks)
@@ -77,7 +77,7 @@ def call_api(api_key, model, system, prompt, max_tokens):
         try:
             with urllib.request.urlopen(request, timeout=180) as response:
                 payload = json.loads(response.read().decode())
-            text = "\\n".join(b.get("text", "") for b in payload.get("content", [])
+            text = "\n".join(b.get("text", "") for b in payload.get("content", [])
                               if b.get("type") == "text").strip()
             if not text:
                 raise RuntimeError("Anthropic API returned no text content")
@@ -137,18 +137,18 @@ def main():
                 commit, context = collect_context(checkout)
                 if not context:
                     raise RuntimeError("no eligible documentation or manifest files")
-                prompt = (f"Repository: {repository}\\n"
-                          f"Registry entry:\\n{json.dumps(project, ensure_ascii=False, indent=2)}\\n"
-                          f"Checked-out commit: {commit}\\n"
-                          f"Selected source files (bounded excerpts):\\n{context}")
+                prompt = (f"Repository: {repository}\n"
+                          f"Registry entry:\n{json.dumps(project, ensure_ascii=False, indent=2)}\n"
+                          f"Checked-out commit: {commit}\n"
+                          f"Selected source files (bounded excerpts):\n{context}")
                 report = call_api(api_key, args.model, REPO_SYSTEM, prompt, 1200)
                 filename = f"{project_id}.md"
                 (output / filename).write_text(
-                    f"# {project_id} — {repository}\\n\\n"
-                    f"- Commit: {commit}\\n- Model: {args.model}\\n"
-                    f"- Status: proposed — AI-generated; maintainer review required\\n\\n"
-                    f"{report}\\n", encoding="utf-8")
-                summaries.append(f"## {project_id} ({repository}) @ {commit}\\n{report}")
+                    f"# {project_id} — {repository}\n\n"
+                    f"- Commit: {commit}\n- Model: {args.model}\n"
+                    f"- Status: proposed — AI-generated; maintainer review required\n\n"
+                    f"{report}\n", encoding="utf-8")
+                summaries.append(f"## {project_id} ({repository}) @ {commit}\n{report}")
                 metadata["results"].append({"project": project_id, "repository": repository,
                     "commit": commit, "status": "analyzed", "report": filename})
             except Exception as exc:
@@ -160,17 +160,17 @@ def main():
     for relative in ("ontology/concepts.json", "ontology/relations.json"):
         path = root / relative
         if path.exists():
-            ontology.append(f"\\n--- EXISTING {relative} ---\\n{path.read_text(encoding='utf-8')[:18000]}")
+            ontology.append(f"\n--- EXISTING {relative} ---\n{path.read_text(encoding='utf-8')[:18000]}")
     if summaries:
-        prompt = ("Compare the existing ontology with repository discoveries.\\n"
-                  + "\\n".join(ontology) + "\\n\\n--- DISCOVERIES ---\\n"
-                  + "\\n\\n".join(summaries))
+        prompt = ("Compare the existing ontology with repository discoveries.\n"
+                  + "\n".join(ontology) + "\n\n--- DISCOVERIES ---\n"
+                  + "\n\n".join(summaries))
         synthesis = call_api(api_key, args.model, SYNTHESIS_SYSTEM, prompt, 2400)
     else:
-        synthesis = "# No synthesis produced\\n\\nNo repository yielded a usable analysis."
-    (output / "portfolio-synthesis.md").write_text(synthesis + "\\n", encoding="utf-8")
+        synthesis = "# No synthesis produced\n\nNo repository yielded a usable analysis."
+    (output / "portfolio-synthesis.md").write_text(synthesis + "\n", encoding="utf-8")
     (output / "run-metadata.json").write_text(
-        json.dumps(metadata, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     analyzed = sum(item["status"] == "analyzed" for item in metadata["results"])
     print(f"Finished: {analyzed}/{len(projects)} repositories analyzed.")
     return 0 if analyzed else 1
