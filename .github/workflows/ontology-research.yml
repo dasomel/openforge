@@ -37,6 +37,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Validate research runner syntax
+        run: python3 -m py_compile scripts/ontology/research.py
+
       - name: Run read-only ontology research
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
