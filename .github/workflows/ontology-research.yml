@@ -1,0 +1,61 @@
+name: OpenForge Ontology Research
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_repos:
+        description: Number of portfolio repositories to analyze
+        required: true
+        type: choice
+        default: "1"
+        options: ["1", "5", "8", "13"]
+      model:
+        description: Anthropic model ID
+        required: true
+        type: string
+        default: claude-sonnet-4-5-20250929
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ontology-research-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout OpenForge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Validate research runner syntax
+        run: python3 -m py_compile scripts/ontology/research.py
+
+      - name: Run read-only ontology research
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MAX_REPOS: ${{ inputs.max_repos }}
+          ANTHROPIC_MODEL: ${{ inputs.model }}
+        run: |
+          python3 scripts/ontology/research.py \
+            --max-repos "$MAX_REPOS" \
+            --model "$ANTHROPIC_MODEL" \
+            --output-dir artifacts/ontology-research
+
+      - name: Upload research report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: openforge-ontology-research-${{ github.run_number }}
+          path: artifacts/ontology-research/
+          if-no-files-found: warn
+          retention-days: 14
