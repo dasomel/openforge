@@ -8,7 +8,7 @@ from pathlib import Path
 
 API_URL = "https://api.anthropic.com/v1/messages"
 API_VERSION = "2023-06-01"
-DEFAULT_MODEL = "claude-sonnet-4-5-20250929"
+DEFAULT_MODEL = "claude-sonnet-5-5"
 MAX_FILES, MAX_FILE_CHARS, MAX_REPO_CHARS = 8, 2000, 12000
 
 REPO_SYSTEM = """Perform READ-ONLY ontology discovery for the OpenForge OSS portfolio.
