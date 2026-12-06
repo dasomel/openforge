@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- `Cargo.lock` 커밋, Rust 빌드·테스트 `--locked` 적용, 14일 cooldown의 Dependabot `cargo` 항목, lockfile release-age cooling을 검사하는 `scripts/check-cargo-cooling.py` 추가
 - 실험적·비규범 Agent Harness 평가 Dataset, 중립적 Comparison CLI, Test, 영/한 Pilot Protocol 추가
 - 위험 등급 기반 Change Package와 Requirement, Acceptance Scenario, Task Traceability, Verification Plan, Short-lived Lifecycle 기준 추가
 - OpenForge 표준 및 템플릿 초기 구성

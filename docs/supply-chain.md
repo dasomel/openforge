@@ -35,6 +35,22 @@ The portfolio default for routine third-party dependency adoption is a **14-day 
 
 Cooling is a risk-reduction control, not a replacement for vulnerability scanning. Security/emergency updates may bypass cooling only through an explicit exception recording the exact version, reason, affected scope, evidence, approver, rollback target and review date.
 
+### Rust in this repository
+
+`Cargo.lock` is committed and is the single resolution. CI and release builds use `--locked`, so a build whose `Cargo.toml` and lockfile disagree fails. Updates arrive as Dependabot PRs with a 14-day `cooldown`; semver-major updates are ignored. `scripts/check-cargo-cooling.py` checks every locked crates.io version against the 14-day minimum. It exits 1 on a violation, any HTTP error status from crates.io (429 is retried with backoff first), an unparseable timestamp, or an `--allow` that is expired or matches no locked package; it exits 3 only when crates.io gives no HTTP response (DNS, connection, timeout). It runs in the `rust-quality` job when a PR, or a push to `main`, changes `Cargo.lock`. Exceptions are passed as `--allow NAME@VERSION:YYYY-MM-DD`, where the date is the expiry.
+
+Cooling exception record:
+
+| Field | Value |
+| --- | --- |
+| Exact version | `pin-project-lite 0.2.19` |
+| Reason | tokio requires `^0.2.11` and tower requires `^0.2.7`, and crates.io has yanked every release from 0.2.7 to 0.2.18, so 0.2.19 is the only resolvable version |
+| Affected scope | Transitive dependency of the tokio/hyper/reqwest stack in the `openforge` binary |
+| Evidence | https://crates.io/api/v1/crates/pin-project-lite/versions |
+| Approver | Maintainer `dasomel`, through review and merge of PR #218 |
+| Rollback target | If 0.2.19 proves bad, revert #218 or pin the tokio/tower versions that predate 0.2.11/0.2.7, and open an issue |
+| Review date / expiry | 2026-12-16 (`--allow pin-project-lite@0.2.19:2026-12-16` in `ci.yml`; remove it then) |
+
 ## Dependency update review
 
 Every dependency update should expose:
