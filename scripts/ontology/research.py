@@ -142,7 +142,6 @@ def call_api(api_key, model, system, prompt, max_tokens):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--max-repos", type=int, default=13)
-    parser.add_argument("--model", help="Optional explicit model override; omitted means discover an active model dynamically")
     parser.add_argument("--output-dir", type=Path, default=Path("artifacts/ontology-research"))
     parser.add_argument("--repo-root", type=Path, default=Path("."))
     args = parser.parse_args()
@@ -155,10 +154,7 @@ def main():
         return 2
 
     try:
-        if args.model:
-            selected_model, model_line = args.model, "explicit-override"
-        else:
-            selected_model, model_line = select_model(list_available_models(api_key))
+        selected_model, model_line = select_model(list_available_models(api_key))
         print(f"Selected Anthropic model: {selected_model} ({model_line})", flush=True)
     except Exception as exc:
         print(f"ERROR: model discovery failed: {exc}", file=sys.stderr)
