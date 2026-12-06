@@ -2,13 +2,13 @@
 """Read-only ontology discovery using the Anthropic Messages API."""
 from __future__ import annotations
 import argparse, json, os, shutil, subprocess, sys, tempfile, time
-import urllib.error, urllib.request
+import urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
 API_URL = "https://api.anthropic.com/v1/messages"
 MODELS_URL = "https://api.anthropic.com/v1/models"
-API_VERSION = "2023-06-01"
+API_VERSION = "2026-10-21"
 MAX_FILES, MAX_FILE_CHARS, MAX_REPO_CHARS = 8, 2000, 12000
 
 REPO_SYSTEM = """Perform READ-ONLY ontology discovery for the OpenForge OSS portfolio.
