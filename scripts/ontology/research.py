@@ -201,7 +201,7 @@ def main():
                 filename = f"{project_id}.md"
                 (output / filename).write_text(
                     f"# {project_id} — {repository}\n\n"
-                    f"- Commit: {commit}\n- Model: {args.model}\n"
+                    f"- Commit: {commit}\n- Model: {selected_model}\n"
                     f"- Status: proposed — AI-generated; maintainer review required\n\n"
                     f"{report}\n", encoding="utf-8")
                 summaries.append(f"## {project_id} ({repository}) @ {commit}\n{report}")
