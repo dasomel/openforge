@@ -9,11 +9,6 @@ on:
         type: choice
         default: "1"
         options: ["1", "5", "8", "13"]
-      model:
-        description: Anthropic model ID
-        required: true
-        type: string
-        default: claude-sonnet-4-5-20250929
 
 permissions:
   contents: read
@@ -44,11 +39,9 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MAX_REPOS: ${{ inputs.max_repos }}
-          ANTHROPIC_MODEL: ${{ inputs.model }}
         run: |
           python3 scripts/ontology/research.py \
             --max-repos "$MAX_REPOS" \
-            --model "$ANTHROPIC_MODEL" \
             --output-dir artifacts/ontology-research
 
       - name: Upload research report
