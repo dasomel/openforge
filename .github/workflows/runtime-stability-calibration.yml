@@ -44,7 +44,7 @@ jobs:
           toolchain: stable
       - name: Build OpenForge
         working-directory: openforge
-        run: cargo build --bin openforge
+        run: cargo build --locked --bin openforge
       - name: Enable recorded stability fixture
         run: |
           chmod +x openforge/examples/runtime-fixtures/${{ matrix.fixture }}/kubectl

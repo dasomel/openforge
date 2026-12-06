@@ -79,15 +79,37 @@ jobs:
       - name: Rustfmt
         run: cargo fmt --all -- --check
       - name: Clippy
-        run: cargo clippy --all-targets --all-features -- -D warnings
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
       - name: Validate portfolio ontology
-        run: cargo run -q -- ontology validate
+        run: cargo run --locked -q -- ontology validate
       - name: Check portfolio relationship graph
-        run: cargo run -q -- ontology graph
+        run: cargo run --locked -q -- ontology graph
       - name: Tests
-        run: cargo test --all-targets --all-features
+        run: cargo test --locked --all-targets --all-features
       - name: Release build
-        run: cargo build --release --bin openforge
+        run: cargo build --locked --release --bin openforge
+      # D-L6: age-check the lockfile only when this PR changes it. Exit 1 (too
+      # young) fails; exit 3 (crates.io unreachable) warns so an outage never
+      # blocks unrelated work. pin-project-lite 0.2.19 is the sole exception:
+      # every older non-yanked release is from 2021 or yanked. Drop --allow
+      # once it is 14 days old (2026-12-16).
+      - name: Check Cargo.lock cooling (14 days)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          if git diff --quiet "origin/$BASE_REF" HEAD -- Cargo.lock; then
+            echo "Cargo.lock unchanged; skipping cooling check"
+            exit 0
+          fi
+          code=0
+          python3 scripts/check-cargo-cooling.py --allow pin-project-lite@0.2.19 || code=$?
+          if [ "$code" -eq 3 ]; then
+            echo "::warning::crates.io unreachable; cooling check skipped"
+          elif [ "$code" -ne 0 ]; then
+            exit "$code"
+          fi
 
   compliance-tests:
     runs-on: ubuntu-latest

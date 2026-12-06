@@ -35,6 +35,10 @@ discover
 
 Cooling은 vulnerability scan을 대신하지 않습니다. 긴급 보안 업데이트는 정확한 버전, 사유, 영향 범위, 검증 근거, 승인자, rollback 대상, 재검토 일자를 기록하는 예외 절차를 거쳐 조기 채택할 수 있습니다.
 
+### 이 저장소의 Rust
+
+`Cargo.lock`을 커밋하며 이것이 유일한 resolution입니다. CI와 release 빌드는 `--locked`를 사용하므로 `Cargo.toml`과 lockfile이 어긋나면 빌드가 실패합니다. 업데이트는 14일 `cooldown`이 적용된 Dependabot PR로 들어오며 semver-major 업데이트는 제외합니다. `scripts/check-cargo-cooling.py`는 lockfile의 모든 crates.io 버전이 14일 이상 지났는지 검사하며(위반 시 종료 코드 1, 네트워크 실패 시 3), PR이 `Cargo.lock`을 바꾸면 `rust-quality` 작업에서 실행됩니다. 예외: `pin-project-lite 0.2.19`는 더 오래된 non-yanked 릴리스가 모두 2021년 것이라 `ci.yml`의 `--allow`로 허용합니다. 14일이 지나면(2026-12-16) 이 플래그를 제거합니다.
+
 ## Dependency Update 검토
 
 dependency update마다 다음 정보를 확인할 수 있어야 합니다.

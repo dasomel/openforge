@@ -35,6 +35,10 @@ The portfolio default for routine third-party dependency adoption is a **14-day 
 
 Cooling is a risk-reduction control, not a replacement for vulnerability scanning. Security/emergency updates may bypass cooling only through an explicit exception recording the exact version, reason, affected scope, evidence, approver, rollback target and review date.
 
+### Rust in this repository
+
+`Cargo.lock` is committed and is the single resolution. CI and release builds use `--locked`, so a build whose `Cargo.toml` and lockfile disagree fails. Updates arrive as Dependabot PRs with a 14-day `cooldown`; semver-major updates are ignored. `scripts/check-cargo-cooling.py` checks every locked crates.io version against the 14-day minimum (exit 1 on a violation, 3 on network failure) and runs in the `rust-quality` job when a PR changes `Cargo.lock`. Exception: `pin-project-lite 0.2.19` is allowed by `--allow` in `ci.yml` because every older non-yanked release dates from 2021; remove the flag once it is 14 days old (2026-12-16).
+
 ## Dependency update review
 
 Every dependency update should expose:

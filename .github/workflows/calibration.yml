@@ -63,7 +63,7 @@ jobs:
 
       - name: Build OpenForge
         working-directory: openforge
-        run: cargo build --bin openforge
+        run: cargo build --locked --bin openforge
 
       - name: Assess reference repository evidence
         run: |
@@ -124,7 +124,7 @@ jobs:
 
       - name: Build OpenForge
         working-directory: openforge
-        run: cargo build --bin openforge
+        run: cargo build --locked --bin openforge
 
       - name: Assess trusted execution evidence
         run: |
@@ -188,7 +188,7 @@ jobs:
 
       - name: Build OpenForge
         working-directory: openforge
-        run: cargo build --bin openforge
+        run: cargo build --locked --bin openforge
 
       - name: Enable recorded kubectl replay fixture
         run: |
@@ -257,7 +257,7 @@ jobs:
 
       - name: Build OpenForge
         working-directory: openforge
-        run: cargo build --bin openforge
+        run: cargo build --locked --bin openforge
 
       - name: Enable recorded runtime security fixture
         run: |
@@ -328,7 +328,7 @@ jobs:
 
       - name: Build OpenForge
         working-directory: openforge
-        run: cargo build --bin openforge
+        run: cargo build --locked --bin openforge
 
       - name: Enable recorded runtime resilience fixture
         run: |
