@@ -67,7 +67,7 @@ class CoolingTests(unittest.TestCase):
 
     def run_main(self, text, fetch, *extra):
         argv = ["--lockfile", self.lock(text), "--today", TODAY.isoformat(), *extra]
-        return module.main(argv, fetch=fetch)
+        return module.main(argv, fetch=fetch, delay=0, backoff=0)
 
     def test_parse_skips_path_and_git_sources(self):
         self.assertEqual(
@@ -90,8 +90,8 @@ class CoolingTests(unittest.TestCase):
         self.assertEqual(self.run_main(LOCK, fake_fetch), 1)
 
     def test_allow_exempts_exact_version_only(self):
-        self.assertEqual(self.run_main(LOCK, fake_fetch, "--allow", "fresh-crate@2.0.0"), 0)
-        self.assertEqual(self.run_main(LOCK, fake_fetch, "--allow", "fresh-crate@9.9.9"), 1)
+        self.assertEqual(self.run_main(LOCK, fake_fetch, "--allow", "fresh-crate@2.0.0:2027-01-01"), 0)
+        self.assertEqual(self.run_main(LOCK, fake_fetch, "--allow", "fresh-crate@9.9.9:2027-01-01"), 1)
 
     def test_json_format_reports_offenders(self):
         import contextlib
@@ -113,6 +113,91 @@ class CoolingTests(unittest.TestCase):
         self.assertEqual(first, 2)
         self.assertNotIn("__fetched__", json.loads(cache.read_text()))
         self.assertEqual(self.run_main(CLEAN_LOCK, failing_fetch, "--cache", str(cache)), 0)
+
+    def test_allow_requires_expiry_format(self):
+        with self.assertRaises(SystemExit):
+            self.run_main(LOCK, fake_fetch, "--allow", "fresh-crate@2.0.0")
+
+    def test_allow_valid_through_expiry_date(self):
+        self.assertEqual(self.run_main(LOCK, fake_fetch, "--allow", "fresh-crate@2.0.0:2026-12-06"), 0)
+
+    def test_expired_allowance_fails(self):
+        self.assertEqual(self.run_main(LOCK, fake_fetch, "--allow", "fresh-crate@2.0.0:2026-12-05"), 1)
+
+    def test_unused_allowance_fails(self):
+        self.assertEqual(self.run_main(CLEAN_LOCK, fake_fetch, "--allow", "ghost@1.0.0:2027-01-01"), 1)
+
+    def test_two_versions_of_one_crate_are_both_checked(self):
+        lock = f"""[[package]]
+name = "dup"
+version = "1.0.0"
+source = "{REG}"
+
+[[package]]
+name = "dup"
+version = "1.1.0"
+source = "{REG}"
+"""
+        dates = {"1.0.0": "2026-01-01T00:00:00Z", "1.1.0": "2026-12-05T00:00:00Z"}
+        seen = []
+
+        def fetch(name, version):
+            seen.append(version)
+            return dates[version]
+
+        self.assertEqual(self.run_main(lock, fetch), 1)
+        self.assertEqual(sorted(seen), ["1.0.0", "1.1.0"])
+        offenders = module.check(module.parse_lock(lock), TODAY, 14, fetch=fetch, delay=0)
+        self.assertEqual([(o["name"], o["version"]) for o in offenders], [("dup", "1.1.0")])
+
+    def test_http_4xx_exits_one(self):
+        for status in (403, 404, 429):
+            def fetch(name, version, status=status):
+                raise module.HttpStatusError(name, version, status)
+
+            with self.subTest(status=status):
+                self.assertEqual(self.run_main(CLEAN_LOCK, fetch), 1)
+
+    def test_429_recovers_after_retry(self):
+        attempts = []
+
+        def fetch(name, version):
+            attempts.append(name)
+            if len(attempts) == 1:
+                raise module.HttpStatusError(name, version, 429)
+            return "2026-01-01T00:00:00Z"
+
+        self.assertEqual(self.run_main(CLEAN_LOCK, fetch), 0)
+        self.assertEqual(len(attempts), 3)  # one retry plus the second crate
+
+    def test_429_gives_up_after_max_retries(self):
+        attempts = []
+
+        def fetch(name, version):
+            attempts.append(name)
+            raise module.HttpStatusError(name, version, 429)
+
+        self.assertEqual(self.run_main(CLEAN_LOCK, fetch), 1)
+        self.assertEqual(len(attempts), module.MAX_RETRIES + 1)
+
+    def test_transport_error_exits_three_not_http(self):
+        self.assertEqual(self.run_main(LOCK, failing_fetch), 3)
+
+    def test_fractional_second_timestamps_of_any_length(self):
+        for stamp in (
+            "2026-01-02T03:04:05Z",
+            "2026-01-02T03:04:05.1Z",
+            "2026-01-02T03:04:05.123Z",
+            "2026-01-02T03:04:05.123456789+00:00",
+        ):
+            with self.subTest(stamp=stamp):
+                self.assertEqual(module.published_date(stamp), date(2026, 1, 2))
+
+    def test_offset_converts_to_utc_date(self):
+        self.assertEqual(module.published_date("2026-01-02T01:00:00.5+03:00"), date(2026, 1, 1))
+
+    def test_bad_timestamp_exits_one(self):
+        self.assertEqual(self.run_main(CLEAN_LOCK, lambda n, v: "yesterday"), 1)
 
 
 if __name__ == "__main__":
