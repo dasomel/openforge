@@ -6,7 +6,7 @@
 
 ## 참고용 전용 (Class B)
 
-Catalog와 validator는 항목과 검증 결과만 보고합니다. 어떤 필드도 install-ready flag가 아니며, 어떤 repository나 도구도 catalog의 `trusted` 평가를 강제해서는 안 됩니다. 소비자가 이를 강제하는 순간 Class D가 되어 Change Package가 먼저 필요합니다(ADR-0016 D6). Catalog에서의 설치/업데이트는 Phase 2이며 구현하지 않습니다.
+Catalog와 validator는 항목과 검증 결과만 보고합니다. 어떤 필드도 install-ready flag가 아니며, 어떤 repository나 도구도 catalog의 `trusted` 평가를 강제해서는 안 됩니다. 소비자가 이를 강제하는 순간 Class D가 되어 Change Package가 먼저 필요합니다(ADR-0016 D6). Catalog에서의 설치, 업데이트, 롤백, 검증은 [Skill 배포](skill-distribution-ko.md)의 Phase 2 개념 증명이며 catalog 자체는 참고용으로 유지됩니다.
 
 ## 항목 필드
 

@@ -48,7 +48,7 @@ Each skill has exactly one canonical editable copy.
 
 A repository may keep an existing runtime-specific canonical location during migration. The important rule is one source of truth and no divergent mirrors.
 
-Cross-repository discovery uses the informational reference catalog in [Skill Catalog](skill-catalog.md); it never copies a skill and is not an install gate.
+Cross-repository discovery uses the informational reference catalog in [Skill Catalog](skill-catalog.md); it never copies a skill and is not an install gate. Controlled installation of catalog-pinned skills is described in [Skill Distribution](skill-distribution.md).
 
 ## `SKILL.md` format
 

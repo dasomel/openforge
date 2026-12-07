@@ -46,7 +46,7 @@ scripts / Makefile / tests / policy / CI
 
 Migration 중에는 기존 Runtime 전용 경로를 Canonical Source로 유지할 수 있습니다. 핵심은 단일 원본과 Mirror Drift 방지입니다.
 
-Repository 간 탐색은 [Skill Catalog](skill-catalog-ko.md)의 참고용 catalog를 사용합니다. Skill을 복사하지 않으며 설치 gate가 아닙니다.
+Repository 간 탐색은 [Skill Catalog](skill-catalog-ko.md)의 참고용 catalog를 사용합니다. Skill을 복사하지 않으며 설치 gate가 아닙니다. Catalog에 pin된 skill의 통제된 설치는 [Skill 배포](skill-distribution-ko.md)에 설명합니다.
 
 ## `SKILL.md` 형식
 

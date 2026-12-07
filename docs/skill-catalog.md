@@ -6,7 +6,7 @@ English | [한국어](skill-catalog-ko.md)
 
 ## Informational only (Class B)
 
-The catalog and its validator report entries and validation results. No field is an install-ready flag, and no repository or tool may enforce the catalog's `trusted` evaluation. Once any consumer enforces it, the change is Class D and needs a Change Package first (ADR-0016 D6). Installing or updating skills from the catalog is Phase 2 and is not implemented.
+The catalog and its validator report entries and validation results. No field is an install-ready flag, and no repository or tool may enforce the catalog's `trusted` evaluation. Once any consumer enforces it, the change is Class D and needs a Change Package first (ADR-0016 D6). Installing, updating, rolling back and verifying skills from the catalog is the Phase 2 proof of concept in [Skill Distribution](skill-distribution.md); the catalog itself stays informational.
 
 ## Entry fields
 

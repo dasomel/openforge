@@ -128,4 +128,4 @@ PR/Issue에는 이전/신규 immutable identity, content/dependency diff, hook/s
 | revoked revision | reject |
 | offline catalog에 없는 plugin | reject |
 
-자세한 공급망 일반 원칙은 [`supply-chain-ko.md`](supply-chain-ko.md)를 따릅니다.
+자세한 공급망 일반 원칙은 [`supply-chain-ko.md`](supply-chain-ko.md)를 따릅니다. Catalog에 pin된 skill의 통제된 설치, 업데이트, 롤백, 검증, 오프라인 snapshot 경로(digest 검증, revoke 인지, 사람이 승인하는 업데이트)는 [`skill-distribution-ko.md`](skill-distribution-ko.md)에 설명합니다.

@@ -91,6 +91,7 @@ See [Maturity Assessment](docs/maturity-assessment.md), [Assessment Profiles](do
 - [External Contributions Registry](docs/external-contributions.md) ([한국어](docs/external-contributions-ko.md))
 - [Plugin Supply-Chain Intake Standard](docs/plugin-supply-chain.md)
 - [Skill Catalog (informational)](docs/skill-catalog.md) ([한국어](docs/skill-catalog-ko.md))
+- [Skill Distribution (Phase 2 PoC)](docs/skill-distribution.md) ([한국어](docs/skill-distribution-ko.md))
 - [Package and Artifact Identity](docs/package-identity.md)
 - [CI/CD Security Standard](docs/ci-security.md)
 - [CI/CD Resilience Standard](docs/ci-resilience.md)
