@@ -165,6 +165,17 @@ Downstream Workflow가 OpenForge `main`을 직접 수정하지 않습니다.
 
 각 Edge에는 `high`, `medium`, `low` Impact를 기록합니다. 이는 품질 점수가 아니라 Change Review Priority입니다.
 
+## Relationship Status
+
+각 Edge는 `portfolio/relationships.json`의 `relationship_statuses` 어휘로 실제 존재 여부를 기록합니다.
+
+- `implemented`: Repository에 통합/채택이 존재합니다. `evidence`(산출물로 연결되는 `https://` 링크)가 필수입니다.
+- `tested`: 구현되었고 테스트 또는 CI 실행으로 검증됩니다. 해당 테스트/실행을 가리키는 `evidence`가 필수입니다.
+- `proposed`: 의도했거나 아직 검증되지 않은 관계입니다. `evidence`를 둘 수 없으며 구현된 것으로 해석하면 안 됩니다.
+- `absent`: 존재하지 않음을 명시적으로 기록합니다. `evidence`를 둘 수 없습니다.
+
+모든 Edge에 `status`가 필수이며 `generate-portfolio.py --validate-only`는 누락/미지원 Status와 Evidence 규칙 위반을 거부합니다. 모든 Consumer가 이 Repository에 있고 함께 갱신되므로 Schema는 `openforge-relationships/v1`을 유지합니다. Rust Ontology Crate는 Edge를 느슨하게 읽으며 새 필드를 무시합니다.
+
 ## Change Impact
 
 ```text
