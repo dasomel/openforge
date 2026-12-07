@@ -1,6 +1,6 @@
 # ADR-0016: Agent Skill Registry는 참조 Catalog로 운영하고 MCP는 보류
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-07
 - Supersedes: —
 - Superseded by: —

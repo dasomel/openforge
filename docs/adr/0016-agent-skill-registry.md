@@ -1,6 +1,6 @@
 # ADR-0016: Agent Skill Registry as a Reference Catalog, MCP Deferred
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-07
 - Supersedes: —
 - Superseded by: —
