@@ -155,6 +155,20 @@ Portfolio state distinguishes the same evidence classes used by OpenForge engine
 
 A lower-level evidence class must not be presented as proof of a higher-level runtime property.
 
+### Status claim links
+
+Each status claim maps to verifiable GitHub evidence, and `generate-portfolio.py` validates the mapping.
+
+| Claim | Link | Source |
+| --- | --- | --- |
+| Verified revision | commit URL | `status.revision` rendered against `status.evidence.commit` |
+| ci / security / runtime result | Actions run URL | `status.evidence.workflow` |
+
+- `evidence.commit` must be a 7-40 character hex SHA (error).
+- `evidence.workflow`, when present, must be a `https://github.com/<owner>/<repo>/actions/runs/<id>` URL and its `<owner>/<repo>` must equal the project's `repository` case-insensitively; a run from another repository is not evidence for this project (error). The same rules apply to `--validate-status` payloads.
+- A passing `ci`, `security`, or `runtime` value without `evidence.workflow` prints a `WARNING:` line (and a `::warning::` annotation under GitHub Actions) but does not fail validation: the data is downstream-owned and not every project publishes a run link yet. Promote it to an error once all do.
+- The dashboard shows the run next to the commit link as `[run](...)`.
+
 ## Relationship and impact model
 
 Relationships have typed semantics such as:

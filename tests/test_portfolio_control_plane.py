@@ -548,3 +548,78 @@ class EvidenceFreshnessTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StatusEvidenceLinkTests(unittest.TestCase):
+    SHA = "c9ea9ec5f3ce2170bb6b3b698fc82c5ec3857c7e"
+    RUN = "https://github.com/dasomel/narwhal/actions/runs/123"
+
+    @classmethod
+    def doc(cls, **evidence):
+        evidence = {"commit": cls.SHA, **evidence}
+        project = {"id": "narwhal", "name": "Narwhal", "repository": "dasomel/narwhal",
+                   "status": {"revision": cls.SHA[:7], "evidence": evidence}}
+        return {"projects": [project]}
+
+    def errors(self, **evidence):
+        return portfolio.status_evidence_link_errors(self.doc(**evidence))
+
+    def test_valid_links_pass(self):
+        self.assertEqual([], self.errors(ci="pass", workflow=self.RUN))
+        self.assertEqual([], self.errors(commit="0123456789abcdef"))
+        self.assertEqual([], self.errors(workflow=self.RUN.replace("dasomel/narwhal", "DaSomel/Narwhal")))
+
+    def test_publisher_host_set_matches_schema(self):
+        # The publisher and status.schema.json accept github.example.com (GHES-style host); validation must too.
+        self.assertEqual([], self.errors(workflow=self.RUN.replace("github.com", "github.example.com")))
+
+    def test_publisher_rejects_non_hex_revision_early(self):
+        workflow = (ROOT / ".github/workflows/publish-project-status.yml").read_text(encoding="utf-8")
+        self.assertIn("re.fullmatch(r'[0-9a-fA-F]{7,40}', revision)", workflow)
+
+    def test_bad_commit_is_error(self):
+        for bad in ("not-a-sha", "abc12", "g" * 40, "a" * 41, "", None, 123):
+            self.assertTrue(self.errors(commit=bad), bad)
+
+    def test_workflow_from_other_repo_is_error(self):
+        errors = self.errors(workflow="https://github.com/dasomel/other/actions/runs/1")
+        self.assertTrue(any("repository" in e for e in errors), errors)
+
+    def test_non_actions_workflow_is_error(self):
+        for bad in ("https://github.com/dasomel/narwhal/pull/1", "http://github.com/dasomel/narwhal/actions/runs/1",
+                    "https://example.com/dasomel/narwhal/actions/runs/1", "https://github.com/dasomel/narwhal/actions/runs/x", 5):
+            self.assertTrue(self.errors(workflow=bad), bad)
+
+    def test_registry_validation_surfaces_link_errors(self):
+        doc = self.doc(workflow="https://github.com/x/y/actions/runs/1")
+        errors = portfolio.validate_registry(doc, {}, {})
+        self.assertTrue(any("evidence.workflow" in e for e in errors), errors)
+
+    def test_unlinked_pass_claim_warns_but_is_not_error(self):
+        doc = self.doc(ci="pass", security="pass", runtime="not-run")
+        self.assertEqual([], portfolio.status_evidence_link_errors(doc))
+        warnings = portfolio.unlinked_evidence_warnings(doc)
+        self.assertEqual(1, len(warnings))
+        self.assertIn("narwhal", warnings[0])
+        self.assertIn("ci, security", warnings[0])
+        self.assertEqual([], portfolio.unlinked_evidence_warnings(self.doc(ci="pass", workflow=self.RUN)))
+        self.assertEqual([], portfolio.unlinked_evidence_warnings(self.doc(runtime="not-run")))
+
+    def test_render_links_run_next_to_commit(self):
+        project = self.doc(ci="pass", workflow=self.RUN)["projects"][0]
+        cell = portfolio.fmt_revision(project)
+        self.assertIn(f"/commit/{self.SHA})", cell)
+        self.assertIn(f"[run]({self.RUN})", cell)
+        project["status"]["evidence"].pop("workflow")
+        self.assertNotIn("[run]", portfolio.fmt_revision(project))
+
+    def test_status_payload_applies_same_rules(self):
+        payload = {"version": "openforge-project-status/v1", "project": "narwhal", "repository": "dasomel/narwhal",
+                   "revision": "c9ea9ec", "updated_at": "2026-12-01", "development": {"status": "active"},
+                   "evidence": {"commit": "zzz", "workflow": "https://github.com/dasomel/other/actions/runs/1"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "s.json"
+            path.write_text(json.dumps(payload))
+            errors = portfolio.validate_status_payload(path, self.doc(), {"allowed_statuses": ["active"]})
+        self.assertTrue(any("evidence.commit" in e for e in errors), errors)
+        self.assertTrue(any("repository" in e for e in errors), errors)
