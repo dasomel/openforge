@@ -48,6 +48,8 @@ Each skill has exactly one canonical editable copy.
 
 A repository may keep an existing runtime-specific canonical location during migration. The important rule is one source of truth and no divergent mirrors.
 
+Cross-repository discovery uses the informational reference catalog in [Skill Catalog](skill-catalog.md); it never copies a skill and is not an install gate.
+
 ## `SKILL.md` format
 
 Every skill directory contains a `SKILL.md` with YAML frontmatter. Keep it compatible with the Agent Skills specification.

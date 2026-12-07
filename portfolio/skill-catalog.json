@@ -1,0 +1,34 @@
+{
+  "schema_version": "openforge-skill-catalog/v1",
+  "observed_at": "2026-12-08T00:00:00Z",
+  "entries": [
+    {
+      "id": "narwhal/narwhal-verification",
+      "repository": "dasomel/narwhal",
+      "path": ".agents/skills/narwhal-verification/SKILL.md",
+      "commit": "5a3d561c96c7d91e3db5a94911b97937c0deb2c3",
+      "skill_md_sha256": "de739202b46fb4f7432202c81ad555b48ba3ee050a860b1fae482d41bb7264c3",
+      "tree_sha256": "94071c5bbf9f8f3fac1f488ecc174aad366ec175a6616540978dc874fe5bb612",
+      "version": "1",
+      "maturity": "verified",
+      "scope": "project",
+      "owner": "dasomel/narwhal",
+      "evidence": ".agents/skill-evals/narwhal-verification.json",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "nfs-quota-agent/nfs-quota-verification",
+      "repository": "dasomel/nfs-quota-agent",
+      "path": ".agents/skills/nfs-quota-verification/SKILL.md",
+      "commit": "6476cd23c49a42ea3369325beaa092c209aa37a3",
+      "skill_md_sha256": "3a12879c455dc1a1fe8add57d0f80100ee26433e2663a68a75ec428a58ed2338",
+      "tree_sha256": "1a8d7bd74c72de3aabf6bbfae967d104d818b447bf893031962a9215aa32a4c5",
+      "version": "1",
+      "maturity": "verified",
+      "scope": "project",
+      "owner": "dasomel/nfs-quota-agent",
+      "evidence": ".agents/skill-evals/nfs-quota-verification.json",
+      "license": "Apache-2.0"
+    }
+  ]
+}

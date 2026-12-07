@@ -230,3 +230,9 @@ jobs:
         run: |
           set -euo pipefail
           python3 templates/scripts/validate-external-contributions.py --validate
+
+      - name: Validate skill catalog (offline)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 templates/scripts/validate-skill-catalog.py
