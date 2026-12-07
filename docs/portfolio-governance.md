@@ -169,6 +169,17 @@ Relationships have typed semantics such as:
 
 Each edge also has `high`, `medium`, or `low` coordination impact. Impact indicates review priority when the source changes; it is not a quality score.
 
+## Relationship status
+
+Each edge states whether the relationship is real, using the `relationship_statuses` vocabulary in `portfolio/relationships.json`:
+
+- `implemented`: the integration or adoption exists in the repositories; `evidence` (an `https://` link to the artifact) is required.
+- `tested`: implemented and exercised by a test or CI run; `evidence` links that test or run and is required.
+- `proposed`: intended or not yet verified; no `evidence` is allowed, and it must not be read as implemented.
+- `absent`: explicitly recorded as not existing; no `evidence` is allowed.
+
+`status` is required on every edge and `generate-portfolio.py --validate-only` rejects a missing or unknown status, or evidence rules that do not match. The schema stays `openforge-relationships/v1` because every consumer lives in this repository and is updated together. The Rust ontology crate reads edges loosely and ignores the new fields.
+
 ## Change impact
 
 A durable OpenForge standard change should be checked against `portfolio/relationships.json` before merge. High-impact targets are reviewed first, then medium and low relationships as relevant.

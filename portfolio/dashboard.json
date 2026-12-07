@@ -696,161 +696,193 @@
       "target": "narwhal",
       "type": "standardizes",
       "impact": "high",
-      "scope": "engineering standards and agent execution security"
+      "scope": "engineering standards and agent execution security",
+      "status": "implemented",
+      "evidence": "https://github.com/dasomel/narwhal/blob/main/.agents/openforge-adoption.md"
     },
     {
       "source": "openforge",
       "target": "kubemetal",
       "type": "standardizes",
       "impact": "high",
-      "scope": "engineering standards and agent execution security"
+      "scope": "engineering standards and agent execution security",
+      "status": "implemented",
+      "evidence": "https://github.com/dasomel/kubemetal/blob/main/.agents/openforge-adoption.md"
     },
     {
       "source": "openforge",
       "target": "beluga",
       "type": "standardizes",
       "impact": "medium",
-      "scope": "engineering standards and agent execution security"
+      "scope": "engineering standards and agent execution security",
+      "status": "implemented",
+      "evidence": "https://github.com/dasomel/beluga/blob/main/manager/.agents/openforge-adoption.md"
     },
     {
       "source": "openforge",
       "target": "kube-ready-box",
       "type": "standardizes",
       "impact": "medium",
-      "scope": "engineering standards and enforcement evidence"
+      "scope": "engineering standards and enforcement evidence",
+      "status": "implemented",
+      "evidence": "https://github.com/dasomel/kube-ready-box/blob/main/.agents/openforge-adoption.md"
     },
     {
       "source": "openforge",
       "target": "nfs-quota-agent",
       "type": "standardizes",
       "impact": "medium",
-      "scope": "engineering standards"
+      "scope": "engineering standards",
+      "status": "implemented",
+      "evidence": "https://github.com/dasomel/nfs-quota-agent/blob/main/.agents/openforge-adoption.md"
     },
     {
       "source": "openforge",
       "target": "ldapium",
       "type": "standardizes",
       "impact": "medium",
-      "scope": "engineering standards"
+      "scope": "engineering standards",
+      "status": "implemented",
+      "evidence": "https://github.com/dasomel/ldapium/blob/main/.agents/openforge-adoption.md"
     },
     {
       "source": "openforge",
       "target": "clusterdeck",
       "type": "standardizes",
       "impact": "medium",
-      "scope": "engineering and design-system standards"
+      "scope": "engineering and design-system standards",
+      "status": "proposed"
     },
     {
       "source": "openforge",
       "target": "egovframe-launcher",
       "type": "standardizes",
       "impact": "low",
-      "scope": "developer-tool standards"
+      "scope": "developer-tool standards",
+      "status": "implemented",
+      "evidence": "https://github.com/dasomel/egovframe-launcher/blob/main/.agents/openforge-adoption.md"
     },
     {
       "source": "openforge",
       "target": "siqoq",
       "type": "standardizes",
       "impact": "low",
-      "scope": "engineering and Agent Skills standards"
+      "scope": "engineering and Agent Skills standards",
+      "status": "proposed"
     },
     {
       "source": "openforge",
       "target": "dasomel-github-io",
       "type": "standardizes",
       "impact": "low",
-      "scope": "documentation and presentation"
+      "scope": "documentation and presentation",
+      "status": "proposed"
     },
     {
       "source": "narwhal",
       "target": "openforge",
       "type": "reference-implementation",
       "impact": "high",
-      "scope": "platform, security and agent execution patterns"
+      "scope": "platform, security and agent execution patterns",
+      "status": "proposed"
     },
     {
       "source": "kubemetal",
       "target": "kube-ready-box",
       "type": "consumes",
       "impact": "medium",
-      "scope": "runtime/sandbox capability and enforcement evidence"
+      "scope": "runtime/sandbox capability and enforcement evidence",
+      "status": "proposed"
     },
     {
       "source": "narwhal",
       "target": "kube-ready-box",
       "type": "consumes",
       "impact": "medium",
-      "scope": "runtime/sandbox capability and enforcement evidence"
+      "scope": "runtime/sandbox capability and enforcement evidence",
+      "status": "proposed"
     },
     {
       "source": "kube-ready-box",
       "target": "narwhal",
       "type": "provides",
       "impact": "medium",
-      "scope": "sandbox/runtime enforcement evidence"
+      "scope": "sandbox/runtime enforcement evidence",
+      "status": "proposed"
     },
     {
       "source": "kube-ready-box",
       "target": "kubemetal",
       "type": "provides",
       "impact": "medium",
-      "scope": "sandbox/runtime enforcement evidence"
+      "scope": "sandbox/runtime enforcement evidence",
+      "status": "proposed"
     },
     {
       "source": "narwhal",
       "target": "nfs-quota-agent",
       "type": "consumes",
       "impact": "medium",
-      "scope": "storage quota capability"
+      "scope": "storage quota capability",
+      "status": "implemented",
+      "evidence": "https://github.com/dasomel/narwhal/blob/main/scripts/cluster/05-nfs-quota-agent.sh"
     },
     {
       "source": "nfs-quota-agent",
       "target": "narwhal",
       "type": "provides",
       "impact": "medium",
-      "scope": "storage quota capability"
+      "scope": "storage quota capability",
+      "status": "implemented",
+      "evidence": "https://github.com/dasomel/narwhal/blob/main/scripts/cluster/05-nfs-quota-agent.sh"
     },
     {
       "source": "narwhal",
       "target": "ldapium",
       "type": "consumes",
       "impact": "medium",
-      "scope": "identity/directory capability"
+      "scope": "identity/directory capability",
+      "status": "proposed"
     },
     {
       "source": "ldapium",
       "target": "narwhal",
       "type": "provides",
       "impact": "medium",
-      "scope": "identity/directory capability"
+      "scope": "identity/directory capability",
+      "status": "proposed"
     },
     {
       "source": "narwhal",
       "target": "kubemetal",
       "type": "shared-contract",
       "impact": "medium",
-      "scope": "agent execution and remediation security patterns; exact-invocation approval and recomputable evidence (portal/)"
+      "scope": "agent execution and remediation security patterns; exact-invocation approval and recomputable evidence (portal/)",
+      "status": "proposed"
     },
     {
       "source": "narwhal",
       "target": "beluga",
       "type": "shared-contract",
       "impact": "medium",
-      "scope": "agent execution and operations-agent security patterns"
+      "scope": "agent execution and operations-agent security patterns",
+      "status": "proposed"
     },
     {
       "source": "clusterdeck",
       "target": "narwhal",
       "type": "consumes",
       "impact": "low",
-      "scope": "Kubernetes operations UX patterns"
+      "scope": "Kubernetes operations UX patterns",
+      "status": "proposed"
     },
     {
       "source": "dasomel-github-io",
       "target": "openforge",
       "type": "consumes",
       "impact": "low",
-      "scope": "portfolio documentation and infographic outputs"
+      "scope": "portfolio documentation and infographic outputs",
+      "status": "proposed"
     }
   ],
   "standards": [
