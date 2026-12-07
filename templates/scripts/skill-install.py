@@ -55,8 +55,18 @@ class Refused(Exception):
     """A controlled refusal: nothing was written."""
 
 
+# Output may carry fetched text (e.g. SKILL.md allowed-tools) into the disclosure the operator
+# reads before --yes. Escape C0/C1 controls (keeping \n and \t), DEL, and bidi overrides so
+# fetched bytes cannot rewrite, hide or reorder what the terminal shows.
+_UNSAFE_OUTPUT = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
+
+
+def safe_text(text: str) -> str:
+    return _UNSAFE_OUTPUT.sub(lambda m: f"\\x{ord(m.group()):02x}" if ord(m.group()) < 0x100 else f"\\u{ord(m.group()):04x}", text)
+
+
 def say(text: str = "") -> None:
-    print(text)
+    print(safe_text(text))
 
 
 # ---------------------------------------------------------------- catalog
@@ -799,9 +809,9 @@ def main(argv: list[str] | None = None, fetcher: object | None = None) -> int:
     try:
         return handler(args, fetcher or V.GhFetcher(), sys.stdout)
     except Refused as exc:
-        print(f"REFUSED: {exc}", file=sys.stderr)
+        print(safe_text(f"REFUSED: {exc}"), file=sys.stderr)
     except (ValueError, OSError, KeyError) as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
+        print(safe_text(f"ERROR: {exc}"), file=sys.stderr)
     return 1
 
 
