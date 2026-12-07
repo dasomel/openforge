@@ -63,7 +63,7 @@ Accepted ADR은 역사 기록으로 취급합니다. 결정이 실질적으로 �
 | [0013](0013-bind-agent-authority-to-canonical-resolved-invocations-ko.md) | Agent 권한·승인·Sandbox enforcement·Evidence를 하나의 canonical resolved invocation에 bind | Accepted |
 | [0014](0014-standardize-kubernetes-zero-trust-security-baseline-ko.md) | Exposure·Host·Workload·LSM·Identity·Egress를 아우르는 계층형 Kubernetes Zero Trust 보안 표준 | Accepted |
 | [0015](0015-use-short-lived-change-packages-for-high-risk-work-ko.md) | 고위험 작업에 Risk-scaled Short-lived Change Package 사용 | Accepted |
-| [0016](0016-agent-skill-registry-ko.md) | Agent Skill Registry를 참조 Catalog로 운영하고 MCP는 보류 | Proposed |
+| [0016](0016-agent-skill-registry-ko.md) | Agent Skill Registry를 참조 Catalog로 운영하고 MCP는 보류 | Accepted |
 
 ## Standard 및 Adoption Record와의 관계
 
