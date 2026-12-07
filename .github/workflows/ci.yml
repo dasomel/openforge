@@ -188,6 +188,13 @@ jobs:
           set -euo pipefail
           python3 templates/scripts/generate-portfolio.py --check
 
+      - name: Report stale portfolio evidence (warn-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Wall-clock age must not fail unrelated PRs; strict enforcement is portfolio-freshness.yml.
+          python3 templates/scripts/generate-portfolio.py --check-freshness --warn-only
+
       - name: Validate project status example
         shell: bash
         run: |

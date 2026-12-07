@@ -98,7 +98,7 @@ Downstream Repository에서 코드가 merge됐다는 사실만으로 Feature Com
 
 실제보다 높은 Evidence Class를 표시해서 Portfolio 상태를 Green으로 만들면 안 됩니다.
 
-Evidence는 Revision에 귀속됩니다. `templates/scripts/apply-portfolio-status.py`는 Payload의 `revision`이 Registry에 기록된 이전 `status.revision`과 다를 경우, 이전 Status에는 있었지만 새 Payload에 없는 `security`/`runtime` Evidence와 Capability를 `not-run`으로 명시적으로 낮춥니다 — 조용히 삭제(#106/#108)하거나 이전 Revision의 값을 그대로 이어받지(#107) 않습니다. 같은 Revision을 다시 게시하는 경우에는 이 강등 로직이 적용되지 않고 Payload 값이 그대로 반영됩니다. `.github/workflows/publish-project-status.yml`은 이 값을 신선하게 검증했을 때만 채우도록 선택적 `security_evidence`/`runtime_evidence` Input을 제공하며, 비워두면 Payload에서 생략되어 Revision이 바뀔 때 위 강등 로직의 대상이 됩니다.
+Evidence는 Revision에 귀속됩니다. `templates/scripts/apply-portfolio-status.py`는 Payload의 `revision`이 Registry에 기록된 이전 `status.revision`과 다를 경우, 이전 Status에는 있었지만 새 Payload에 없는 `security`/`runtime` Evidence와 Capability를 `not-run`으로 명시적으로 낮춥니다 — 조용히 삭제(#106/#108)하거나 이전 Revision의 값을 그대로 이어받지(#107) 않습니다. 같은 Revision을 다시 게시하는 경우에는 이 강등 로직이 적용되지 않고 Payload 값이 그대로 반영됩니다. `.github/workflows/publish-project-status.yml`은 이 값을 신선하게 검증했을 때만 채우도록 선택적 `security_evidence`/`runtime_evidence` Input을 제공하며, 비워두면 Payload에서 생략되어 Revision이 바뀔 때 위 강등 로직의 대상이 됩니다. `evidence.issue`/`evidence.pull_request`는 Revision에 귀속되지 않는 추적 링크이므로 Payload에 키가 없으면 이전 값을 유지하고(#203), Payload가 값을 명시하면(`null` 포함, 의도적 unlink) 그 값이 우선합니다.
 
 ## Status PR 정책
 
@@ -165,6 +165,17 @@ Downstream Workflow가 OpenForge `main`을 직접 수정하지 않습니다.
 
 각 Edge에는 `high`, `medium`, `low` Impact를 기록합니다. 이는 품질 점수가 아니라 Change Review Priority입니다.
 
+## Relationship Status
+
+각 Edge는 `portfolio/relationships.json`의 `relationship_statuses` 어휘로 실제 존재 여부를 기록합니다.
+
+- `implemented`: Repository에 통합/채택이 존재합니다. `evidence`(산출물로 연결되는 `https://` 링크)가 필수입니다.
+- `tested`: 구현되었고 테스트 또는 CI 실행으로 검증됩니다. 해당 테스트/실행을 가리키는 `evidence`가 필수입니다.
+- `proposed`: 의도했거나 아직 검증되지 않은 관계입니다. `evidence`를 둘 수 없으며 구현된 것으로 해석하면 안 됩니다.
+- `absent`: 존재하지 않음을 명시적으로 기록합니다. `evidence`를 둘 수 없습니다.
+
+모든 Edge에 `status`가 필수이며 `generate-portfolio.py --validate-only`는 누락/미지원 Status와 Evidence 규칙 위반을 거부합니다. 모든 Consumer가 이 Repository에 있고 함께 갱신되므로 Schema는 `openforge-relationships/v1`을 유지합니다. Rust Ontology Crate는 Edge를 느슨하게 읽으며 새 필드를 무시합니다.
+
 ## Change Impact
 
 ```text
@@ -197,3 +208,22 @@ python3 templates/scripts/apply-portfolio-status.py <payload.json> --report <rep
 `portfolio/dashboard.json`은 이 Repository 외부에서 소비됩니다. `dasomel.github.io`는 `.github/workflows/sync-openforge-portfolio.yml`을 통해 이 파일을 주기적으로 fetch하고 `version`과 비어있지 않은 `projects[]`를 검증한 뒤 공개 `/oss` Portfolio Page에 렌더링합니다. 따라서 `version: openforge-dashboard/v1`과 `projects[]` 구조는 내부 표현이 아니라 이 Consumer와의 Compatibility Contract이며, `version`을 변경하려면 Consumer 측의 Migration을 함께 조율해야 합니다.
 
 `portfolio/agent-audit.json`(Repository별 False-green Finding, Deterministic Control, Agent Skill Maturity 감사 결과)은 `dashboard.json`의 다섯 번째 입력이며, `render_dashboard_json`/`build_agent_audit_view`가 이를 최상위 `agent_audit` 키로 추가(Additive)합니다. `version`은 변경하지 않습니다 — Consumer는 Payload를 구조적으로 파싱하고 알 수 없는 최상위 키는 무시하므로, 키 추가는 하위 호환이지만 `version` 변경은 그렇지 않습니다. `agent_audit.repositories[]`는 체크인된 감사 파일의 순서(이미 우선순위로 정렬됨)를 그대로 따릅니다. `swallowed_failure_count`와 `local_agent_ci_gate` 두 필드는 아직 감사 매트릭스에 반영되는 중이라 현재 일부 또는 전체 Repository 레코드에 없을 수 있습니다 — Dashboard는 이 부재를 `0`/`false`가 아니라 `null`로 렌더링합니다. `0`은 "측정했고 없음"을 의미하지만 실제 의미는 "이 Revision에서 아직 측정하지 않음"이기 때문입니다. 대응하는 `agent_audit.summary` 필드(`swallowed_failure_findings`, `repositories_with_local_ci_gate`)는 실제로 해당 키를 가진 Repository만 합산하며, 아무 Repository도 갖고 있지 않으면 그 자체가 `null`입니다. `swallowed_failure_findings_measured_repositories`와 `local_ci_gate_measured_repositories`는 몇 개의 Repository가 합산에 기여했는지 보고하여, 부분 측정과 전체 측정을 구분할 수 있게 합니다. `portfolio/agent-audit.json`은 나머지 네 입력과 동일하게 필수 입력이며, 누락되거나 파싱 불가능하면 빈 `agent_audit` 블록을 만드는 대신 생성기가 크게 실패합니다.
+
+## Evidence 최신성(Freshness)
+
+갱신되지 않는 Evidence는 조용히 오래된 Claim이 됩니다. `generate-portfolio.py --check-freshness`는 관측 시각 필드의 경과 일수를 고정된 정책에 따라 보고합니다.
+
+| Evidence | 필드 | 출처 |
+| --- | --- | --- |
+| Project Status | `status.updated_at` (날짜) | `portfolio/projects.json` |
+| Security Readiness | `observed_at` (UTC datetime, UTC 날짜로 비교) | `portfolio/security-readiness/*.json` |
+
+과거 기록(`portfolio/legacy-evidence-catalog.json`의 `evidence_date`)과 Registry 수준 `updated_at`은 현재 Claim이 아니라 과거 또는 파일 자체를 설명하므로 의도적으로 검사하지 않습니다. `status` 블록이 없는 Project는 검사할 Evidence가 없습니다.
+
+- **Stale**: `STALE_AFTER_DAYS`(90일, 1분기)보다 오래됨. 다른 곳에 문서화된 갱신 주기가 없으므로 정책적 선택이며, 날짜를 고치지 말고 상수(D-주석 포함)를 변경합니다.
+- **Expiring**: Stale까지 `FRESHNESS_WARN_DAYS`(14일) 이내. Ontology Baseline의 14일 만료 경고와 동일합니다.
+- **Invalid**: 누락, 파싱 불가, 시간대 없는 datetime, 미래 날짜. Stale과 동일하게 취급하며(Crash가 아닌 Finding) 처리합니다.
+
+Exit Code: `0` 최신, `3` Expiring만 존재, `1` Stale 또는 Invalid 존재. `--today YYYY-MM-DD`로 날짜를 주입해 재현 가능하게 실행하고, `--warn-only`는 Finding을 보고(GitHub Actions에서는 `::warning::`)하되 Invalid 관측이 없으면 `0`으로 종료합니다(Invalid 날짜는 시간 경과가 아닌 레지스트리 결함이므로 이 경우에도 `1`). `--check-freshness`는 `--check`, `--validate-only`와 함께 쓸 수 없습니다. `--validate-only`와 `--check`는 시계를 읽지 않습니다.
+
+적용: `.github/workflows/ci.yml`은 `--warn-only`로 실행하여 시간 경과가 무관한 Pull Request를 실패시키지 않게 합니다. `.github/workflows/portfolio-freshness.yml`은 `contents: read` 권한만으로 매주(월요일 03:23 UTC) 및 수동 실행 시 엄격 모드로 검사하며, Stale 또는 Invalid 관측이 있으면 해당 실행이 실패합니다. Owner 승인이 필요한 후속 과제: 실패 시 Issue/PR 생성은 쓰기 권한이 필요하므로 여기서는 부여하지 않습니다.

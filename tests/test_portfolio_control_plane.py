@@ -1,5 +1,9 @@
+import datetime as dt
 import importlib.util
 import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -47,6 +51,68 @@ class PortfolioControlPlaneTests(unittest.TestCase):
         )
         errors = portfolio.validate_registry(self.projects, relationships, self.milestones)
         self.assertTrue(any("unknown target" in error for error in errors))
+
+    def _relationships_with_first_edge(self, **changes):
+        relationships = json.loads(json.dumps(self.relationships))
+        edge = relationships["relationships"][0]
+        for key, value in changes.items():
+            if value is None:
+                edge.pop(key, None)
+            else:
+                edge[key] = value
+        return relationships
+
+    def test_every_relationship_states_status_and_evidence(self):
+        allowed = set(self.relationships["relationship_statuses"])
+        self.assertEqual({"implemented", "tested", "proposed", "absent"}, allowed)
+        for edge in self.relationships["relationships"]:
+            self.assertIn(edge.get("status"), allowed)
+            if edge["status"] in {"implemented", "tested"}:
+                self.assertTrue(edge["evidence"].startswith("https://"))
+            else:
+                self.assertNotIn("evidence", edge)
+
+    def test_relationship_without_status_fails_closed(self):
+        relationships = self._relationships_with_first_edge(status=None, evidence=None)
+        errors = portfolio.validate_registry(self.projects, relationships, self.milestones)
+        self.assertTrue(any("unsupported status" in error for error in errors))
+
+    def test_relationship_with_unknown_status_fails_closed(self):
+        relationships = self._relationships_with_first_edge(status="done")
+        errors = portfolio.validate_registry(self.projects, relationships, self.milestones)
+        self.assertTrue(any("unsupported status" in error for error in errors))
+
+    def test_relationship_with_non_string_status_fails_closed(self):
+        for status in (["implemented"], {"s": 1}, 1):
+            relationships = self._relationships_with_first_edge(status=status)
+            errors = portfolio.validate_registry(self.projects, relationships, self.milestones)
+            self.assertTrue(any("unsupported status" in error for error in errors), status)
+
+    def test_implemented_or_tested_relationship_requires_https_evidence(self):
+        for status in ("implemented", "tested"):
+            for evidence in (None, "", "http://example.com/x", "not a url"):
+                relationships = self._relationships_with_first_edge(status=status, evidence=evidence)
+                errors = portfolio.validate_registry(self.projects, relationships, self.milestones)
+                self.assertTrue(any("requires https evidence" in error for error in errors), (status, evidence))
+
+    def test_proposed_or_absent_relationship_cannot_carry_evidence(self):
+        for status in ("proposed", "absent"):
+            relationships = self._relationships_with_first_edge(status=status, evidence="https://example.com/x")
+            errors = portfolio.validate_registry(self.projects, relationships, self.milestones)
+            self.assertTrue(any("must not carry evidence" in error for error in errors), status)
+
+    def test_relationship_status_vocabulary_is_required(self):
+        relationships = json.loads(json.dumps(self.relationships))
+        del relationships["relationship_statuses"]
+        errors = portfolio.validate_registry(self.projects, relationships, self.milestones)
+        self.assertTrue(any("relationship_statuses" in error for error in errors))
+
+    def test_architecture_renders_relationship_status_and_evidence(self):
+        architecture = portfolio.render_architecture(self.projects, self.relationships)
+        self.assertIn("## Relationship status", architecture)
+        implemented = next(e for e in self.relationships["relationships"] if e["status"] == "implemented")
+        self.assertIn(implemented["evidence"], architecture)
+        self.assertIn("| proposed |", architecture)
 
     def test_new_project_with_unknown_architecture_category_fails_closed(self):
         projects = json.loads(json.dumps(self.projects))
@@ -396,6 +462,88 @@ class PortfolioControlPlaneTests(unittest.TestCase):
         )
         checked_in = (ROOT / "portfolio" / "dashboard.json").read_text(encoding="utf-8")
         self.assertEqual(checked_in, regenerated)
+
+
+class EvidenceFreshnessTests(unittest.TestCase):
+    TODAY = dt.date(2026, 12, 7)
+
+    @staticmethod
+    def doc(updated_at):
+        return {"projects": [{"id": "p", "status": {"updated_at": updated_at}}]}
+
+    def levels(self, updated_at, records=()):
+        return [f["level"] for f in portfolio.stale_evidence(self.doc(updated_at), list(records), self.TODAY)]
+
+    def test_boundaries(self):
+        day = lambda age: (self.TODAY - dt.timedelta(days=age)).isoformat()
+        self.assertEqual([], self.levels(day(75)))
+        self.assertEqual(["expiring"], self.levels(day(76)))
+        self.assertEqual(["expiring"], self.levels(day(90)))
+        self.assertEqual(["stale"], self.levels(day(91)))
+        self.assertEqual([], self.levels(self.TODAY.isoformat()))
+
+    def test_invalid_dates_are_findings_not_crashes(self):
+        for bad in (None, "", "yesterday", "2026-13-40", 20261101, "2999-01-01", "2026-11-01T00:00:00"):
+            self.assertEqual(["invalid"], self.levels(bad), bad)
+
+    def test_project_without_status_is_not_aged(self):
+        self.assertEqual([], portfolio.stale_evidence({"projects": [{"id": "p"}]}, [], self.TODAY))
+
+    def test_security_datetime_uses_utc_date(self):
+        old = [("a.json", {"observed_at": "2026-09-01T23:30:00-05:00"})]  # 2026-09-02 UTC, age 96
+        fresh = [("b.json", {"observed_at": "2026-12-01T00:00:00Z"})]
+        findings = portfolio.stale_evidence({"projects": []}, old + fresh, self.TODAY)
+        self.assertEqual([("security:a.json", "stale", 96)], [(f["subject"], f["level"], f["age_days"]) for f in findings])
+
+    def test_custom_thresholds(self):
+        findings = portfolio.stale_evidence(self.doc("2026-12-01"), [], self.TODAY, stale_after_days=3, warn_days=0)
+        self.assertEqual(["stale"], [f["level"] for f in findings])
+
+    def test_exit_codes(self):
+        self.assertEqual(0, portfolio.freshness_exit_code([]))
+        self.assertEqual(3, portfolio.freshness_exit_code([{"level": "expiring"}]))
+        self.assertEqual(1, portfolio.freshness_exit_code([{"level": "expiring"}, {"level": "stale"}]))
+        self.assertEqual(1, portfolio.freshness_exit_code([{"level": "invalid"}]))
+
+    def test_warn_only_downgrades_clock_driven_levels_but_not_invalid(self):
+        # stale/expiring depend on the wall clock; invalid is a deterministic registry defect.
+        self.assertEqual(0, portfolio.freshness_exit_code([{"level": "stale"}, {"level": "expiring"}], warn_only=True))
+        self.assertEqual(1, portfolio.freshness_exit_code([{"level": "invalid"}], warn_only=True))
+
+    def test_cli_check_freshness_is_exclusive_with_other_modes(self):
+        for other in ("--check", "--validate-only"):
+            self.assertEqual(2, self.run_cli(other).returncode, other)
+
+    def run_cli(self, *args, env=None):
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), "--check-freshness", *args],
+            capture_output=True, text=True, cwd=ROOT, env={**os.environ, **(env or {})},
+        )
+
+    def test_cli_checked_in_registry(self):
+        fresh = self.run_cli("--today", "2026-12-07")
+        self.assertEqual(0, fresh.returncode, fresh.stdout)
+        stale = self.run_cli("--today", "2027-06-01")
+        self.assertEqual(1, stale.returncode)
+        self.assertIn("STALE: security:portfolio/security-readiness/kubemetal.json", stale.stdout)
+
+    def test_cli_expiring_only_and_warn_only(self):
+        expiring = self.run_cli("--today", "2026-12-31")  # oldest observations (2026-10-15/16) are 76-77 days old
+        self.assertEqual(3, expiring.returncode, expiring.stdout)
+        self.assertIn("EXPIRING: security:portfolio/security-readiness/kubemetal.json", expiring.stdout)
+        warn = self.run_cli("--today", "2027-06-01", "--warn-only", env={"GITHUB_ACTIONS": "true"})
+        self.assertEqual(0, warn.returncode)
+        self.assertIn("::warning::STALE:", warn.stdout)
+        strict = self.run_cli("--today", "2027-06-01", env={"GITHUB_ACTIONS": "true"})
+        self.assertIn("::error::STALE:", strict.stdout)
+
+    def test_cli_rejects_bad_today(self):
+        self.assertEqual(2, self.run_cli("--today", "not-a-date").returncode)
+
+    def test_validate_and_check_are_wall_clock_independent(self):
+        # --check regenerates outputs; it must not consult the clock, so freshness cannot leak into it.
+        source = SCRIPT.read_text(encoding="utf-8")
+        self.assertEqual(1, source.count("datetime.now("))
 
 
 if __name__ == "__main__":
