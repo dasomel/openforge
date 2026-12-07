@@ -110,6 +110,7 @@ jobs:
           python3 - <<'PY'
           import json
           import os
+          import re
           from datetime import datetime, timezone
           from pathlib import Path
 
@@ -130,6 +131,9 @@ jobs:
           workflow_url = os.environ.get('WORKFLOW_URL_OVERRIDE', '').strip() or os.environ['CALLER_RUN_URL']
           if not revision:
               raise SystemExit('verified revision must not be empty')
+          # evidence.commit must be a hex commit SHA (generate-portfolio.py rejects tags/refs); fail before publishing.
+          if not re.fullmatch(r'[0-9a-fA-F]{7,40}', revision):
+              raise SystemExit('revision must be a 7-40 character hex commit SHA, not a tag or ref')
           if not workflow_url.startswith(('https://github.com/', 'https://github.example.com/')):
               raise SystemExit('evidence workflow URL must be a GitHub HTTPS URL')
 

@@ -149,6 +149,20 @@ Downstream Workflow가 OpenForge `main`을 직접 수정하지 않습니다.
 
 낮은 Evidence Class가 높은 Runtime Property를 증명한다고 표현하지 않습니다.
 
+### Status Claim 링크
+
+각 Status Claim은 검증 가능한 GitHub Evidence에 연결되며, `generate-portfolio.py`가 이 매핑을 검증합니다.
+
+| Claim | 링크 | 출처 |
+| --- | --- | --- |
+| 검증된 Revision | Commit URL | `status.revision`을 `status.evidence.commit`에 연결해 렌더링 |
+| ci / security / runtime 결과 | Actions Run URL | `status.evidence.workflow` |
+
+- `evidence.commit`은 7-40자 16진수 SHA여야 합니다 (오류).
+- `evidence.workflow`가 있으면 `https://github.com/<owner>/<repo>/actions/runs/<id>` URL이어야 하고 `<owner>/<repo>`가 프로젝트 `repository`와 (대소문자 무시) 같아야 합니다. 다른 저장소의 Run은 이 프로젝트의 Evidence가 아닙니다 (오류). `--validate-status` Payload에도 같은 규칙이 적용됩니다.
+- `ci`, `security`, `runtime`이 pass인데 `evidence.workflow`가 없으면 `WARNING:` 줄(GitHub Actions에서는 `::warning::` Annotation)을 출력하지만 검증은 실패하지 않습니다. 데이터는 Downstream 소유이며 모든 프로젝트가 Run 링크를 게시하는 것은 아니기 때문입니다. 모두 게시하면 오류로 승격합니다.
+- 대시보드는 Commit 링크 옆에 `[run](...)`으로 Run을 표시합니다.
+
 ## Relationship / Impact Model
 
 주요 Relationship Type:
