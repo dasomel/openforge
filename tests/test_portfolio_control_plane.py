@@ -48,6 +48,68 @@ class PortfolioControlPlaneTests(unittest.TestCase):
         errors = portfolio.validate_registry(self.projects, relationships, self.milestones)
         self.assertTrue(any("unknown target" in error for error in errors))
 
+    def _relationships_with_first_edge(self, **changes):
+        relationships = json.loads(json.dumps(self.relationships))
+        edge = relationships["relationships"][0]
+        for key, value in changes.items():
+            if value is None:
+                edge.pop(key, None)
+            else:
+                edge[key] = value
+        return relationships
+
+    def test_every_relationship_states_status_and_evidence(self):
+        allowed = set(self.relationships["relationship_statuses"])
+        self.assertEqual({"implemented", "tested", "proposed", "absent"}, allowed)
+        for edge in self.relationships["relationships"]:
+            self.assertIn(edge.get("status"), allowed)
+            if edge["status"] in {"implemented", "tested"}:
+                self.assertTrue(edge["evidence"].startswith("https://"))
+            else:
+                self.assertNotIn("evidence", edge)
+
+    def test_relationship_without_status_fails_closed(self):
+        relationships = self._relationships_with_first_edge(status=None, evidence=None)
+        errors = portfolio.validate_registry(self.projects, relationships, self.milestones)
+        self.assertTrue(any("unsupported status" in error for error in errors))
+
+    def test_relationship_with_unknown_status_fails_closed(self):
+        relationships = self._relationships_with_first_edge(status="done")
+        errors = portfolio.validate_registry(self.projects, relationships, self.milestones)
+        self.assertTrue(any("unsupported status" in error for error in errors))
+
+    def test_relationship_with_non_string_status_fails_closed(self):
+        for status in (["implemented"], {"s": 1}, 1):
+            relationships = self._relationships_with_first_edge(status=status)
+            errors = portfolio.validate_registry(self.projects, relationships, self.milestones)
+            self.assertTrue(any("unsupported status" in error for error in errors), status)
+
+    def test_implemented_or_tested_relationship_requires_https_evidence(self):
+        for status in ("implemented", "tested"):
+            for evidence in (None, "", "http://example.com/x", "not a url"):
+                relationships = self._relationships_with_first_edge(status=status, evidence=evidence)
+                errors = portfolio.validate_registry(self.projects, relationships, self.milestones)
+                self.assertTrue(any("requires https evidence" in error for error in errors), (status, evidence))
+
+    def test_proposed_or_absent_relationship_cannot_carry_evidence(self):
+        for status in ("proposed", "absent"):
+            relationships = self._relationships_with_first_edge(status=status, evidence="https://example.com/x")
+            errors = portfolio.validate_registry(self.projects, relationships, self.milestones)
+            self.assertTrue(any("must not carry evidence" in error for error in errors), status)
+
+    def test_relationship_status_vocabulary_is_required(self):
+        relationships = json.loads(json.dumps(self.relationships))
+        del relationships["relationship_statuses"]
+        errors = portfolio.validate_registry(self.projects, relationships, self.milestones)
+        self.assertTrue(any("relationship_statuses" in error for error in errors))
+
+    def test_architecture_renders_relationship_status_and_evidence(self):
+        architecture = portfolio.render_architecture(self.projects, self.relationships)
+        self.assertIn("## Relationship status", architecture)
+        implemented = next(e for e in self.relationships["relationships"] if e["status"] == "implemented")
+        self.assertIn(implemented["evidence"], architecture)
+        self.assertIn("| proposed |", architecture)
+
     def test_new_project_with_unknown_architecture_category_fails_closed(self):
         projects = json.loads(json.dumps(self.projects))
         projects["projects"].append(

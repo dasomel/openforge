@@ -33,6 +33,9 @@ EXTERNAL_CONTRIBUTIONS_PATH = ROOT / "portfolio" / "external-contributions.json"
 EXTERNAL_CONTRIBUTIONS_CONTRACT = "openforge-external-contributions/v1"
 
 ALLOWED_IMPACT = {"high", "medium", "low"}
+# D1 (issue #203 AC6): an edge states how real it is. Only implemented/tested edges may cite evidence,
+# so a proposed edge can never look implemented (non-goal: do not mark proposed relationships as implemented).
+EVIDENCE_STATUSES = {"implemented", "tested"}
 
 # Architecture groups are defined by canonical project category, not by project ID.
 # This avoids maintaining a second repository inventory inside the renderer: adding a
@@ -225,6 +228,11 @@ def validate_registry(
             errors.append(f"{project_id}: adoption_percent out of range: {adoption}")
 
     allowed_types = set(relationships_doc.get("relationship_types", []))
+    allowed_relationship_statuses = set(relationships_doc.get("relationship_statuses", []))
+    if not allowed_relationship_statuses:
+        errors.append("portfolio/relationships.json: relationship_statuses must be non-empty")
+    elif not EVIDENCE_STATUSES <= allowed_relationship_statuses:
+        errors.append("portfolio/relationships.json: relationship_statuses must include implemented and tested")
     relationships = relationships_doc.get("relationships", [])
     if not isinstance(relationships, list):
         errors.append("portfolio/relationships.json: relationships must be an array")
@@ -246,6 +254,15 @@ def validate_registry(
             errors.append(f"relationship[{index}]: unsupported type {relation_type!r}")
         if impact not in ALLOWED_IMPACT:
             errors.append(f"relationship[{index}]: unsupported impact {impact!r}")
+        status = relation.get("status")
+        evidence = relation.get("evidence")
+        if not isinstance(status, str) or status not in allowed_relationship_statuses:
+            errors.append(f"relationship[{index}]: unsupported status {status!r}")
+        elif status in EVIDENCE_STATUSES:
+            if not isinstance(evidence, str) or not evidence.startswith("https://"):
+                errors.append(f"relationship[{index}]: status {status!r} requires https evidence, got {evidence!r}")
+        elif "evidence" in relation:
+            errors.append(f"relationship[{index}]: status {status!r} must not carry evidence")
 
     for standard in relationships_doc.get("standards", []):
         if not isinstance(standard, dict):
@@ -875,6 +892,20 @@ def render_architecture(projects_doc: dict[str, Any], relationships_doc: dict[st
         "| `security-impact` | changes may alter trust or authorization boundaries |",
         "",
         "Relationship edges express engineering influence and integration intent, not necessarily build-time package dependencies.",
+        "",
+        "## Relationship status",
+        "",
+        "| Source | Type | Target | Status | Evidence |",
+        "|---|---|---|---|---|",
+    ]
+    for relation in relationships_doc.get("relationships", []):
+        evidence = f"[link]({relation['evidence']})" if relation.get("evidence") else "-"
+        lines.append(
+            f"| {relation['source']} | `{relation['type']}` | {relation['target']} | {relation['status']} | {evidence} |"
+        )
+    lines += [
+        "",
+        "`implemented` and `tested` require evidence; `proposed` and `absent` edges carry none and must not be read as implemented.",
         "",
     ]
     return "\n".join(lines)
