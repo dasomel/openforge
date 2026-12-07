@@ -11,6 +11,7 @@ import argparse
 import datetime as dt
 import importlib.util
 import json
+import os
 import re
 import sys
 from collections import Counter, defaultdict
@@ -1060,12 +1061,113 @@ def generated_files(
     }
 
 
+# D-freshness-1: evidence is stale once its observation is older than STALE_AFTER_DAYS (one quarter).
+# Reason: no documented refresh cadence exists (docs/portfolio-governance.md, security readiness,
+# publish-project-status.yml are event-driven), so the bound is a policy choice, not a measurement.
+# Cost: a quiet repository must re-publish status/readiness at least quarterly. Escape hatch: pass
+# stale_after_days/warn_days to stale_evidence(); never edit dates to silence a finding.
+# Mirrors the ontology baseline's 14-day expiry warning (crates/openforge-ontology/src/common.rs).
+STALE_AFTER_DAYS = 90
+FRESHNESS_WARN_DAYS = 14
+
+
+def _observation_date(value: Any) -> dt.date:
+    """Parse a date or UTC-offset datetime evidence timestamp to a UTC calendar date."""
+    if not isinstance(value, str) or not value:
+        raise ValueError("missing")
+    if len(value) == 10:
+        return dt.date.fromisoformat(value)
+    parsed = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        raise ValueError("no UTC offset")
+    return parsed.astimezone(dt.timezone.utc).date()
+
+
+def stale_evidence(
+    projects_doc: dict[str, Any],
+    security_records: list[tuple[str, dict[str, Any]]],
+    today: dt.date,
+    stale_after_days: int = STALE_AFTER_DAYS,
+    warn_days: int = FRESHNESS_WARN_DAYS,
+) -> list[dict[str, Any]]:
+    """Pure freshness check with injected `today` (never reads the wall clock).
+
+    Observations: projects[].status.updated_at and security readiness observed_at. Projects without a
+    status block have no evidence to age. Levels: stale (age > stale_after_days), expiring (within
+    warn_days of going stale), invalid (missing, unparseable, or dated after `today`).
+    """
+    candidates: list[tuple[str, str, Any]] = []
+    for project in projects_doc.get("projects", []):
+        status = project.get("status")
+        if isinstance(status, dict):
+            candidates.append((f"project:{project.get('id')}", "status.updated_at", status.get("updated_at")))
+    for rel, record in security_records:
+        candidates.append((f"security:{rel}", "observed_at", record.get("observed_at")))
+    findings: list[dict[str, Any]] = []
+    for subject, field, value in candidates:
+        finding = {"subject": subject, "field": field, "observed": value, "age_days": None}
+        try:
+            age = (today - _observation_date(value)).days
+        except ValueError as exc:
+            findings.append({**finding, "level": "invalid", "detail": str(exc)})
+            continue
+        finding["age_days"] = age
+        if age < 0:
+            findings.append({**finding, "level": "invalid", "detail": "observed after today"})
+        elif age > stale_after_days:
+            findings.append({**finding, "level": "stale"})
+        elif stale_after_days - age <= warn_days:
+            findings.append({**finding, "level": "expiring"})
+    return findings
+
+
+def freshness_exit_code(findings: list[dict[str, Any]], warn_only: bool = False) -> int:
+    # warn_only downgrades only clock-driven levels; an invalid date is a deterministic
+    # registry defect and fails even in PR CI.
+    levels = {finding["level"] for finding in findings}
+    if "invalid" in levels:
+        return 1
+    if warn_only:
+        return 0
+    if "stale" in levels:
+        return 1
+    return 3 if "expiring" in levels else 0
+
+
+def run_freshness_check(today: dt.date, warn_only: bool) -> int:
+    projects_doc = load_json(PROJECTS_PATH)
+    files = sorted(SECURITY_READINESS_DIR.glob("*.json")) if SECURITY_READINESS_DIR.is_dir() else []
+    records = [(path.relative_to(ROOT).as_posix(), load_json(path)) for path in files]
+    findings = stale_evidence(projects_doc, records, today)
+    annotate = os.environ.get("GITHUB_ACTIONS") == "true"
+    for finding in findings:
+        level = finding["level"]
+        age = "" if finding["age_days"] is None else f" age={finding['age_days']}d"
+        detail = f" ({finding['detail']})" if "detail" in finding else ""
+        line = f"{level.upper()}: {finding['subject']} {finding['field']}={finding['observed']!r}{age}{detail}"
+        print(line)
+        if annotate:
+            failing = level == "invalid" or (level == "stale" and not warn_only)
+            print(f"::{'error' if failing else 'warning'}::{line}")
+    if not findings:
+        print(f"Evidence freshness: PASS (today={today.isoformat()}, stale after {STALE_AFTER_DAYS}d)")
+    return freshness_exit_code(findings, warn_only)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail if generated outputs are stale")
     parser.add_argument("--validate-only", action="store_true", help="validate registry without writing outputs")
     parser.add_argument("--validate-status", type=Path, help="validate one project status publication payload")
+    parser.add_argument("--check-freshness", action="store_true", help="age-check status/security evidence (exit 1 stale, 3 expiring only)")
+    parser.add_argument("--today", type=dt.date.fromisoformat, help="override today (YYYY-MM-DD) for --check-freshness")
+    parser.add_argument("--warn-only", action="store_true", help="with --check-freshness: report findings as warnings, always exit 0")
     args = parser.parse_args()
+    if args.check_freshness and (args.check or args.validate_only or args.validate_status):
+        parser.error("--check-freshness cannot be combined with --check, --validate-only or --validate-status")
+
+    if args.check_freshness:
+        return run_freshness_check(args.today or dt.datetime.now(dt.timezone.utc).date(), args.warn_only)
 
     projects_doc = load_json(PROJECTS_PATH)
     relationships_doc = load_json(RELATIONSHIPS_PATH)
