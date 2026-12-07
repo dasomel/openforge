@@ -90,6 +90,7 @@ See [Maturity Assessment](docs/maturity-assessment.md), [Assessment Profiles](do
 - [Security Readiness Evidence Contract](docs/security-readiness-evidence.md) ([한국어](docs/security-readiness-evidence-ko.md))
 - [External Contributions Registry](docs/external-contributions.md) ([한국어](docs/external-contributions-ko.md))
 - [Plugin Supply-Chain Intake Standard](docs/plugin-supply-chain.md)
+- [Skill Catalog (informational)](docs/skill-catalog.md) ([한국어](docs/skill-catalog-ko.md))
 - [Package and Artifact Identity](docs/package-identity.md)
 - [CI/CD Security Standard](docs/ci-security.md)
 - [CI/CD Resilience Standard](docs/ci-resilience.md)
