@@ -203,6 +203,24 @@ ADR-0013 / Agent Execution Security
 
 OpenForge는 Blast Radius를 식별하지만 Downstream Implementation Complete를 자동 판정하지 않습니다. 각 Repository가 구현/검증 후 다시 Status PR을 게시합니다.
 
+## 스키마 및 어휘 레퍼런스
+
+통제 어휘마다 Source of Truth는 하나이며, 이 표는 값과 의미를 정의한 섹션([Lifecycle](#lifecycle), [Evidence Class](#evidence-class), [Relationship / Impact Model](#relationship--impact-model), [Relationship Status](#relationship-status), [Evidence 최신성(Freshness)](#evidence-최신성freshness))을 연결합니다. `tests/test_portfolio_vocabulary_docs.py`가 원본에서 값을 읽어, 이 문서의 어느 언어 판이든 값이 빠지면 실패합니다.
+
+| 어휘 | 값 | 정의 위치 |
+| --- | --- | --- |
+| `development.status`, 프로젝트 `development_status` | `planned`, `designing`, `implementing`, `verifying`, `implemented`, `adopted`, `active`, `maintenance`, `blocked`, `deprecated` | `portfolio/status.schema.json`, `portfolio/milestones.json` `allowed_statuses` |
+| `capabilities.*.status` | `planned`, `designing`, `implementing`, `verifying`, `implemented`, `adopted`, `blocked`, `deprecated` | `portfolio/status.schema.json` |
+| `evidence.ci` | `pass`, `fail`, `partial`, `not-run` | `portfolio/status.schema.json` |
+| `evidence.security`, `evidence.runtime`, `capabilities.*.verification.*` | `pass`, `fail`, `partial`, `not-run`, `not-applicable` | `portfolio/status.schema.json` |
+| `capabilities.*.verification` 키 | `unit`, `integration`, `runtime`, `security` | `VERIFICATION_FIELDS` in `templates/scripts/generate-portfolio.py` |
+| `relationship_types` | `standardizes`, `reference-implementation`, `implements`, `depends-on`, `consumes`, `provides`, `shared-contract`, `security-impact`, `control-surface` | `portfolio/relationships.json` |
+| `relationship_statuses` | `implemented`, `tested`, `proposed`, `absent` | `portfolio/relationships.json` |
+| impact | `high`, `medium`, `low` | `ALLOWED_IMPACT` in `templates/scripts/generate-portfolio.py` |
+| freshness level | `stale`, `expiring`, `invalid` | `stale_evidence()` in `templates/scripts/generate-portfolio.py` |
+
+`active`는 스키마와 registry가 허용하는 프로젝트 수준 개발 상태이며 capability status가 아닙니다. 최신 관측은 freshness finding을 만들지 않으므로 `fresh`는 generator가 내보내는 level이 아닙니다. 전체 기계 판독 계약은 `portfolio/status.schema.json`입니다.
+
 ## Dashboard Tooling
 
 ```bash

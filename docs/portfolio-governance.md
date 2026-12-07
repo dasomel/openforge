@@ -213,6 +213,24 @@ ADR-0013 / Agent Execution Security
 
 OpenForge may identify the blast radius, but it does not automatically mark downstream implementation complete. Each affected repository must perform its own implementation/verification and publish the result back.
 
+## Schema and vocabulary reference
+
+Each controlled vocabulary has one source of truth; this table lists the values and links to the section that defines their meaning ([Lifecycle](#lifecycle), [Evidence classes](#evidence-classes), [Relationship and impact model](#relationship-and-impact-model), [Relationship status](#relationship-status), [Evidence freshness](#evidence-freshness)). `tests/test_portfolio_vocabulary_docs.py` reads the values from the sources and fails if either language of this document omits one.
+
+| Vocabulary | Values | Defined in |
+| --- | --- | --- |
+| `development.status`, project `development_status` | `planned`, `designing`, `implementing`, `verifying`, `implemented`, `adopted`, `active`, `maintenance`, `blocked`, `deprecated` | `portfolio/status.schema.json`, `portfolio/milestones.json` `allowed_statuses` |
+| `capabilities.*.status` | `planned`, `designing`, `implementing`, `verifying`, `implemented`, `adopted`, `blocked`, `deprecated` | `portfolio/status.schema.json` |
+| `evidence.ci` | `pass`, `fail`, `partial`, `not-run` | `portfolio/status.schema.json` |
+| `evidence.security`, `evidence.runtime`, `capabilities.*.verification.*` | `pass`, `fail`, `partial`, `not-run`, `not-applicable` | `portfolio/status.schema.json` |
+| `capabilities.*.verification` keys | `unit`, `integration`, `runtime`, `security` | `VERIFICATION_FIELDS` in `templates/scripts/generate-portfolio.py` |
+| `relationship_types` | `standardizes`, `reference-implementation`, `implements`, `depends-on`, `consumes`, `provides`, `shared-contract`, `security-impact`, `control-surface` | `portfolio/relationships.json` |
+| `relationship_statuses` | `implemented`, `tested`, `proposed`, `absent` | `portfolio/relationships.json` |
+| impact | `high`, `medium`, `low` | `ALLOWED_IMPACT` in `templates/scripts/generate-portfolio.py` |
+| freshness level | `stale`, `expiring`, `invalid` | `stale_evidence()` in `templates/scripts/generate-portfolio.py` |
+
+`active` is a project-level development state accepted by the schema and the registry; it is not a capability status. A fresh observation produces no freshness finding, so `fresh` is not a level the generator emits. The full machine-readable contract is `portfolio/status.schema.json`.
+
 ## Dashboard generation
 
 ```bash
