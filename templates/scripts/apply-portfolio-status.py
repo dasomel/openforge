@@ -114,6 +114,16 @@ def apply_status_update(
     # is what triggers this downgrade.
     revision_changed = old_status is not None and old_revision != new_revision
 
+    # D4 (#203 AC5): issue/pull_request are tracking links, not revision-bound claims, and the
+    # publisher payload never carries them, so a plain replace silently dropped every existing
+    # reference on each refresh. A reference the payload is silent on (key absent) is carried
+    # forward from the old status; a key the payload sets -- including an explicit null -- wins.
+    # Cost: a payload cannot "omit" to unlink. Escape hatch: send `"issue": null` (or
+    # `"pull_request": null`) to unlink deliberately.
+    for reference in ("issue", "pull_request"):
+        if reference in old_evidence and reference not in evidence:
+            evidence[reference] = old_evidence[reference]
+
     downgraded_evidence: list[str] = []
     if revision_changed:
         for dimension in ("security", "runtime"):
