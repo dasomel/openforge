@@ -93,8 +93,19 @@ jobs:
           echo '::warning::GitHub Actions is not permitted to create pull requests; the review branch was pushed successfully.'
           compare_url="https://github.com/${GITHUB_REPOSITORY}/compare/main...${branch}?expand=1"
           issue_body="The agent-audit refresh completed and pushed \`${branch}\`, but the repository currently blocks GitHub Actions from creating pull requests.\n\nOpen the review PR from: ${compare_url}\n\nWorkflow run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-          if ! gh issue create \
-            --title "Agent audit refresh branch requires review (${GITHUB_RUN_ID})" \
+          # D2 (#203 AC5): a stable title lets repeated runs find and update one open issue
+          # instead of opening a new one per run while PR creation stays blocked. `gh` search is
+          # fuzzy, so the exact title is re-checked with jq. Escape hatch: close the issue to
+          # start a fresh one on the next run.
+          issue_title="Agent audit refresh branch requires review"
+          existing=$(gh issue list --state open --search "\"${issue_title}\" in:title" --json number,title \
+            --jq "[.[] | select(.title == \"${issue_title}\")][0].number // empty" || true)
+          if [ -n "$existing" ]; then
+            if ! gh issue comment "$existing" --body "$issue_body"; then
+              echo "::warning::Could not update fallback issue #${existing}. Review branch manually: ${branch}"
+            fi
+          elif ! gh issue create \
+            --title "$issue_title" \
             --body "$issue_body"; then
             echo "::warning::Could not create fallback issue. Review branch manually: ${branch}"
           fi
