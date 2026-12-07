@@ -98,7 +98,7 @@ Downstream Repository에서 코드가 merge됐다는 사실만으로 Feature Com
 
 실제보다 높은 Evidence Class를 표시해서 Portfolio 상태를 Green으로 만들면 안 됩니다.
 
-Evidence는 Revision에 귀속됩니다. `templates/scripts/apply-portfolio-status.py`는 Payload의 `revision`이 Registry에 기록된 이전 `status.revision`과 다를 경우, 이전 Status에는 있었지만 새 Payload에 없는 `security`/`runtime` Evidence와 Capability를 `not-run`으로 명시적으로 낮춥니다 — 조용히 삭제(#106/#108)하거나 이전 Revision의 값을 그대로 이어받지(#107) 않습니다. 같은 Revision을 다시 게시하는 경우에는 이 강등 로직이 적용되지 않고 Payload 값이 그대로 반영됩니다. `.github/workflows/publish-project-status.yml`은 이 값을 신선하게 검증했을 때만 채우도록 선택적 `security_evidence`/`runtime_evidence` Input을 제공하며, 비워두면 Payload에서 생략되어 Revision이 바뀔 때 위 강등 로직의 대상이 됩니다.
+Evidence는 Revision에 귀속됩니다. `templates/scripts/apply-portfolio-status.py`는 Payload의 `revision`이 Registry에 기록된 이전 `status.revision`과 다를 경우, 이전 Status에는 있었지만 새 Payload에 없는 `security`/`runtime` Evidence와 Capability를 `not-run`으로 명시적으로 낮춥니다 — 조용히 삭제(#106/#108)하거나 이전 Revision의 값을 그대로 이어받지(#107) 않습니다. 같은 Revision을 다시 게시하는 경우에는 이 강등 로직이 적용되지 않고 Payload 값이 그대로 반영됩니다. `.github/workflows/publish-project-status.yml`은 이 값을 신선하게 검증했을 때만 채우도록 선택적 `security_evidence`/`runtime_evidence` Input을 제공하며, 비워두면 Payload에서 생략되어 Revision이 바뀔 때 위 강등 로직의 대상이 됩니다. `evidence.issue`/`evidence.pull_request`는 Revision에 귀속되지 않는 추적 링크이므로 Payload에 키가 없으면 이전 값을 유지하고(#203), Payload가 값을 명시하면(`null` 포함, 의도적 unlink) 그 값이 우선합니다.
 
 ## Status PR 정책
 

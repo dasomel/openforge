@@ -100,6 +100,8 @@ Minimum example:
 
 The schema permits repositories to report the evidence they actually have. It must not invent a stronger evidence class merely to obtain a green portfolio status.
 
+`evidence.issue` and `evidence.pull_request` are tracking links, not revision-bound evidence: when a status payload omits the key, `templates/scripts/apply-portfolio-status.py` keeps the previously recorded value (#203); an explicit value in the payload, including `null` for a deliberate unlink, wins.
+
 ## Status PR policy
 
 Recommended title:

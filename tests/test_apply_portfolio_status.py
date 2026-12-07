@@ -248,6 +248,38 @@ class ApplyStatusUpdateTests(unittest.TestCase):
         self.assertEqual(status_update["capabilities"], {})
 
 
+class ApplyStatusIssueReferenceTests(unittest.TestCase):
+    """#203 AC5: existing issue/PR references survive a status refresh whose payload omits them."""
+
+    def old_with_refs(self) -> dict[str, Any]:
+        old = make_old_status()
+        old["evidence"]["issue"] = 114
+        old["evidence"]["pull_request"] = 120
+        return old
+
+    def test_omitted_references_are_carried_forward(self):
+        status_update, _ = apply_status.apply_status_update(self.old_with_refs(), make_payload())
+        self.assertEqual(status_update["evidence"]["issue"], 114)
+        self.assertEqual(status_update["evidence"]["pull_request"], 120)
+
+    def test_explicit_payload_reference_overrides_old(self):
+        payload = make_payload(evidence={"commit": "deadbeef" * 5, "ci": "pass", "issue": 200, "pull_request": 201})
+        status_update, _ = apply_status.apply_status_update(self.old_with_refs(), payload)
+        self.assertEqual(status_update["evidence"]["issue"], 200)
+        self.assertEqual(status_update["evidence"]["pull_request"], 201)
+
+    def test_explicit_null_unlinks_reference(self):
+        payload = make_payload(evidence={"commit": "deadbeef" * 5, "ci": "pass", "issue": None})
+        status_update, _ = apply_status.apply_status_update(self.old_with_refs(), payload)
+        self.assertIsNone(status_update["evidence"]["issue"])
+        self.assertEqual(status_update["evidence"]["pull_request"], 120)
+
+    def test_no_old_status_invents_no_references(self):
+        status_update, _ = apply_status.apply_status_update(None, make_payload())
+        self.assertNotIn("issue", status_update["evidence"])
+        self.assertNotIn("pull_request", status_update["evidence"])
+
+
 class ApplyPortfolioStatusCliTests(unittest.TestCase):
     """Exercises main()/write() against temp copies of a synthetic registry (module globals
     are monkeypatched for the duration of each test) so nothing under portfolio/*.json is ever
