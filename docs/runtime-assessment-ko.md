@@ -5,18 +5,21 @@ OpenForge L3는 실행 중인 Kubernetes 플랫폼의 실제 상태를 읽어 �
 ## 실행
 
 ```bash
-openforge . --runtime
-openforge . --runtime --kube-context my-cluster
-openforge . --runtime --kube-context my-cluster --namespace production
-openforge . --runtime --format json --output openforge-runtime.json
+openforge assess . --runtime
+openforge assess . --runtime --kube-context my-cluster
+openforge assess . --runtime --kube-context my-cluster --namespace production
+openforge assess . --runtime --format json --output openforge-runtime.json
 ```
 
-L3 v0.6는 `kubectl`을 read-only transport로 사용합니다. 대상 kubeconfig/context가 접근 가능해야 하며 OpenForge는 리소스 생성, 수정, 삭제 명령을 실행하지 않습니다.
+Subcommand 없는 기존 형식(`openforge . --runtime`)도 계속 지원합니다.
+
+L3는 `kubectl`을 read-only transport로 사용합니다. 대상 kubeconfig/context가 접근 가능해야 하며 OpenForge는 리소스 생성, 수정, 삭제 명령을 실행하지 않습니다.
 
 ## 현재 진단 항목
 
 | Rule | 영역 | Evidence |
 |---|---|---|
+| RT-000 | Runtime | `--runtime` 미지정 시 핵심 runtime 진단을 대표하는 `SKIP` finding |
 | RT-001 | Runtime Availability | 모든 Node의 Ready condition |
 | RT-002 | Runtime Availability | Deployment/StatefulSet/DaemonSet desired 대비 available/ready |
 | RT-003 | Runtime Reliability | workload container의 readiness/liveness/startup probe |
@@ -33,6 +36,26 @@ L3 v0.6는 `kubectl`을 read-only transport로 사용합니다. 대상 kubeconfi
 | RT-014 | Runtime Observability | Prometheus Operator Prometheus 인스턴스 desired/available replica 상태 |
 | RT-015 | Runtime GitOps | Argo CD Application sync/health 및 Flux Kustomization/HelmRelease Ready 상태 |
 | RT-016 | Runtime Recovery | Velero Restore의 최근 성공 완료 evidence와 30일 restore-drill 임계치 |
+| RT-017 | Runtime Observability | Prometheus Operator Prometheus pod의 `/api/v1/targets` 기준 scrape target `up` 비율 |
+| RT-018 | Runtime Observability | Prometheus Operator Alertmanager desired/available replica 상태 ([상세](runtime-alertmanager-health.md)) |
+| RT-019 | Runtime Storage | StorageClass의 CSI provisioner에 대한 CSIDriver 등록과 VolumeAttachment attach 상태 ([상세](runtime-csi-health.md)) |
+| RT-020 | Runtime Storage | Ready Node마다 CSINode에 CSI node plugin 등록 여부 |
+| RT-021 | Runtime Recovery | `--post-restore-spec`에 선언된 GET-only Service probe 성공 여부 ([상세](runtime-post-restore-verification.md)) |
+| RT-022 | Runtime Scheduling | scheduler 제약으로 Pending 상태에 묶인 Pod |
+| RT-023 | Runtime Capacity | Node의 MemoryPressure/DiskPressure/PIDPressure/NetworkUnavailable condition |
+| RT-024 | Runtime Availability | 복제 Deployment/StatefulSet의 topologySpreadConstraints 또는 Pod anti-affinity coverage |
+| RT-025 | Runtime Stability | container restart 5회 이상 또는 OOMKilled evidence |
+| RT-026 | Runtime Saturation | `metrics.k8s.io` 기준 container CPU/memory 사용량의 limit 대비 90% 임계치 |
+| RT-027 | Runtime Capacity | `metrics.k8s.io` 기준 Node CPU/memory 사용량의 allocatable 대비 85% 임계치 |
+| RT-028 | Runtime Autoscaling | HorizontalPodAutoscaler `AbleToScale`/`ScalingActive` condition |
+| RT-029 | Runtime Autoscaling | HPA current replicas가 desired replicas를 충족하는지 |
+| RT-030 | Runtime Autoscaling | HPA가 `ScalingLimited` 없이 current/desired replicas를 maxReplicas 미만으로 유지하는지 |
+| RT-031 | Runtime Rollout Safety | Deployment `Progressing` condition과 `ProgressDeadlineExceeded` |
+| RT-032 | Runtime Rollout Safety | Deployment unavailable replica 존재 여부 |
+| RT-033 | Runtime Rollout Safety | RollingUpdate 전략과 `maxUnavailable`/`maxSurge` 명시 여부 |
+| RT-034 | Runtime Workload Health | Deployment observedGeneration과 rollout revision annotation |
+| RT-035 | Runtime Workload Health | StatefulSet ready replica, observedGeneration, current/update revision 수렴 |
+| RT-036 | Runtime Workload Health | Job/CronJob의 실패 없는 실행 상태 |
 
 `--namespace`를 지정하지 않으면 namespaced workload/PVC/Certificate/Backup 진단은 전체 namespace를 대상으로 합니다. Node와 cluster-scoped RBAC 진단은 항상 cluster scope입니다. RT-014~016은 provider 리소스를 전체 클러스터 범위에서 탐지합니다.
 
@@ -133,4 +156,4 @@ latest_completed_restore=velero/monthly-drill age_hours=120 threshold_hours=720
 
 RT-011은 PVC/PV binding 건강 상태를 우선 평가합니다. RT-012~016은 provider-specific evidence adapter를 사용하되 provider 미사용 자체를 실패로 간주하지 않습니다. 향후 동일 evidence semantics 아래 다른 certificate, backup, observability, GitOps, recovery provider를 adapter 방식으로 추가할 수 있습니다.
 
-다음 후보는 Prometheus target coverage/health, Alertmanager delivery health, StorageClass/CSI controller health, post-restore functional verification입니다.
+이전 후속 후보였던 Prometheus target health(RT-017), Alertmanager health(RT-018), CSI storage health(RT-019, RT-020), post-restore functional verification(RT-021)은 구현되었습니다.

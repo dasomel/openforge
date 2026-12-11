@@ -16,10 +16,12 @@ The deterministic assessment does not depend on an AI model, external SaaS, or s
 ## Usage
 
 ```bash
-openforge .
-openforge . --format json --output openforge-assessment.json
-openforge . --fail-under 70
+openforge assess .
+openforge assess . --format json --output openforge-assessment.json
+openforge assess . --fail-under 70
 ```
+
+The legacy form without the subcommand (`openforge .`) remains supported and accepts the same options.
 
 ## Evidence layers
 
@@ -29,11 +31,11 @@ The MVP evaluates repository artifacts and configuration, including documentatio
 
 ### L2 — Execution Evidence
 
-Future execution rules should verify that declared controls actually work, for example build, unit/integration tests, lint/static analysis, Helm rendering, Kubernetes manifest validation, SBOM generation, vulnerability scanning and reproducibility checks.
+Opt-in with `--run-execution`. Trusted built-in probes verify that declared controls actually work: build, test and lint for Rust (`EXE-RUST-*`) and Go (`EXE-GO-*`) projects. Without the flag, execution findings are reported as `SKIP` and excluded from the score. See [Execution Evidence](execution-evidence.md). Further probes, such as Helm rendering, Kubernetes manifest validation, SBOM generation, vulnerability scanning and reproducibility checks, are not implemented yet.
 
 ### L3 — Runtime Evidence
 
-When cluster access is explicitly available, runtime assessment can cover workload availability, effective RBAC and NetworkPolicy behavior, resource pressure, storage, backup/restore, certificate expiry, observability coverage, GitOps drift, deprecated APIs and disruption tolerance.
+Opt-in with `--runtime` (optionally `--kube-context` and `--namespace`). Read-only Kubernetes rules `RT-001`–`RT-036` cover workload availability, probes and resources, PDB and NetworkPolicy coverage, effective RBAC and Pod security risks, scheduling and resource pressure, autoscaling and rollout health, storage and CSI, certificate expiry, backup/restore and post-restore probes, observability, GitOps drift and deprecated APIs. Without the flag, runtime findings are reported as `SKIP` (`RT-000` stands in for the core node and workload checks) and excluded from the score. See [Kubernetes Runtime Assessment](runtime-assessment-ko.md) (Korean) for the rule list.
 
 Repository maturity and runtime maturity should remain separate dimensions where mixing them would hide evidence boundaries.
 
@@ -97,7 +99,7 @@ Provider integration should remain optional. The default assessment must require
 
 ## Project profiles and applicability
 
-A single rule set cannot accurately require identical controls from every project archetype. Future profiles may include generic OSS, library/SDK, CLI/developer tool, desktop application, web service, Kubernetes operator/controller, platform portal, infrastructure/IaC, and data/AI platform.
+A single rule set cannot accurately require identical controls from every project archetype. Built-in `--profile` presets (`production`, `kubernetes-platform`, `repository`, `oss-library`) and `--policy` files with time-bounded waivers are implemented; see [Assessment Profiles](assessment-profiles.md) and [Assessment Policy](assessment-policy.md). Further profiles may include desktop application, web service, Kubernetes operator/controller, platform portal, infrastructure/IaC, and data/AI platform.
 
 Profile-aware applicability and machine-readable waivers should be deterministic inputs to the rule engine rather than AI scoring decisions.
 
