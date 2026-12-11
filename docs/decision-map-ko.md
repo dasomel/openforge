@@ -20,6 +20,10 @@
 | [0010](adr/0010-reusable-templates-are-adaptable-baselines-ko.md) | Template은 Adaptable Baseline | [Repository Standard](repository-ko.md) | `templates/` Catalog, Placeholder/Adaptation Guidance |
 | [0011](adr/0011-ci-resilience-must-not-encourage-security-bypass-ko.md) | CI Resilience가 Assurance를 유지 | [CI Resilience](ci-resilience-ko.md), [CI Security](ci-security-ko.md) | Degraded-state/Fallback Handling, Security Exception Path |
 | [0012](adr/0012-document-and-time-bound-intentional-exceptions-ko.md) | Intentional Exception 문서화 및 재검토 | [Security Exceptions](security-exceptions-ko.md), [Maintainer Governance](maintainer-governance-ko.md) | Expiry/Review Field, `DESIGN.md` Deviation Table, Change Record |
+| [0013](adr/0013-bind-agent-authority-to-canonical-resolved-invocations-ko.md) | Agent 권한·승인·Sandbox Enforcement·Evidence를 하나의 Canonical Resolved Invocation에 바인딩 | [Agent Execution Security](agent-execution-security-ko.md), [Agent Engineering](agent-engineering-ko.md) | Vendor-neutral Contract, 저장소별 PDP·Grant Issuer/Signer·PEP·Evidence 소유 (Narwhal, KubeMetal, Beluga, kube-ready-box 적용 Issue) |
+| [0014](adr/0014-standardize-kubernetes-zero-trust-security-baseline-ko.md) | 계층형 Kubernetes Zero Trust Security Baseline | [Kubernetes Zero Trust Security Baseline](kubernetes-zero-trust-security-baseline-ko.md), [Security](security-ko.md) | `templates/kubernetes/security/`, [2026-09 적용 기록](kubernetes-zero-trust-adoption-2026-09.md) |
+| [0015](adr/0015-use-short-lived-change-packages-for-high-risk-work-ko.md) | 고위험 작업에 Risk-scaled 단기 Change Package 사용 | [변경 관리](change-management-ko.md), [Agent Engineering](agent-engineering-ko.md) | `templates/change/`, PR Template Change Contract, Feature Request Issue Template |
+| [0016](adr/0016-agent-skill-registry-ko.md) | Agent Skill Registry를 Reference Catalog로 운영, MCP 보류 | [Agent Skills](agent-skills-ko.md), [Plugin Supply Chain](plugin-supply-chain-ko.md), [Skill Catalog](skill-catalog-ko.md), [Skill Distribution](skill-distribution-ko.md) | `portfolio/skill-catalog.json`, `templates/scripts/validate-skill-catalog.py`, `templates/scripts/skill-install.py` |
 
 ## Audit 사용법
 

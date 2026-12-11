@@ -1,6 +1,6 @@
 # Current Implementation Status
 
-Last verified: 2026-09-24 against `main`.
+Last verified: 2026-12-11 against `main`.
 
 OpenForge is no longer only a collection of prose standards. The repository now contains executable portfolio-governance machinery, reusable engineering templates, ADR discipline, design-system guidance and adoption evidence from active OSS repositories.
 
@@ -26,7 +26,7 @@ OpenForge currently documents shared standards for:
 
 ## ADR and decision governance
 
-Durable cross-project decisions are recorded as ADRs and linked to standards/templates rather than being buried in implementation history. `docs/adr/` currently holds 15 canonical decisions (0001-0015); `templates/scripts/generate-portfolio.py` fails its `--check` if `portfolio/projects.json`'s `portfolio.adr_count` drifts from the files on disk (`count_english_adrs`).
+Durable cross-project decisions are recorded as ADRs and linked to standards/templates rather than being buried in implementation history. `docs/adr/` currently holds 16 canonical decisions (0001-0016); `templates/scripts/generate-portfolio.py` fails its `--check` if `portfolio/projects.json`'s `portfolio.adr_count` drifts from the files on disk (`count_english_adrs`).
 
 ```text
 ADR -> Standard -> Template / CI / Policy -> Adoption record / Issue / PR
@@ -47,7 +47,7 @@ A portable portfolio audit engine is implemented under the reusable template/scr
 - actionable gap-issue generation
 - parser/false-positive regression fixtures
 
-`portfolio/projects.json` registers 15 repositories (`portfolio.standard_metrics: 35`); the scored table in `docs/portfolio-scorecard.md` covers 14 of them, since Siqoq is registered with `role: "experiment"` and `adoption_percent: null` and is not yet scored. The registry-bound portfolio adoption figure is 61.6% (`portfolio/dashboard.json` → `portfolio.adoption_percent`, from revision-bound `portfolio/projects.json` evidence); it is an evidence snapshot, not a permanent target. The 70.6% in `docs/portfolio-scorecard.md` is a separate audit baseline across the 14 scored repositories and is not the dashboard figure.
+`portfolio/projects.json` registers 13 repositories (`portfolio.standard_metrics: 35`); the scored table in `docs/portfolio-scorecard.md` covers 12 of them, since Siqoq is registered with `role: "experiment"` and `adoption_percent: null` and is not yet scored. The registry-bound portfolio adoption figure is 61.6% (`portfolio/dashboard.json` → `portfolio.adoption_percent`, from revision-bound `portfolio/projects.json` evidence); it is an evidence snapshot, not a permanent target. The 74.0% in `docs/portfolio-scorecard.md` is a separate audit baseline across the 12 scored repositories (the 2026-08-27 audit run in `docs/portfolio-audit-report.json`, restricted to repositories still in the registry) and is not the dashboard figure.
 
 ## Branch / repository governance
 
@@ -73,15 +73,17 @@ Agent context is treated as engineering input, not free-form prompt text. Implem
 
 The Agent Skills standard is implemented: `docs/agent-skills.md` / `-ko.md` define a canonical `.agents/skills/` layout (one editable copy per skill; runtime-specific copies are generated or linked, never hand-diverged), an `openforge-maturity` lifecycle (`draft` -> `verified` -> `stable`, plus `deprecated`), and a `.agents/skill-evals/<skill-name>.json` verification-evidence convention (schema in `templates/agent-skill-verification.json`) that gates `verified` on a fresh-session replay with recorded evidence rather than a self-report. `templates/scripts/audit-agent-skills.py` audits skills for duplication, missing maturity and missing evidence.
 
-A revision-bound agent engineering audit runs across the portfolio: `templates/scripts/audit-agent-engineering.py` inspects each repository's own pinned revision for deterministic controls (formatting/lint/tests/static-analysis/security-policy/generated-files), Agent Skills maturity and false-green findings; `templates/scripts/generate-agent-audit-matrix.py` renders the results to `docs/agent-audit-matrix.md` / `-ko.md`; `portfolio/agent-audit.json` is the generated data source; `.github/workflows/refresh-agent-audit.yml` refreshes it on a schedule and on policy change. The current snapshot covers 11 repositories and 24 canonical Agent Skills: 10 `verified`, 6 `draft`, and 8 with unspecified maturity; 6 mature skills have evidence. It records 15 false-green findings across 9 repositories, 2 swallowed-validator findings across all 11 measured repositories, and repository-local agent contract gates in 2 repositories. See the generated [audit matrix](agent-audit-matrix.md) for revision-bound detail.
+A revision-bound agent engineering audit runs across the portfolio: `templates/scripts/audit-agent-engineering.py` inspects each repository's own pinned revision for deterministic controls (formatting/lint/tests/static-analysis/security-policy/generated-files), Agent Skills maturity and false-green findings; `templates/scripts/generate-agent-audit-matrix.py` renders the results to `docs/agent-audit-matrix.md` / `-ko.md`; `portfolio/agent-audit.json` is the generated data source; `.github/workflows/refresh-agent-audit.yml` refreshes it on a schedule and on policy change. The current snapshot covers 9 repositories and 21 canonical Agent Skills: 12 `verified` and 9 `draft`, none with unspecified maturity; all 12 mature skills have evidence. It records 7 false-green findings across 7 repositories, 0 swallowed-validator findings across all 9 measured repositories, and repository-local agent contract gates in 2 repositories. See the generated [audit matrix](agent-audit-matrix.md) for revision-bound detail.
 
-A repository-local agent contract gate uses `audit-agent-skills.py --strict` to escalate the codes in `STRICT_CONTRACT_CODES` to fail-closed exit status instead of the default report-only severities; `templates/github/agent-contract-gate.yml` is the reusable caller workflow and `.github/workflows/agent-contract-gate.yml` its callee. `detect_local_agent_gate` in `audit-agent-engineering.py` detects whether a repository wires this into its own CI, surfaced as the `local_agent_ci_gate` field and the "Local gate" column in the audit matrix. The current audit detects this gate in 2 of 11 scanned repositories. OpenForge runs it on itself via the `agent-contract` job in `.github/workflows/ci.yml`.
+A repository-local agent contract gate uses `audit-agent-skills.py --strict` to escalate the codes in `STRICT_CONTRACT_CODES` to fail-closed exit status instead of the default report-only severities; `templates/github/agent-contract-gate.yml` is the reusable caller workflow and `.github/workflows/agent-contract-gate.yml` its callee. `detect_local_agent_gate` in `audit-agent-engineering.py` detects whether a repository wires this into its own CI, surfaced as the `local_agent_ci_gate` field and the "Local gate" column in the audit matrix. The current audit detects this gate in 2 of 9 scanned repositories. OpenForge runs it on itself via the `agent-contract` job in `.github/workflows/ci.yml`.
 
-The audit also models the second false-green class — an executable owner that runs and has its verdict discarded. `templates/scripts/swallowed_failure_detector.py` reports `|| true`, `|| :`, `|| exit 0`, make's `-` recipe prefix, step- and job-level `continue-on-error: true`, and `set +e` over a validator whose status is never read, classifying the program rather than the idiom so that `grep ... || true` and cleanup or probe commands are not reported. The current revision-bound scan records 2 findings across 11 measured repositories. Validators invoked through a third-party action (`uses:`) and commands assembled from variables at runtime are outside what it can classify.
+The audit also models the second false-green class — an executable owner that runs and has its verdict discarded. `templates/scripts/swallowed_failure_detector.py` reports `|| true`, `|| :`, `|| exit 0`, make's `-` recipe prefix, step- and job-level `continue-on-error: true`, and `set +e` over a validator whose status is never read, classifying the program rather than the idiom so that `grep ... || true` and cleanup or probe commands are not reported. The current revision-bound scan records 0 findings across 9 measured repositories. Validators invoked through a third-party action (`uses:`) and commands assembled from variables at runtime are outside what it can classify.
+
+ADR-0016 (`docs/adr/0016-agent-skill-registry.md`) adds an Agent Skill Registry. Phase 1 is an informational reference catalog, `portfolio/skill-catalog.json` (schema `schemas/skill-catalog-v1.schema.json`, validated offline by `templates/scripts/validate-skill-catalog.py`), that pins skills owned by other repositories by commit and digest without copying them; it currently lists 2 entries. Phase 2 is a maintainer-run proof of concept, `templates/scripts/skill-install.py`, that installs, updates, rolls back and verifies pinned skills in one target repository; nothing runs it automatically. See `docs/skill-catalog.md` and `docs/skill-distribution.md`. MCP access (Phase 3) remains deferred.
 
 ## Maintenance and lifecycle governance
 
-`portfolio/maintenance.json` is a maintenance/lifecycle registry (ownership, blast radius, exit-review requirements) validated by `templates/scripts/validate-portfolio-maintenance.py`; `docs/portfolio-maintenance.md` / `-ko.md` document the governance rule. Current registry state (`validate-portfolio-maintenance.py` output): `projects=15 owned=15 high-blast-radius=3 exit-review-required=15`.
+`portfolio/maintenance.json` is a maintenance/lifecycle registry (ownership, blast radius, exit-review requirements) validated by `templates/scripts/validate-portfolio-maintenance.py`; `docs/portfolio-maintenance.md` / `-ko.md` document the governance rule. Current registry state (`validate-portfolio-maintenance.py` output): `projects=13 owned=13 high-blast-radius=2 exit-review-required=13`.
 
 ## Documentation freshness rule
 
@@ -113,9 +115,9 @@ OpenForge standards have already been applied to active repositories including N
 
 These are open, not implemented, and should not be described otherwise:
 
-- **Status publication is verified for one caller.** Beluga Manager's `OPENFORGE_STATUS_TOKEN` successfully opened an OpenForge status PR and passed all 16 checks. The other eight priority caller repositories still need their own credential configured and an end-to-end run (issue #39).
-- **Some Agent Skills remain unverified or need more evidence.** The current snapshot records 10 `verified` skills with 6 mature skills backed by evidence, 6 `draft`, and 8 with unspecified maturity. Fresh-session replay, edge-case and real-runtime gaps remain project-owned; maturity must not be inferred from this aggregate snapshot (issue #54).
-- **Repository-local agent contract gate adoption is partial.** The revision-bound audit detects gates in 2 of 11 repositories. The remaining repositories should adopt or explicitly assess this control as their owning issues and rollout work allow.
+- **Status publication is verified for one caller.** Beluga Manager's `OPENFORGE_STATUS_TOKEN` successfully opened an OpenForge status PR and passed all 16 checks; Beluga Manager has since been retired from the registry. The other eight priority caller repositories still need their own credential configured and an end-to-end run (issue #39).
+- **Some Agent Skills remain unverified or need more evidence.** The current snapshot records 12 `verified` skills, all backed by evidence, and 9 `draft`. Fresh-session replay, edge-case and real-runtime gaps remain project-owned; maturity must not be inferred from this aggregate snapshot (issue #54).
+- **Repository-local agent contract gate adoption is partial.** The revision-bound audit detects gates in 2 of 9 repositories. The remaining repositories should adopt or explicitly assess this control as their owning issues and rollout work allow.
 
 ## Related evidence
 
@@ -123,8 +125,11 @@ These are open, not implemented, and should not be described otherwise:
 - `docs/adr/README.md`
 - `docs/adr/0013-bind-agent-authority-to-canonical-resolved-invocations.md`
 - `docs/adr/0014-standardize-kubernetes-zero-trust-security-baseline.md`
+- `docs/adr/0016-agent-skill-registry.md`
 - `docs/agent-engineering.md`
 - `docs/agent-skills.md`
+- `docs/skill-catalog.md`
+- `docs/skill-distribution.md`
 - `docs/agent-audit-matrix.md`
 - `docs/documentation-freshness.md`
 - `docs/portfolio-maintenance.md`

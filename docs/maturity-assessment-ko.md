@@ -16,20 +16,22 @@ OpenForge Maturity Assessment는 OSS 프로젝트와 플랫폼의 Engineering Ma
 ## 기본 실행
 
 ```bash
-openforge .
+openforge assess .
 ```
 
 JSON 결과:
 
 ```bash
-openforge . --format json --output openforge-assessment.json
+openforge assess . --format json --output openforge-assessment.json
 ```
 
 CI threshold:
 
 ```bash
-openforge . --fail-under 70
+openforge assess . --fail-under 70
 ```
+
+Subcommand 없는 기존 형식(`openforge .`)도 동일한 옵션으로 계속 지원합니다.
 
 ## 진단 계층
 
@@ -50,13 +52,16 @@ openforge . --fail-under 70
 
 ### L2 — Execution Evidence
 
-향후 단계에서는 선언이 존재하는지만 확인하지 않고 실제 실행 결과를 증거로 사용합니다.
+`--run-execution`으로 opt-in합니다. 선언이 존재하는지만 확인하지 않고 trusted built-in probe의 실제 실행 결과를 증거로 사용합니다.
 
-예:
+현재 구현:
 
-- build
-- unit/integration test
-- lint/static analysis
+- Rust(`EXE-RUST-*`), Go(`EXE-GO-*`) 프로젝트의 build / test / lint
+
+옵션이 없으면 execution finding은 `SKIP`으로 기록되고 점수에서 제외됩니다. 자세한 내용은 [Execution Evidence](execution-evidence-ko.md)를 참고하세요.
+
+아직 구현되지 않은 후속 후보:
+
 - Helm render
 - Kubernetes manifest validation
 - SBOM generation
@@ -65,16 +70,17 @@ openforge . --fail-under 70
 
 ### L3 — Runtime Evidence
 
-클러스터 접근이 허용된 경우 실제 runtime 상태를 진단합니다.
+`--runtime`으로 opt-in합니다(필요 시 `--kube-context`, `--namespace`). 클러스터 접근이 허용된 경우 read-only Kubernetes 규칙 `RT-001`~`RT-036`으로 실제 runtime 상태를 진단합니다. 옵션이 없으면 runtime finding은 `SKIP`(핵심 node/workload 진단은 `RT-000`으로 대표)으로 기록되고 점수에서 제외됩니다. 전체 규칙 목록은 [Kubernetes Runtime Assessment](runtime-assessment-ko.md)를 참고하세요.
 
-예:
+진단 범위:
 
 - workload availability
-- probes and restart behavior
-- RBAC
-- NetworkPolicy effective behavior
-- resource pressure
-- storage and backup/restore
+- probes / resources and restart behavior
+- PodDisruptionBudget / NetworkPolicy selector coverage
+- RBAC and Pod security risk
+- scheduling and resource pressure
+- autoscaling and rollout health
+- storage / CSI and backup/restore, post-restore probe
 - certificate expiry
 - observability coverage
 - GitOps drift
@@ -174,11 +180,10 @@ Provider integration은 optional feature로 유지하며, 기본 `openforge asse
 
 예를 들어 library에 Kubernetes PDB를 요구하거나 desktop application에 NetworkPolicy를 요구하는 것은 적절하지 않습니다.
 
-향후 ruleset은 다음 profile을 지원하는 방향으로 확장합니다.
+현재 built-in `--profile` preset(`production`, `kubernetes-platform`, `repository`, `oss-library`)과 기한이 있는 waiver를 담는 `--policy` 파일을 지원합니다. 자세한 내용은 [Assessment Profiles](assessment-profiles.md)와 [Assessment Policy](assessment-policy.md)를 참고하세요.
 
-- generic OSS
-- library / SDK
-- CLI / developer tool
+향후 ruleset은 다음 profile을 추가로 지원하는 방향으로 확장합니다.
+
 - desktop application
 - web service
 - Kubernetes operator/controller

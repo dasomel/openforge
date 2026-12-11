@@ -15,13 +15,13 @@ These are **reference metrics, not mandatory universal thresholds**. A project m
 | Documentation | English README | 1 | All mature repositories | `README.md` |
 | Documentation | Korean README | 1 | Current dasomel OSS direction | `README-ko.md` |
 | Documentation | Language-paired docs | 100% applicable docs | English canonical + `-ko.md` | CI/documentation audit |
-| Documentation | Architecture document | 1 | Narwhal / Narwhal Portal | `docs/architecture*.md` |
+| Documentation | Architecture document | 1 | ClusterDeck / nfs-quota-agent | `docs/architecture*.md` |
 | Documentation | Development guide | 1 | Multiple active repositories | `docs/development*.md` |
 | Documentation | Release guide | 1 | Release-oriented repositories | `RELEASING*.md` |
 | Documentation | Version inventory | 1 for platform projects | Narwhal-style practice | `VERSIONS.md` |
 | Documentation | Lessons / mistakes log | Recommended | Narwhal / KubeMetal practice | `lessons-log*.md` / `mistakes-log*.md` |
 | Documentation | Freshness snapshot | 1 | Opt-in: current-state claims bound to `main` | `docs/IMPLEMENTATION-STATUS.md` with dated `main` snapshot |
-| Architecture | ADR process | 1 | OpenForge / Narwhal Portal practice | `docs/adr/` |
+| Architecture | ADR process | 1 | OpenForge / KubeMetal practice | `docs/adr/` |
 | Architecture | Decision management standard | Recommended for multi-project standards | OpenForge | `docs/decision-management*.md` |
 | Architecture | ADR English/Korean pairs | 100% user-facing ADRs | OpenForge | ADR CI validation |
 | Architecture | Decision map / traceability | Recommended for standards repositories | OpenForge | `docs/decision-map*.md` |
@@ -52,9 +52,9 @@ These are **reference metrics, not mandatory universal thresholds**. A project m
 | Release | Release workflow | Recommended | KubeMetal / active projects | `.github/workflows/` |
 | Release | Artifact verification | Recommended | Supply-chain standard | digest/SBOM/provenance |
 | Configuration | `.env.example` | Required when env config exists | ldapium practice | `.env.example` |
-| Localization | UI i18n | Required for UI projects | Beluga Manager direction | locale resources |
-| Localization | `en-US` | 1 | Beluga Manager standard | locale resources |
-| Localization | `ko-KR` | 1 | Beluga Manager standard | locale resources |
+| Localization | UI i18n | Required for UI projects | dasomel.github.io practice | locale resources |
+| Localization | `en-US` | 1 | OpenForge i18n standard | locale resources |
+| Localization | `ko-KR` | 1 | OpenForge i18n standard | locale resources |
 
 ## 3. Scoring
 
@@ -82,12 +82,12 @@ The matrix is informed by existing repositories rather than invented from scratc
 
 - `openforge` — cross-project ADR governance, bilingual decision history, CI validation, standards/templates traceability
 - `narwhal` — platform architecture, versions, lessons, AI instructions, release/deployment documentation
-- `narwhal-portal` — ADR, roadmap, design system, AI instructions
 - `nfs-quota-agent` — bilingual documentation and development/release conventions
 - `kube-ready-box` — bilingual README and AI/skill guidance
 - `kubemetal` — Makefile, release workflow, mistakes log, AI instructions
 - `ldapium` — security/release files, `.env.example`, PR standards, Scorecard-oriented supply-chain checks
-- `beluga-manager` — bilingual documentation, unified domain/API architecture, i18n-first UI policy
+- `clusterdeck` — dedicated architecture document and ADR records
+- `dasomel.github.io` — UI locale resources and ADR records
 
 ## 5. How to Use This Matrix
 
