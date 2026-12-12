@@ -124,6 +124,17 @@ class CoolingTests(unittest.TestCase):
     def test_expired_allowance_fails(self):
         self.assertEqual(self.run_main(LOCK, fake_fetch, "--allow", "fresh-crate@2.0.0:2026-12-05"), 1)
 
+    def test_expired_allowance_for_matured_version_only_warns(self):
+        import contextlib
+        import io
+
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = self.run_main(CLEAN_LOCK, fake_fetch, "--allow", "old-crate2@2.0.0:2026-12-05")
+        self.assertEqual(code, 0)
+        self.assertIn("warning: expired allowance old-crate2@2.0.0", err.getvalue())
+        self.assertIn("remove it", err.getvalue())
+
     def test_unused_allowance_fails(self):
         self.assertEqual(self.run_main(CLEAN_LOCK, fake_fetch, "--allow", "ghost@1.0.0:2027-01-01"), 1)
 

@@ -37,11 +37,9 @@ Cooling은 vulnerability scan을 대신하지 않습니다. 긴급 보안 업데
 
 ### 이 저장소의 Rust
 
-`Cargo.lock`을 커밋하며 이것이 유일한 resolution입니다. CI와 release 빌드는 `--locked`를 사용하므로 `Cargo.toml`과 lockfile이 어긋나면 빌드가 실패합니다. 업데이트는 14일 `cooldown`이 적용된 Dependabot PR로 들어오며 semver-major 업데이트는 제외합니다. `scripts/check-cargo-cooling.py`는 lockfile의 모든 crates.io 버전이 14일 이상 지났는지 검사합니다. 위반, crates.io의 HTTP 오류 상태(429는 backoff 후 먼저 재시도), 해석할 수 없는 timestamp, 만료되었거나 lockfile에 없는 `--allow`가 있으면 종료 코드 1을, crates.io가 HTTP 응답을 주지 않을 때(DNS, 연결, timeout)만 3을 반환합니다. PR 또는 `main` push가 `Cargo.lock`을 바꾸면 `rust-quality` 작업에서 실행됩니다. 예외는 `--allow NAME@VERSION:YYYY-MM-DD`로 전달하며 날짜가 만료일입니다.
+`Cargo.lock`을 커밋하며 이것이 유일한 resolution입니다. CI와 release 빌드는 `--locked`를 사용하므로 `Cargo.toml`과 lockfile이 어긋나면 빌드가 실패합니다. 업데이트는 14일 `cooldown`이 적용된 Dependabot PR로 들어오며 semver-major 업데이트는 제외합니다. `scripts/check-cargo-cooling.py`는 lockfile의 모든 crates.io 버전이 14일 이상 지났는지 검사합니다. 위반, crates.io의 HTTP 오류 상태(429는 backoff 후 먼저 재시도), 해석할 수 없는 timestamp, lockfile에 없는 `--allow`, 만료되었는데 해당 버전이 아직 최소 기간을 채우지 못한 `--allow`가 있으면 종료 코드 1을, crates.io가 HTTP 응답을 주지 않을 때(DNS, 연결, timeout)만 3을 반환합니다. 만료된 `--allow`라도 해당 버전이 이미 최소 기간을 채웠다면 제거하라는 경고만 출력합니다. PR 또는 `main` push가 `Cargo.lock`을 바꾸면 `rust-quality` 작업에서 실행됩니다. 예외는 `--allow NAME@VERSION:YYYY-MM-DD`로 전달하며 날짜가 만료일입니다.
 
-활성 cooling 예외: 없음.
-
-종료된 cooling 예외 기록:
+Cooling 예외 기록:
 
 | 항목 | 내용 |
 | --- | --- |
@@ -51,7 +49,7 @@ Cooling은 vulnerability scan을 대신하지 않습니다. 긴급 보안 업데
 | 근거 | https://crates.io/api/v1/crates/pin-project-lite/versions |
 | 승인자 | 메인테이너 `dasomel`, PR #218의 리뷰와 머지를 통해 승인 |
 | Rollback 대상 | 0.2.19에 문제가 있으면 #218을 revert하거나 0.2.11/0.2.7 이전의 tokio/tower 버전으로 고정하고 이슈를 등록합니다 |
-| 재검토 일자 / 만료 | 2026-12-16. 종료: 0.2.19가 이날 14일 최소 기간을 채워 `ci.yml`에서 `--allow pin-project-lite@0.2.19:2026-12-16`을 제거했습니다 |
+| 재검토 일자 / 만료 | 2026-12-16 (`ci.yml`의 `--allow pin-project-lite@0.2.19:2026-12-16`). 0.2.19가 이날 14일 최소 기간을 채우며, 이후 만료된 예외는 경고만 내므로 `ci.yml`에서 제거합니다 |
 
 ## Dependency Update 검토
 
