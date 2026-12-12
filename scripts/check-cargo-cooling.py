@@ -2,7 +2,9 @@
 """Fail when a registry crate in Cargo.lock was published less than N days ago.
 
 Exit codes: 0 clean, 1 offenders, an HTTP error status from crates.io, a bad
-timestamp or an expired/unused --allow, 3 transport failure (no HTTP response).
+timestamp, an unused --allow or an expired --allow whose version is still too
+young, 3 transport failure (no HTTP response). An expired --allow whose version
+has since reached the minimum age only warns, so it can be removed at leisure.
 Only crates.io registry packages are checked; path and git sources are skipped.
 """
 import argparse
@@ -167,16 +169,19 @@ def main(argv=None, fetch=http_fetch, delay=DELAY_SECONDS, backoff=BACKOFF_SECON
     cache = load_cache(args.cache)
     locked = {f"{n}@{v}" for n, v in packages}
     problems = []
+    warnings = []
     allowed = set()
+    expired = {}
     for key, expiry in args.allow:
         if key not in locked:
             problems.append(f"unused allowance {key}: no such locked package")
         elif today > expiry:
-            problems.append(f"expired allowance {key}: expired {expiry.isoformat()}")
+            expired[key] = expiry
         else:
             allowed.add(key)
     try:
         offenders = check(packages, today, args.min_age_days, fetch=fetch, cache=cache, delay=delay, backoff=backoff)
+        too_young = {f"{o['name']}@{o['version']}" for o in offenders}
         offenders = [o for o in offenders if f"{o['name']}@{o['version']}" not in allowed]
     except NetworkError as exc:
         print(f"error: crates.io lookup failed: {exc}", file=sys.stderr)
@@ -189,6 +194,17 @@ def main(argv=None, fetch=http_fetch, delay=DELAY_SECONDS, backoff=BACKOFF_SECON
             cache.pop("__fetched__", None)
             Path(args.cache).write_text(json.dumps(cache, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
+    for key, expiry in sorted(expired.items()):
+        if key in too_young:
+            problems.append(f"expired allowance {key}: expired {expiry.isoformat()}")
+        else:
+            warnings.append(
+                f"expired allowance {key}: expired {expiry.isoformat()}, but the version is now at least "
+                f"{args.min_age_days} days old; remove it"
+            )
+
+    for warning in warnings:
+        print(f"warning: {warning}", file=sys.stderr)
     for problem in problems:
         print(f"error: {problem}", file=sys.stderr)
 
