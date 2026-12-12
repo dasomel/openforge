@@ -7,7 +7,7 @@
     "portfolio/maintenance.json",
     "portfolio/agent-audit.json"
   ],
-  "updated_at": "2026-11-22",
+  "updated_at": "2026-12-08",
   "portfolio": {
     "standard_metrics": 35,
     "standard_maturity_percent": 96.9,
@@ -377,8 +377,8 @@
         "evidence"
       ],
       "status": {
-        "revision": "52c2c3d21a8e6cd49579edc364c65bdc455ec69e",
-        "updated_at": "2026-11-22",
+        "revision": "4f20b2dc6fb1ef8c6af31bd28583367b4cfcf984",
+        "updated_at": "2026-12-08",
         "milestone": null,
         "progress_percent": null,
         "capabilities": {
@@ -450,8 +450,8 @@
         },
         "evidence": {
           "ci": "pass",
-          "commit": "52c2c3d21a8e6cd49579edc364c65bdc455ec69e",
-          "workflow": "https://github.com/dasomel/kube-ready-box/actions/runs/45039906622"
+          "commit": "4f20b2dc6fb1ef8c6af31bd28583367b4cfcf984",
+          "workflow": "https://github.com/dasomel/kube-ready-box/actions/runs/47960507211"
         }
       },
       "impact_score": 10,
