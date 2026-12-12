@@ -91,9 +91,8 @@ jobs:
       # D-L6: age-check the lockfile only when the PR or push changes it. Exit 1
       # (too young, HTTP error, expired/unused allowance) fails; exit 3 (no HTTP
       # response from crates.io) warns so an outage never blocks unrelated work.
-      # pin-project-lite 0.2.19 is the sole exception: every older release is
-      # yanked. Drop --allow once it is 14 days old (2026-12-16); the allowance
-      # expires then and fails the build if left behind.
+      # No cooling exceptions are active. Add one only as
+      # --allow NAME@VERSION:YYYY-MM-DD with a record in docs/supply-chain.md.
       - name: Check Cargo.lock cooling (14 days)
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
         env:
@@ -116,7 +115,7 @@ jobs:
             exit 0
           fi
           code=0
-          python3 scripts/check-cargo-cooling.py --allow pin-project-lite@0.2.19:2026-12-16 || code=$?
+          python3 scripts/check-cargo-cooling.py || code=$?
           if [ "$code" -eq 3 ]; then
             echo "::warning::crates.io unreachable; cooling check skipped"
           elif [ "$code" -ne 0 ]; then
