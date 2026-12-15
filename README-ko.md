@@ -91,6 +91,7 @@ Profile, applicability, 기간이 있는 waiver, baseline, compare/regression ga
 - [CI/CD Resilience Standard](docs/ci-resilience-ko.md)
 - [Change Management and Impact Analysis](docs/change-management-ko.md)
 - [Upgrade and Compatibility Engineering](docs/upgrade-compatibility-ko.md)
+- [포트폴리오 업그레이드 체계](docs/upgrade-system-ko.md)
 - [Reproducible Build](docs/reproducible-build-ko.md)
 - [Developer Environment Security](docs/developer-environment-security.md)
 - [AI-Assisted Engineering Security](docs/ai-engineering-security-ko.md)

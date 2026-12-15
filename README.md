@@ -97,6 +97,7 @@ See [Maturity Assessment](docs/maturity-assessment.md), [Assessment Profiles](do
 - [CI/CD Resilience Standard](docs/ci-resilience.md)
 - [Change Management and Impact Analysis](docs/change-management.md)
 - [Upgrade and Compatibility Engineering](docs/upgrade-compatibility.md)
+- [Portfolio Upgrade System](docs/upgrade-system.md)
 - [Reproducible Build](docs/reproducible-build.md)
 - [Developer Environment Security](docs/developer-environment-security.md)
 - [AI-Assisted Engineering Security](docs/ai-engineering-security.md)

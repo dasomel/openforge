@@ -31,3 +31,7 @@ previous version
 → artifact digest
 → rollback reference
 ```
+
+## 포트폴리오 업그레이드 체계
+
+저장소 전체 버전 matrix, 검사기, 업그레이드 주기는 [포트폴리오 업그레이드 체계](upgrade-system-ko.md)에 있습니다.
