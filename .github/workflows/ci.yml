@@ -208,6 +208,14 @@ jobs:
           set -euo pipefail
           python3 templates/scripts/validate-portfolio-maintenance.py
 
+      - name: Check portfolio version matrix (warn only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # EOL dates move with the wall clock, so pull requests only get annotations;
+          # strict enforcement is version-matrix-freshness.yml (docs/upgrade-system.md).
+          python3 templates/scripts/check-version-matrix.py --warn-only
+
       - name: Validate agent engineering audit matrix
         shell: bash
         run: |

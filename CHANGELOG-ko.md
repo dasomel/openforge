@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- 포트폴리오 버전 matrix(`portfolio/version-matrix.json`), 오프라인 검사기 `templates/scripts/check-version-matrix.py`(`ci.yml`은 warn-only, 매주 도는 `version-matrix-freshness.yml`은 strict), 한/영 [포트폴리오 업그레이드 체계](docs/upgrade-system-ko.md) 절차 추가
 - 의존성 (2026-12 갱신): 14일 cooling과 MSRV 1.85 범위 안에서 `Cargo.lock` minor/patch 갱신 (anyhow 1.0.105, clap 4.6.10, http 1.6.0, hyper 1.13.0, cc 1.12.0 등), Actions 고정 버전 `anthropics/claude-code-action` v1.0.291, `ontology-research.yml`의 `actions/upload-artifact` v7.0.2, `actions/setup-go` v7.1.0
 - Cargo.lock cooling 검사: 만료된 `--allow`는 해당 버전이 아직 최소 기간 미만일 때만 실패하고, 기간을 채운 뒤에는 경고만 출력. `pin-project-lite 0.2.19` 예외는 2026-12-16까지 유지
 - `Cargo.lock` 커밋, Rust 빌드·테스트 `--locked` 적용, 14일 cooldown의 Dependabot `cargo` 항목, lockfile release-age cooling을 검사하는 `scripts/check-cargo-cooling.py` 추가
