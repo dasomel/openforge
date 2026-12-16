@@ -138,6 +138,18 @@ enum OntologyCommand {
         #[command(flatten)]
         common: OntologyArgs,
     },
+    /// Write the wiki pages (generated facts; narrative blocks are kept) or check that they are current.
+    Export {
+        #[arg(long, help = "Output directory (default: <source-root>/wiki).")]
+        out: Option<PathBuf>,
+        #[arg(
+            long,
+            help = "Write nothing; exit 1 if a page would change or a stale page exists."
+        )]
+        check: bool,
+        #[command(flatten)]
+        common: OntologyArgs,
+    },
 }
 
 #[derive(Parser, Debug)]
@@ -181,7 +193,7 @@ enum Command {
         #[command(subcommand)]
         command: BaselineCommand,
     },
-    /// Portfolio ontology engine: validate, graph and impact (crates/openforge-ontology).
+    /// Portfolio ontology engine: validate, graph, impact and wiki export (crates/openforge-ontology).
     Ontology {
         #[command(subcommand)]
         command: OntologyCommand,
@@ -323,6 +335,9 @@ fn run_unified(cli: UnifiedCli) -> Result<i32> {
                     ImpactLevel::High => "high",
                 };
                 openforge_ontology::run_impact(&common.into(), &project, level)
+            }
+            OntologyCommand::Export { out, check, common } => {
+                openforge_ontology::run_export(&common.into(), out.as_ref(), check)
             }
         }),
         Command::Baseline { command } => match command {
