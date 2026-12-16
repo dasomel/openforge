@@ -22,8 +22,8 @@ English: [ontology.md](ontology.md)
 | `ontology/relations.json` | 관계 유형별 의미(방향, 역방향, 영향) |
 | `ontology/known-issues.json` | 현재 허용된 위반의 베이스라인 |
 | `ontology/schemas/*.schema.json` | 네 가지 파일 종류의 공개 계약 |
-| `crates/openforge-ontology/src/` | 엔진: 검증기, 그래프 검사, 영향 질의. `common.rs`에 스키마 해석기, 매핑 리더, 베이스라인 |
-| `crates/openforge-ontology/tests/` | 테스트(`rules.rs`, `mutations.rs`, `registry.rs`, `cli.rs`). 기대값은 요구사항에서 손으로 도출 |
+| `crates/openforge-ontology/src/` | 엔진: 검증기, 그래프 검사, 영향 질의, 위키 내보내기(`wiki.rs`). `common.rs`에 스키마 해석기, 매핑 리더, 베이스라인 |
+| `crates/openforge-ontology/tests/` | 테스트(`rules.rs`, `mutations.rs`, `registry.rs`, `cli.rs`, `wiki.rs`). 기대값은 요구사항에서 손으로 도출 |
 
 엔진은 루트 `openforge` 크레이트에 의존하지 않습니다. 레지스트리 파일은 개념 매핑에 선언된 경로로만, `--source-root`(기본값: 현재 디렉터리) 기준으로 읽습니다.
 
@@ -99,6 +99,17 @@ English: [ontology.md](ontology.md)
 ## 영향 질의
 
 `openforge ontology impact narwhal [--min-impact low|medium|high]`는 `narwhal`의 변경이 영향 전파 간선을 선언된 방향으로 따라 도달하는 프로젝트를 나열합니다. 각 행은 경로와 그 강도, 즉 경로에서 가장 약한 간선의 영향을 보여줍니다. 사슬은 가장 약한 고리만큼만 강하기 때문입니다(D21). `--min-impact`(기본 `low`, 모든 간선)보다 약한 간선은 건너뛰므로 더 약한 간선을 포함한 경로는 제외됩니다. 간선 뒤로 경로가 이어지려면 그 유형이 `transitive`여야 하며, 비전이 간선은 마지막 홉으로만 나타날 수 있습니다(D22). 프로젝트는 한 번만, 강도가 가장 높고 그다음 홉 수가 가장 적은 유효 경로로 보고하며, 행은 강도, 홉 수, 이름 순입니다. 알 수 없는 프로젝트는 종료 코드 2입니다. ownership 쌍은 영향 값이 없어 참여하지 않습니다.
+
+## 위키 내보내기
+
+`openforge ontology export [--out <dir>] [--check]`는 포트폴리오 위키를 씁니다. 에이전트나 사람이 JSON 파일 대신 읽는 Markdown 페이지입니다(D43). `--out` 기본값은 `<source-root>/wiki`입니다. 프로젝트(`projects/`), capability(`capabilities/`), 관계 유형(`relations/`), 개념(`concepts/`)마다 한 페이지씩 만들고, 전체 목록과 한 줄 요약, 인증 수를 담은 `index.md`를 더합니다.
+
+각 페이지에는 YAML 머리말(`id`, `kind`, 개념과 관계 유형의 `certification`, 생성에 쓴 `sources`)과 두 블록이 있습니다.
+
+- **사실**(`<!-- BEGIN facts ... -->`와 `<!-- END facts -->` 사이): 레지스트리, `graph`(`via`와 `premises`를 가진 선언 간선과 파생 간선), `impact`(CLI와 같은 사슬 표기의 영향받는 프로젝트)에서 생성합니다. 손으로 고치지 않으며 다음 내보내기가 덮어씁니다.
+- **설명**(`<!-- BEGIN narrative -->`와 `<!-- END narrative -->` 사이): 사람이 쓴 글과 LLM 초안. `export`는 기존 페이지에서 그대로 복사하므로(줄 끝 공백만 제거) 다음 내보내기가 지우지 않습니다. 설명 표식이 정확히 한 쌍이 아닌 페이지는 사용할 수 없는 입력입니다(종료 코드 2).
+
+사실 블록에는 날짜, 커밋 해시, 자주 바뀌는 레지스트리 필드(`status`, `adoption_percent`)를 넣지 않습니다. 그래서 페이지는 온톨로지, 간선, 소유 관계, 또는 안정적인 프로젝트 필드(이름, 저장소, 범주, 아키타입, 역할, 개발 상태, 도메인)가 바뀔 때만 바뀝니다. `--check`는 아무것도 쓰지 않고, 바뀔 페이지가 있으면 목록과 함께 종료 코드 1을 냅니다. 네 페이지 디렉터리 안에서 대응 항목이 없는 `.md` 파일은 stale로 보고하며(두 모드 모두 종료 코드 1) 지우지 않습니다. `--out` 아래 그 밖의 파일(README 등)은 건드리지 않습니다. 평범한 파일 이름(`[A-Za-z0-9._-]`, `.`로 시작하지 않음)이 될 수 없는 id는 사용할 수 없는 입력입니다. 종료 코드: 0 기록 또는 최신, 1 차이 또는 stale 페이지, 2 사용할 수 없는 입력(`ontology-inconsistent` 중단 포함).
 
 ## 관계 공리
 
@@ -205,12 +216,13 @@ inverse가 자기 자신인데 `symmetric`이 아닌 유형은 경고(`self-inve
 
 ## 엔진
 
-Rust가 유일한 온톨로지 엔진입니다. 라이브러리 `crates/openforge-ontology`와 CLI 그룹 `openforge ontology validate|graph|impact <project> [--min-impact low|medium|high]`입니다(D37). 파일만 읽습니다(네트워크 없음).
+Rust가 유일한 온톨로지 엔진입니다. 라이브러리 `crates/openforge-ontology`와 CLI 그룹 `openforge ontology validate|graph|impact <project> [--min-impact low|medium|high]|export [--out <dir>] [--check]`입니다(D37, D43). 파일만 읽습니다(네트워크 없음). `export`는 위키 페이지도 씁니다.
 
 ```bash
 cargo run -q -- ontology validate --today 2026-12-04 --format json
 cargo run -q -- ontology graph
 cargo run -q -- ontology impact narwhal --min-impact medium
+cargo run -q -- ontology export --check
 ```
 
 플래그: `--source-root`(기본값: 현재 디렉터리), `--today YYYY-MM-DD`, `--format text|json`, `--ontology-dir`(기본값 `<source-root>/ontology`, D34). 종료 코드: 0 = 통과 또는 질의 응답, 1 = 위반, 2 = 사용법 오류 또는 사용할 수 없는 입력(`impact`에서 `ontology-inconsistent`로 멈추는 경우 포함). JSON 출력은 결정적입니다. 키는 정렬되고 목록은 엔진이 정렬합니다(D38). CI는 `rust-quality` 작업에서 clippy 뒤, `cargo test` 앞에 `validate`와 `graph`를 실행합니다(D41).
@@ -263,9 +275,10 @@ cargo run -q -- ontology impact narwhal --min-impact medium
 | D40 | `python-set` 매핑 종류는 최소 리더(약 35줄)를 유지: 최상위 `NAME = {...}`, `[...]`, `(...)`의 평범한 문자열 리터럴과 `#` 주석. 그 외는 오류. `templates/scripts/audit-portfolio.py`의 `VALID_ARCHETYPES`를 읽으며 이 파일은 Python으로 남음 | 매핑은 온톨로지와 감사 스크립트 사이의 parity 검사임. 의존성 트리에 Python 파서가 없음 | 그 파일에 새 리터럴 형태(f-string, 계산된 멤버)가 생기면 리더 확장이 필요하며 크게 실패함 | 집합을 데이터 파일로 이동 |
 | D41 | CI는 `rust-quality` 작업(이미 빌드함)에서 clippy 뒤, `cargo test` 앞에 `cargo run -q -- ontology validate`와 `ontology graph`를 실행. `portfolio-validation` 작업은 Python 전용으로 유지 | 작업당 툴체인 하나, 빌드 공유 | 온톨로지 검사가 fmt와 clippy를 기다림 | 단계를 별도 작업으로 이동 |
 | D42 | D36의 중첩 제한은 `serde_json`의 재귀 제한(128단계). 더 깊은 입력은 로드 오류(`recursion limit exceeded`), `schema` 발견, 종료 코드 1. D36의 256 제한을 대체 | 파서가 라이브러리 것임. 중첩 `[` 5000개도 스택을 넘치게 하지 못함(테스트가 검증) | 유효한 온톨로지 데이터는 몇 단계만 중첩됨. 128을 넘는 정당한 입력은 거부됨 | 필요 없음 |
+| D43 | `openforge ontology export`가 포트폴리오 위키(기본 `wiki/`)를 씀. 프로젝트, capability, 관계 유형, 개념마다 Markdown 페이지 하나와 `index.md`. 각 페이지는 생성되는 사실 블록과 `export`가 그대로 복사하는 설명 블록으로 나뉨. 사실에는 날짜, 커밋 해시, 자주 바뀌는 레지스트리 필드를 넣지 않음. `--check`는 쓰지 않고 차이가 있으면 종료 코드 1. stale 페이지는 보고만 하고 지우지 않음 | 에이전트와 사람이 JSON 파일 대신 작은 페이지 몇 개만 읽음. 엔진이 사실의 유일한 출처로 남고 LLM이나 사람은 설명만 쓰므로 생성된 사실과 검토된 글이 서로를 덮어쓰지 않음. 결정적 출력이라 CI 차이 검사가 가능 | CI가 검사하게 되면 레지스트리나 온톨로지를 바꾼 변경에서 위키도 다시 생성해야 함. stale 페이지는 손으로 지워야 함 | 사실 블록을 없애고 페이지를 손으로 쓰는 문서로 유지 |
 
 ## 로드맵 (Phase 2와 공리 작업 구현됨, Phase 3-4는 아직 구현되지 않음)
 
 - **Phase 2: 유형 있는 관계 그래프.** 구현됨: 위의 관계 의미, 그래프 검사, 영향 질의 참고.
 - **Phase 3: 증거와 계보.** 구체적인 질문이 정해질 때만 시작합니다. 보류된 설계: 이중 시간 모델과 후보 용어 흐름(보류된 설계 참조).
-- **Phase 4: AI/MCP 의미 질의.** 소비자가 생길 때만 시작합니다.
+- **Phase 4: AI/MCP 의미 질의.** 소비자가 생길 때만 시작합니다. 첫 소비자는 위키입니다. `export`(D43)가 에이전트가 읽을 생성 페이지를 만듭니다. 그 이상의 질의는 시작하지 않았습니다.

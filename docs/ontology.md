@@ -22,8 +22,8 @@ Status: Phase 1 (vocabulary, schema validation, baseline), Phase 2 (relation sem
 | `ontology/relations.json` | Semantics of each relationship type (direction, inverse, impact) |
 | `ontology/known-issues.json` | Baseline of accepted current violations |
 | `ontology/schemas/*.schema.json` | Published contracts for the four file kinds |
-| `crates/openforge-ontology/src/` | The engine: validator, graph check and impact query; `common.rs` holds the schema interpreter, mapping readers and baseline |
-| `crates/openforge-ontology/tests/` | Tests (`rules.rs`, `mutations.rs`, `registry.rs`, `cli.rs`); expected values are hand-derived from the requirements |
+| `crates/openforge-ontology/src/` | The engine: validator, graph check, impact query and wiki export (`wiki.rs`); `common.rs` holds the schema interpreter, mapping readers and baseline |
+| `crates/openforge-ontology/tests/` | Tests (`rules.rs`, `mutations.rs`, `registry.rs`, `cli.rs`, `wiki.rs`); expected values are hand-derived from the requirements |
 
 The engine never depends on the root `openforge` crate. Registry files are read only through paths declared in concept mappings, relative to `--source-root` (default: the current directory).
 
@@ -99,6 +99,17 @@ Informational only (never fail): edges whose project pair has no ownership count
 ## Impact query
 
 `openforge ontology impact narwhal [--min-impact low|medium|high]` lists the projects a change in `narwhal` can reach through impact-propagating edges, following the declared direction. Each row shows the path and its strength: the weakest edge impact on the path, because a chain is only as strong as its weakest link (D21). Edges below `--min-impact` (default `low`, all edges) are skipped, so a path containing a weaker edge is excluded. A path may continue past an edge only if its type is `transitive`; a non-transitive edge may appear only as the last hop (D22). Each project is reported once, by the valid path with the highest strength, then the fewest hops; rows are ranked by strength, then hops, then name. Unknown project: exit 2. Ownership pairs carry no impact value, so they do not take part.
+
+## Wiki export
+
+`openforge ontology export [--out <dir>] [--check]` writes the portfolio wiki: Markdown pages an agent or a person reads instead of the JSON files (D43). Default `--out` is `<source-root>/wiki`. One page per project (`projects/`), capability (`capabilities/`), relation type (`relations/`) and concept (`concepts/`), plus `index.md`, which lists them all with a one-line summary and the certification count.
+
+Each page has YAML front matter (`id`, `kind`, `certification` for concepts and relation types, and the `sources` it is generated from) and two blocks:
+
+- **Facts** (between `<!-- BEGIN facts ... -->` and `<!-- END facts -->`): generated from the registry, `graph` (asserted and derived edges with `via` and `premises`) and `impact` (affected projects in the CLI chain notation). Never edited by hand; the next export overwrites it.
+- **Narrative** (between `<!-- BEGIN narrative -->` and `<!-- END narrative -->`): prose for people and LLM drafts. `export` copies it from the existing page unchanged (trailing spaces trimmed), so the next export never erases it. A page without exactly one pair of narrative markers is unusable input (exit 2).
+
+Facts carry no dates, commit hashes or volatile registry fields (`status`, `adoption_percent`), so a page changes only when the ontology, the edges, the ownership or a stable project field (name, repository, category, archetype, role, development status, domains) changes. With `--check` nothing is written: exit 1 lists the pages that would change. A `.md` file in one of the four page directories with no matching entry is reported as stale (exit 1 in both modes) and is never deleted. Files elsewhere under `--out`, such as a README, are left alone. An id that is not a plain file name (`[A-Za-z0-9._-]`, not starting with `.`) is unusable input. Exit codes: 0 written or up to date, 1 drift or a stale page, 2 unusable input (including an `ontology-inconsistent` stop).
 
 ## Relation axioms
 
@@ -205,12 +216,13 @@ Move `ontology/` to its own repository when any of these holds: a project outsid
 
 ## Engine
 
-Rust is the only ontology engine: the library `crates/openforge-ontology` and the CLI group `openforge ontology validate|graph|impact <project> [--min-impact low|medium|high]` (D37). It reads files only (no network).
+Rust is the only ontology engine: the library `crates/openforge-ontology` and the CLI group `openforge ontology validate|graph|impact <project> [--min-impact low|medium|high]|export [--out <dir>] [--check]` (D37, D43). It reads files only (no network); `export` also writes the wiki pages.
 
 ```bash
 cargo run -q -- ontology validate --today 2026-12-04 --format json
 cargo run -q -- ontology graph
 cargo run -q -- ontology impact narwhal --min-impact medium
+cargo run -q -- ontology export --check
 ```
 
 Flags: `--source-root` (default: the current directory), `--today YYYY-MM-DD`, `--format text|json`, and `--ontology-dir` (default `<source-root>/ontology`, D34). Exit codes: 0 = pass or query answered, 1 = violations, 2 = usage error or unusable input (including an `ontology-inconsistent` stop for `impact`). JSON output is deterministic: keys are sorted and lists are sorted by the engine (D38). CI runs `validate` and `graph` in the `rust-quality` job after clippy and before `cargo test` (D41).
@@ -263,9 +275,10 @@ Behaviour that valid data cannot reach differs from the retired Python scripts o
 | D40 | The `python-set` mapping kind keeps a minimal reader (about 35 lines): a top-level `NAME = {...}`, `[...]` or `(...)` of plain string literals, with `#` comments; anything else is an error. It reads `VALID_ARCHETYPES` in `templates/scripts/audit-portfolio.py`, which stays Python | The mapping is the parity check between the ontology and the audit script; there is no Python parser in the dependency tree | A new literal form in that file (an f-string, a computed member) needs the reader extended; it fails loudly | Move the set into a data file |
 | D41 | CI runs `cargo run -q -- ontology validate` and `ontology graph` in the `rust-quality` job (it already builds), after clippy and before `cargo test`; the `portfolio-validation` job stays Python-only | One toolchain per job; the build is shared | The ontology check waits for fmt and clippy | Move the steps to their own job |
 | D42 | The nesting limit of D36 is `serde_json`'s recursion limit (128 levels): deeper input is a load error (`recursion limit exceeded`), a `schema` finding, exit 1. Supersedes the 256 limit of D36 | The parser is the library's; 5000 nested `[` cannot overflow the stack (a test covers it) | Valid ontology data nests a few levels; legitimate input deeper than 128 is rejected | None needed |
+| D43 | `openforge ontology export` writes the portfolio wiki (`wiki/` by default): one Markdown page per project, capability, relation type and concept plus `index.md`; each page splits into a generated facts block and a narrative block that `export` copies unchanged; facts hold no dates, commit hashes or volatile registry fields; `--check` writes nothing and exits 1 on drift; stale pages are reported, never deleted | Agents and people read a few small pages instead of the JSON files; the engine stays the single source of facts, and the LLM or a person writes only the narrative, so generated facts and reviewed prose never overwrite each other; a deterministic output makes a CI drift check possible | A registry or ontology change must regenerate the wiki in the same change once CI checks it; a stale page needs a manual delete | Drop the facts block and keep the pages as hand-written docs |
 
 ## Roadmap (Phase 2 and the axiom work implemented; Phases 3-4 not yet implemented)
 
 - **Phase 2: typed relationship graph.** Implemented: see Relation semantics, Graph check and Impact query above.
 - **Phase 3: evidence and lineage.** Starts only when a concrete question names it. Deferred designs: the bitemporal model and the candidate-term flow (see Deferred designs).
-- **Phase 4: AI/MCP semantic query.** Starts only when a consumer exists.
+- **Phase 4: AI/MCP semantic query.** Starts only when a consumer exists. The first consumer is the wiki: `export` (D43) gives agents generated pages to read; querying beyond that is not started.

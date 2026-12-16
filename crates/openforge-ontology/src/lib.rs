@@ -1,11 +1,12 @@
-//! OpenForge ontology engine: schema-subset validator, relation graph check and impact query (#212).
+//! OpenForge ontology engine: schema-subset validator, relation graph check, impact query (#212) and wiki export (D43).
 //!
-//! The crate reads files under `--source-root` only (no network) and does not depend on the root `openforge` crate,
+//! The crate reads files under `--source-root` only (no network); `export` also writes the wiki pages under its output directory and does not depend on the root `openforge` crate,
 //! so it can be extracted as is.
 
 pub mod common;
 pub mod graph;
 pub mod validate;
+pub mod wiki;
 
 use std::io::Write;
 use std::path::PathBuf;
@@ -143,6 +144,27 @@ pub fn run_impact(opts: &Options, project: &str, min_impact: &str) -> i32 {
             0
         }
         Err(err) => failed(&err, "graph check"),
+    }
+}
+
+/// `export`: 0 = written (or, with `check`, up to date), 1 = a page would change or a stale page exists, 2 = unusable input.
+///
+/// `out` defaults to `<source-root>/wiki`; a relative `out` is resolved against the working directory.
+pub fn run_export(opts: &Options, out: Option<&PathBuf>, check: bool) -> i32 {
+    let today = match opts.today() {
+        Ok(t) => t,
+        Err(why) => return usage(&why),
+    };
+    let root = opts.root();
+    let out = out.map_or_else(|| root.join("wiki"), absolute);
+    match wiki::export(&root, &opts.ontology(&root), &out, today, check) {
+        Ok(report) => {
+            if let Err(code) = emit(&report, opts.format, wiki::render_export) {
+                return code;
+            }
+            i32::from(!report.ok)
+        }
+        Err(err) => failed(&err, "wiki export"),
     }
 }
 
