@@ -111,6 +111,8 @@ English: [ontology.md](ontology.md)
 
 사실 블록에는 날짜, 커밋 해시, 자주 바뀌는 레지스트리 필드(`status`, `adoption_percent`)를 넣지 않습니다. 그래서 페이지는 온톨로지, 간선, 소유 관계, 또는 안정적인 프로젝트 필드(이름, 저장소, 범주, 아키타입, 역할, 개발 상태, 도메인)가 바뀔 때만 바뀝니다. `--check`는 아무것도 쓰지 않고, 바뀔 페이지가 있으면 목록과 함께 종료 코드 1을 냅니다. 네 페이지 디렉터리 안에서 대응 항목이 없는 `.md` 파일은 stale로 보고하며(두 모드 모두 종료 코드 1) 지우지 않습니다. `--out` 아래 그 밖의 파일(README 등)은 건드리지 않습니다. 평범한 파일 이름(`[A-Za-z0-9._-]`, `.`로 시작하지 않음)이 될 수 없는 id는 사용할 수 없는 입력입니다. 종료 코드: 0 기록 또는 최신, 1 차이 또는 stale 페이지, 2 사용할 수 없는 입력(`ontology-inconsistent` 중단 포함).
 
+생성된 위키는 [`wiki/`](../wiki/README-ko.md)에 커밋합니다. CI(`rust-quality`)가 `ontology graph` 다음에 `ontology export --check`를 실행하므로, `portfolio/`나 `ontology/`를 바꾸는 변경은 같은 변경에서 위키를 다시 생성해야 합니다. 자동 상태 PR은 `publish-project-status.yml`이 이 일을 합니다. `development_status`가 바뀌면 프로젝트 페이지와 `index.md`가 바뀌기 때문입니다.
+
 ## 관계 공리
 
 `relations.json`은 유형마다 `symmetric`, `transitive` 옆에 선택적 불리언 공리 둘을 선언할 수 있습니다. `asymmetric`(A->B가 있으면 B->A는 없음)과 `irreflexive`(프로젝트가 자기 자신으로 가는 간선이 없음)입니다. 없으면 `false`입니다.

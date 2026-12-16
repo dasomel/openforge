@@ -84,6 +84,8 @@ jobs:
         run: cargo run --locked -q -- ontology validate
       - name: Check portfolio relationship graph
         run: cargo run --locked -q -- ontology graph
+      - name: Check portfolio wiki is current
+        run: cargo run --locked -q -- ontology export --check
       - name: Tests
         run: cargo test --locked --all-targets --all-features
       - name: Release build

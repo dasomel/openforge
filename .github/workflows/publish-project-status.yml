@@ -193,6 +193,17 @@ jobs:
           python3 templates/scripts/generate-portfolio.py
           python3 templates/scripts/generate-portfolio.py --check
 
+      # A development_status change alters the project's wiki page and index.md, and
+      # ci.yml runs `ontology export --check`, so the status PR regenerates the wiki too.
+      - uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249 # stable
+        with:
+          toolchain: stable
+
+      - name: Regenerate portfolio wiki
+        working-directory: openforge
+        shell: bash
+        run: cargo run --locked -q -- ontology export
+
       - name: Create status branch and push
         id: push
         env:
@@ -212,7 +223,8 @@ jobs:
             portfolio/dashboard.json \
             docs/portfolio-dashboard.md \
             docs/portfolio-architecture.md \
-            docs/portfolio-impact.md
+            docs/portfolio-impact.md \
+            wiki
           if git diff --cached --quiet; then
             echo "No portfolio state change to publish"
             echo "changed=false" >> "$GITHUB_OUTPUT"

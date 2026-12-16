@@ -111,6 +111,8 @@ Each page has YAML front matter (`id`, `kind`, `certification` for concepts and 
 
 Facts carry no dates, commit hashes or volatile registry fields (`status`, `adoption_percent`), so a page changes only when the ontology, the edges, the ownership or a stable project field (name, repository, category, archetype, role, development status, domains) changes. With `--check` nothing is written: exit 1 lists the pages that would change. A `.md` file in one of the four page directories with no matching entry is reported as stale (exit 1 in both modes) and is never deleted. Files elsewhere under `--out`, such as a README, are left alone. An id that is not a plain file name (`[A-Za-z0-9._-]`, not starting with `.`) is unusable input. Exit codes: 0 written or up to date, 1 drift or a stale page, 2 unusable input (including an `ontology-inconsistent` stop).
 
+The generated wiki is committed in [`wiki/`](../wiki/README.md). CI (`rust-quality`) runs `ontology export --check` after `ontology graph`, so a change to `portfolio/` or `ontology/` must regenerate the wiki in the same change. `publish-project-status.yml` does this for automated status PRs, because a `development_status` change alters the project page and `index.md`.
+
 ## Relation axioms
 
 `relations.json` may declare two optional boolean axioms per type, next to `symmetric` and `transitive`: `asymmetric` (A->B rules out B->A) and `irreflexive` (no edge from a project to itself). Absent means `false`.
