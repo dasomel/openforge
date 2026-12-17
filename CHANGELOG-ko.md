@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- 생성된 포트폴리오 위키를 `wiki/`에 커밋(53페이지, 한/영 README 포함)하고 `rust-quality` CI 작업에 `ontology export --check` 추가. 레지스트리나 온톨로지를 바꾸면 같은 변경에서 위키도 다시 생성해야 함. 자동 상태 PR은 `publish-project-status.yml`이 다시 생성
 - `openforge ontology export [--out <dir>] [--check]` 추가: 온톨로지, 그래프, 영향 질의로 포트폴리오 위키 페이지(프로젝트, capability, 관계 유형, 개념마다 한 페이지와 `index.md`)를 생성. 각 페이지의 설명 블록은 내보내기가 덮어쓰지 않음(D43)
 - 포트폴리오 버전 matrix(`portfolio/version-matrix.json`), 오프라인 검사기 `templates/scripts/check-version-matrix.py`(`ci.yml`은 warn-only, 매주 도는 `version-matrix-freshness.yml`은 strict), 한/영 [포트폴리오 업그레이드 체계](docs/upgrade-system-ko.md) 절차 추가
 - 의존성 (2026-12 갱신): 14일 cooling과 MSRV 1.85 범위 안에서 `Cargo.lock` minor/patch 갱신 (anyhow 1.0.105, clap 4.6.10, http 1.6.0, hyper 1.13.0, cc 1.12.0 등), Actions 고정 버전 `anthropics/claude-code-action` v1.0.291, `ontology-research.yml`의 `actions/upload-artifact` v7.0.2, `actions/setup-go` v7.1.0
