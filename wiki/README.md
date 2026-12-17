@@ -7,6 +7,7 @@ Markdown pages generated from the portfolio ontology by `openforge ontology expo
 - `projects/`, `capabilities/`, `relations/`, `concepts/`: one page per entry.
 - **Facts block**: generated. Do not edit it by hand; the next export overwrites it.
 - **Narrative block**: free text under `## Narrative`, kept by every export. Edit it in a normal pull request. A block that starts with `> **Draft (proposed):**` is an unreviewed draft from the [ontology research workflow](../docs/ontology-research.md#wiki-narrative-drafts); check it against the evidence and delete that line when it is right, or the next run replaces it.
+- **Freshness**: CI warns, without failing, when a draft waits more than 14 days, when the facts change after a reviewed narrative, or when a reviewed narrative is unchanged for 180 days. Any edit inside the narrative block clears the warning; see [Wiki freshness](../docs/ontology.md#wiki-freshness).
 
 When a change touches `portfolio/` or `ontology/`, regenerate the wiki in the same change:
 
