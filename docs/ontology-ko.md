@@ -113,6 +113,8 @@ English: [ontology.md](ontology.md)
 
 생성된 위키는 [`wiki/`](../wiki/README-ko.md)에 커밋합니다. CI(`rust-quality`)가 `ontology graph` 다음에 `ontology export --check`를 실행하므로, `portfolio/`나 `ontology/`를 바꾸는 변경은 같은 변경에서 위키를 다시 생성해야 합니다. 자동 상태 PR은 `publish-project-status.yml`이 이 일을 합니다. `development_status`가 바뀌면 프로젝트 페이지와 `index.md`가 바뀌기 때문입니다.
 
+[온톨로지 리서치 워크플로](ontology-research-ko.md)가 프로젝트 페이지의 설명 초안을 쓸 수 있습니다(D44). 초안은 `> **Draft (proposed):**` 줄로 시작하고 draft Pull Request로 올라옵니다. 검토자가 근거와 대조한 뒤 그 줄을 지웁니다. 다음 실행은 비었거나, 내보내기 기본 문구만 있거나, 아직 초안 줄로 시작하는 블록만 바꾸므로 검토된 글은 덮어쓰지 않습니다.
+
 ## 관계 공리
 
 `relations.json`은 유형마다 `symmetric`, `transitive` 옆에 선택적 불리언 공리 둘을 선언할 수 있습니다. `asymmetric`(A->B가 있으면 B->A는 없음)과 `irreflexive`(프로젝트가 자기 자신으로 가는 간선이 없음)입니다. 없으면 `false`입니다.
@@ -278,6 +280,7 @@ cargo run -q -- ontology export --check
 | D41 | CI는 `rust-quality` 작업(이미 빌드함)에서 clippy 뒤, `cargo test` 앞에 `cargo run -q -- ontology validate`와 `ontology graph`를 실행. `portfolio-validation` 작업은 Python 전용으로 유지 | 작업당 툴체인 하나, 빌드 공유 | 온톨로지 검사가 fmt와 clippy를 기다림 | 단계를 별도 작업으로 이동 |
 | D42 | D36의 중첩 제한은 `serde_json`의 재귀 제한(128단계). 더 깊은 입력은 로드 오류(`recursion limit exceeded`), `schema` 발견, 종료 코드 1. D36의 256 제한을 대체 | 파서가 라이브러리 것임. 중첩 `[` 5000개도 스택을 넘치게 하지 못함(테스트가 검증) | 유효한 온톨로지 데이터는 몇 단계만 중첩됨. 128을 넘는 정당한 입력은 거부됨 | 필요 없음 |
 | D43 | `openforge ontology export`가 포트폴리오 위키(기본 `wiki/`)를 씀. 프로젝트, capability, 관계 유형, 개념마다 Markdown 페이지 하나와 `index.md`. 각 페이지는 생성되는 사실 블록과 `export`가 그대로 복사하는 설명 블록으로 나뉨. 사실에는 날짜, 커밋 해시, 자주 바뀌는 레지스트리 필드를 넣지 않음. `--check`는 쓰지 않고 차이가 있으면 종료 코드 1. stale 페이지는 보고만 하고 지우지 않음 | 에이전트와 사람이 JSON 파일 대신 작은 페이지 몇 개만 읽음. 엔진이 사실의 유일한 출처로 남고 LLM이나 사람은 설명만 쓰므로 생성된 사실과 검토된 글이 서로를 덮어쓰지 않음. 결정적 출력이라 CI 차이 검사가 가능 | CI가 검사하게 되면 레지스트리나 온톨로지를 바꾼 변경에서 위키도 다시 생성해야 함. stale 페이지는 손으로 지워야 함 | 사실 블록을 없애고 페이지를 손으로 쓰는 문서로 유지 |
+| D44 | 온톨로지 리서치 워크플로가 요청 시(`propose_wiki`) 프로젝트 설명 초안을 씀. `scripts/ontology/wiki_narrative.py`는 비었거나, 기본 문구만 있거나, 아직 초안인 설명 블록에만 초안을 쓰고, 모델·저장소·커밋을 밝힌 `Draft (proposed)` 줄로 표시함. API Key가 없는 별도 작업이 `ontology export --check` 뒤 draft Pull Request를 엶 | 빈 페이지 대신 검토할 첫 초안이 생김. 표시 줄이 검토 전 모델 글과 검토된 글을 나누므로 다시 실행해도 검토자의 작업을 지우지 않고 초안만 갱신함. 쓰기 작업은 API Key를 갖지 않고, 사실은 계속 생성됨 | 검토자가 초안 줄을 지워야 하며, 지우지 않으면 다음 실행이 수정을 덮어씀. 실행마다 API 사용료가 듦 | `propose_wiki`를 쓰지 않음. 설명 블록은 쓰인 그대로 남음 |
 
 ## 로드맵 (Phase 2와 공리 작업 구현됨, Phase 3-4는 아직 구현되지 않음)
 
