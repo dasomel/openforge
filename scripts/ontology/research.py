@@ -227,6 +227,27 @@ def write_wiki_draft(api_key, model, root, output, project_id, repository, commi
     return "drafted"
 
 
+def synthesize(api_key, model, root, summaries):
+    """The cross-repository synthesis and its status for run-metadata.json.
+
+    A failure here is recorded, not raised: the repository reports and wiki drafts written
+    before it are already paid for and must still reach the artifact and the wiki job.
+    """
+    if not summaries:
+        return "# No synthesis produced\n\nNo repository yielded a usable analysis.", "skipped"
+    ontology = [f"\n--- EXISTING {relative} ---\n{(root / relative).read_text(encoding='utf-8')}"
+                for relative in ontology_files(root)]
+    prompt = ("Compare the existing ontology with repository discoveries.\n"
+              + "\n".join(ontology) + "\n\n--- DISCOVERIES ---\n"
+              + "\n\n".join(summaries))
+    try:
+        return call_api(api_key, model, SYNTHESIS_SYSTEM, prompt, SYNTHESIS_MAX_TOKENS), "produced"
+    except RuntimeError as exc:
+        print(f"WARNING: synthesis failed: {exc}", file=sys.stderr, flush=True)
+        return (f"# No synthesis produced\n\nThe synthesis call failed: {str(exc)[:300]}\n"
+                "The repository reports are unaffected."), f"error: {str(exc)[:300]}"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--max-repos", type=int, default=13)
@@ -256,7 +277,7 @@ def main():
     projects = registry.get("projects", [])[:args.max_repos]
     metadata = {"generated_at": datetime.now(timezone.utc).isoformat(),
                 "model": selected_model, "model_line": selected_line,
-                "model_discovery": "Anthropic Models API (active lifecycle)",
+                "model_discovery": "Anthropic Models API",
                 "analysis_mode": "read-only; no repository writes",
                 "wiki_drafts": args.wiki_drafts,
                 "requested_repositories": len(projects), "results": []}
@@ -303,15 +324,7 @@ def main():
                 metadata["results"].append({"project": project_id, "repository": repository,
                     "status": "error", "reason": str(exc)[:1000]})
 
-    ontology = [f"\n--- EXISTING {relative} ---\n{(root / relative).read_text(encoding='utf-8')}"
-                for relative in ontology_files(root)]
-    if summaries:
-        prompt = ("Compare the existing ontology with repository discoveries.\n"
-                  + "\n".join(ontology) + "\n\n--- DISCOVERIES ---\n"
-                  + "\n\n".join(summaries))
-        synthesis = call_api(api_key, selected_model, SYNTHESIS_SYSTEM, prompt, SYNTHESIS_MAX_TOKENS)
-    else:
-        synthesis = "# No synthesis produced\n\nNo repository yielded a usable analysis."
+    synthesis, metadata["synthesis"] = synthesize(api_key, selected_model, root, summaries)
     (output / "portfolio-synthesis.md").write_text(synthesis + "\n", encoding="utf-8")
     (output / "run-metadata.json").write_text(
         json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

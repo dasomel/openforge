@@ -25,7 +25,7 @@ The runner picks the model itself: the newest active Sonnet from the Models API,
 - For the cross-repository synthesis, the full `ontology/concepts.json`, `ontology/relations.json` and every `ontology/vocabularies/*.json`, without truncation.
 - For a wiki draft, the project page's generated facts block and that project's repository report.
 
-A reply cut off at the token limit is used with a warning in the repository and synthesis steps, and rejected for a wiki draft. A refusal stops the run.
+A reply cut off at the token limit is used with a warning in the repository and synthesis steps, and rejected for a wiki draft. A refusal or a failed call is recorded in `run-metadata.json` for that repository or draft, and the run moves on. If the synthesis fails, the repository reports and wiki drafts are kept and `portfolio-synthesis.md` says that it failed.
 
 ## Wiki narrative drafts
 
@@ -37,9 +37,9 @@ A reply cut off at the token limit is used with a warning in the repository and 
 
 - A page whose block is empty, holds the export placeholder or still starts with a draft line gets the new draft.
 - A page whose block holds reviewed text, meaning anything without the draft line, is left alone.
-- Draft text is cleaned before it is written: HTML comments and tags are neutralized, headings are lowered to `###`, and a draft longer than 6,000 characters or one that imitates the draft line is rejected.
+- Draft text is cleaned before it is written. HTML comments are removed and raw HTML is escaped, but code spans and fenced code stay as written. First- and second-level headings, indented or underlined, are lowered to `###`. Links and images keep only their text, link definitions are dropped and bare URLs are shown as code, because the facts block is the page's only source of links. An unclosed code fence is closed. A draft longer than 6,000 characters, or one that holds the draft line anywhere, is rejected.
 
-The `propose-wiki` job then runs `openforge ontology export --check`, checks that only `wiki/projects/*.md` changed, and opens a draft PR from an `ontology-wiki/narratives-*` branch. To review it, check each claim against the evidence paths, fix what is wrong and delete the draft line; a block without the draft line counts as reviewed, so the next run keeps it.
+The `propose-wiki` job then checks that only existing `wiki/projects/*.md` pages changed (`wiki_narrative.py --check-changes`) before it builds anything, runs `openforge ontology export --check`, checks again, and opens a draft PR from an `ontology-wiki/narratives-*` branch. To review it, check each claim against the evidence paths, fix what is wrong and delete the draft line; a block without the draft line counts as reviewed, so the next run keeps it.
 
 The PR is opened with `OPENFORGE_STATUS_TOKEN` when that secret exists, so CI runs on it. With only `github.token`, CI does not start until the PR is closed and reopened, and if the repository does not let Actions create pull requests, the job pushes the branch and prints a compare link instead.
 

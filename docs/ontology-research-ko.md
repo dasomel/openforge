@@ -25,7 +25,7 @@ English: [ontology-research.md](ontology-research.md)
 - 저장소 간 종합에는 `ontology/concepts.json`, `ontology/relations.json`, 모든 `ontology/vocabularies/*.json`을 자르지 않고 전부 넘깁니다.
 - 위키 초안에는 프로젝트 페이지의 생성된 사실 블록과 그 프로젝트의 저장소 보고서를 넘깁니다.
 
-토큰 한도에서 잘린 응답은 저장소 분석과 종합 단계에서는 경고와 함께 쓰고, 위키 초안에서는 버립니다. 모델이 거절하면 실행을 멈춥니다.
+토큰 한도에서 잘린 응답은 저장소 분석과 종합 단계에서는 경고와 함께 쓰고, 위키 초안에서는 버립니다. 모델이 거절하거나 호출이 실패하면 그 저장소나 초안에 대해 `run-metadata.json`에 기록하고 실행을 이어 갑니다. 종합 단계가 실패해도 저장소 보고서와 위키 초안은 남고, `portfolio-synthesis.md`에 실패했다고 적힙니다.
 
 ## 위키 설명 초안
 
@@ -37,9 +37,9 @@ English: [ontology-research.md](ontology-research.md)
 
 - 블록이 비었거나, 내보내기 기본 문구만 있거나, 아직 초안 줄로 시작하는 페이지는 새 초안으로 바꿉니다.
 - 검토된 글, 즉 초안 줄이 없는 글이 있는 페이지는 그대로 둡니다.
-- 초안 글은 쓰기 전에 정리합니다. HTML 주석과 태그를 무력화하고, 제목은 `###`으로 낮추며, 6,000자를 넘거나 초안 줄을 흉내 낸 초안은 버립니다.
+- 초안 글은 쓰기 전에 정리합니다. HTML 주석은 지우고 날것의 HTML은 이스케이프하지만, 코드 스팬과 펜스 코드 블록은 쓰인 그대로 둡니다. 1·2단계 제목은 들여쓴 것이든 밑줄로 만든 것이든 `###`으로 낮춥니다. 페이지의 링크는 사실 블록만 만들므로, 링크와 이미지는 글자만 남기고 링크 정의는 지우며 맨 URL은 코드로 보여 줍니다. 닫히지 않은 코드 펜스는 닫습니다. 6,000자를 넘거나 어디에든 초안 줄을 담은 초안은 버립니다.
 
-그다음 `propose-wiki` 작업이 `openforge ontology export --check`를 실행하고, `wiki/projects/*.md`만 바뀌었는지 확인한 뒤 `ontology-wiki/narratives-*` 브랜치에서 draft PR을 엽니다. 검토할 때는 각 주장을 근거 경로와 대조하고, 틀린 부분을 고친 뒤 초안 줄을 지웁니다. 초안 줄이 없는 블록은 검토된 글로 보므로 다음 실행이 그대로 둡니다.
+그다음 `propose-wiki` 작업은 빌드하기 전에 먼저 기존 `wiki/projects/*.md` 페이지만 바뀌었는지 확인하고(`wiki_narrative.py --check-changes`), `openforge ontology export --check`를 실행한 뒤 한 번 더 확인하고, `ontology-wiki/narratives-*` 브랜치에서 draft PR을 엽니다. 검토할 때는 각 주장을 근거 경로와 대조하고, 틀린 부분을 고친 뒤 초안 줄을 지웁니다. 초안 줄이 없는 블록은 검토된 글로 보므로 다음 실행이 그대로 둡니다.
 
 `OPENFORGE_STATUS_TOKEN` Secret이 있으면 그 Token으로 PR을 열어 CI가 돕니다. `github.token`만 있으면 PR을 닫았다 다시 열어야 CI가 시작되고, 저장소가 Actions의 Pull Request 생성을 막아 두었다면 브랜치만 push하고 비교 링크를 출력합니다.
 

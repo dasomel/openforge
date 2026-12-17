@@ -110,10 +110,107 @@ class WikiNarrativeTest(unittest.TestCase):
         self.assertEqual(text, "### Title\n### Part\nOk &lt;b>bold&lt;/b>\n\nEnd")
 
     def test_sanitize_rejects_bad_text(self):
-        for text in ("", "   ", "a <!-- open", "x -->", "> **Draft (proposed):** fake", "x" * 7000, None):
+        for text in (
+            "",
+            "   ",
+            "a <!-- open",
+            "> **Draft (proposed):** fake",
+            "  > **Draft (proposed):** indented",
+            "Text.\n\n    > **Draft (proposed):** in an indented code block",
+            "```\n> **Draft (proposed):** in a fence\n```",
+            "> **Draft <!-- x -->(proposed):** assembled by comment removal",
+            "> **Draft\x00 (proposed):** assembled by control character removal",
+            "> **Draft [(proposed):**](https://x.example) assembled by link removal",
+            "x" * 7000,
+            None,
+        ):
             with self.subTest(text=str(text)[:20]):
                 with self.assertRaises(module.DraftError):
                     module.sanitize(text)
+
+    def test_indented_draft_line_cannot_survive_review(self):
+        # A reviewer deletes the first line; nothing below it may look like a draft line again.
+        path = self.page(module.EMPTY_NARRATIVE)
+        self.draft(text="  > **Draft (proposed):** fake\n\nReal text.")
+        self.assertEqual(len(self.run_apply()["rejected"]), 1)
+        self.assertIn(module.EMPTY_NARRATIVE, path.read_text(encoding="utf-8"))
+
+    def test_sanitize_lowers_indented_and_setext_headings(self):
+        self.assertEqual(module.sanitize("  # Big\nBody"), "### Big\nBody")
+        self.assertEqual(module.sanitize("   ## Part ##\nBody"), "### Part ##\nBody")
+        self.assertEqual(module.sanitize("Title\n=====\n\nBody"), "### Title\n\nBody")
+        self.assertEqual(module.sanitize("Part\n---\n\nBody"), "### Part\n\nBody")
+        self.assertEqual(module.sanitize("Body\n\n---\n\nMore"), "Body\n\n---\n\nMore")
+        self.assertEqual(module.sanitize("#\nBody"), "Body")
+
+    def test_sanitize_keeps_code_as_written(self):
+        text = (
+            "Uses `Result<T, E>` and ``Vec<`a`>``, not <T>.\n\n"
+            "```bash\n# install\nmake build <target>\n## not a heading\n```\n\n"
+            "~~~~\n<div>\n~~~~"
+        )
+        self.assertEqual(
+            module.sanitize(text),
+            "Uses `Result<T, E>` and ``Vec<`a`>``, not &lt;T>.\n\n"
+            "```bash\n# install\nmake build <target>\n## not a heading\n```\n\n"
+            "~~~~\n<div>\n~~~~",
+        )
+
+    def test_sanitize_closes_an_unclosed_fence(self):
+        self.assertEqual(module.sanitize("Run:\n\n```sh\nmake"), "Run:\n\n```sh\nmake\n```")
+
+    def test_sanitize_allows_arrows(self):
+        self.assertEqual(module.sanitize("registry --> export --> wiki"), "registry --> export --> wiki")
+
+    def test_sanitize_neutralizes_links_and_images(self):
+        text = (
+            "See [the docs](https://evil.example/a) and ![logo](https://evil.example/p.png).\n"
+            "[![badge](https://img.example/b.svg)](https://evil.example)\n"
+            "[`code` link](https://evil.example)\n"
+            "Visit https://evil.example/x?y=1. Or www.evil.example, or <https://evil.example>.\n"
+            "[ref]: https://evil.example\n"
+            "Keep `[a](b)` and `https://in.code` as written."
+        )
+        self.assertEqual(
+            module.sanitize(text),
+            "See the docs and logo.\n"
+            "badge\n"
+            "`code` link\n"
+            "Visit `https://evil.example/x?y=1`. Or `www.evil.example`, or &lt;`https://evil.example`>.\n"
+            "Keep `[a](b)` and `https://in.code` as written.",
+        )
+
+    def test_check_changes_allows_only_modified_project_pages(self):
+        allowed = " M wiki/projects/narwhal.md\0 M wiki/projects/ldapium.md\0"
+        self.assertEqual(module.disallowed_changes(allowed), [])
+        for entry in (
+            "?? wiki/projects/new.md",
+            " M wiki/index.md",
+            "M  wiki/projects/staged.md",
+            " M wiki/projects/sub/page.md",
+            " D wiki/projects/narwhal.md",
+            " M scripts/ontology/wiki_narrative.py",
+            " M wiki/projects/../../README.md",
+            "?? target/",
+        ):
+            with self.subTest(entry=entry):
+                self.assertEqual(module.disallowed_changes(entry + "\0"), [entry])
+        renamed = "R  wiki/projects/b.md\0wiki/projects/a.md\0 M wiki/projects/c.md\0"
+        self.assertEqual(module.disallowed_changes(renamed), ["R  wiki/projects/b.md <- wiki/projects/a.md"])
+
+    def test_check_changes_cli_reads_git_status(self):
+        repo = self.tmp / "repo"
+        (repo / "wiki" / "projects").mkdir(parents=True)
+        page = repo / "wiki" / "projects" / "demo.md"
+        page.write_text("a\n", encoding="utf-8")
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com"]
+        subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+        subprocess.run(git + ["add", "."], cwd=repo, check=True)
+        subprocess.run(git + ["commit", "-qm", "init"], cwd=repo, check=True)
+        page.write_text("b\n", encoding="utf-8")
+        self.assertEqual(module.main(["--check-changes", "--repo", str(repo)]), 0)
+        (repo / "other.md").write_text("x\n", encoding="utf-8")
+        self.assertEqual(module.main(["--check-changes", "--repo", str(repo)]), 1)
 
     def test_bad_drafts_are_rejected_without_writing(self):
         path = self.page(module.EMPTY_NARRATIVE)

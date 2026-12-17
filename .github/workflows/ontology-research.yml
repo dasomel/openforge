@@ -99,6 +99,11 @@ jobs:
           fi
           python3 scripts/ontology/wiki_narrative.py --wiki-dir wiki --drafts-dir "$DRAFTS_DIR"
 
+      # Before anything builds or runs repository code: applying drafts may only rewrite
+      # existing wiki/projects/*.md pages.
+      - name: Check only project pages changed
+        run: python3 scripts/ontology/wiki_narrative.py --check-changes
+
       - name: Install Rust
         uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249 # stable
         with:
@@ -120,11 +125,8 @@ jobs:
             echo 'No narrative changed: every analyzed page already has reviewed text.'
             exit 0
           fi
-          # Only narrative blocks of project pages may change; anything else means a bug.
-          if printf '%s\n' "$changed" | grep -Ev '^ M wiki/projects/[A-Za-z0-9._-]+\.md$'; then
-            echo '::error::The narrative step changed files outside wiki/projects/.'
-            exit 1
-          fi
+          # Again after the build: still only narrative blocks of project pages.
+          python3 scripts/ontology/wiki_narrative.py --check-changes
 
           branch="ontology-wiki/narratives-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           git config user.name github-actions[bot]

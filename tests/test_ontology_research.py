@@ -105,6 +105,30 @@ class WikiDraftTest(unittest.TestCase):
         self.assertFalse((self.tmp / "wiki-drafts").exists())
 
 
+class SynthesisTest(unittest.TestCase):
+    def test_failure_is_recorded_not_raised(self):
+        def refusing(*args, **kwargs):
+            raise RuntimeError("Anthropic API declined the request (stop_reason refusal)")
+
+        with mock.patch.object(research, "call_api", refusing), mock.patch("sys.stderr"):
+            text, status = research.synthesize("k", "m", ROOT, ["## narwhal\nreport"])
+        self.assertTrue(status.startswith("error: Anthropic API declined"))
+        self.assertIn("No synthesis produced", text)
+
+    def test_produced_and_skipped(self):
+        prompts = []
+
+        def fake(api_key, model, system, prompt, max_tokens, allow_truncated=True):
+            prompts.append(prompt)
+            return "synthesis"
+
+        with mock.patch.object(research, "call_api", fake):
+            self.assertEqual(research.synthesize("k", "m", ROOT, ["## a\nr"]), ("synthesis", "produced"))
+            self.assertEqual(research.synthesize("k", "m", ROOT, [])[1], "skipped")
+        self.assertEqual(len(prompts), 1)
+        self.assertIn("--- EXISTING ontology/vocabularies/role.json ---", prompts[0])
+
+
 class CallApiTest(unittest.TestCase):
     def respond(self, payload):
         response = mock.MagicMock()

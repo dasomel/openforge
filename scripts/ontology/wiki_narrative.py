@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -37,26 +38,106 @@ class DraftError(ValueError):
     """A draft or a page that cannot be used."""
 
 
+FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
+ATX_TOP_HEADING = re.compile(r" {0,3}#{1,2}(?:[ \t]+(.*?))?[ \t]*")
+SETEXT_UNDERLINE = re.compile(r" {0,3}(?:=+|-+)[ \t]*")
+NOT_A_PARAGRAPH = re.compile(r" {0,3}(?:[-*+>|]|\d+[.)])(?:\s|$)")
+REFERENCE_DEFINITION = re.compile(r" {0,3}\[[^\]]+\]:")
+CODE_SPAN_PLACEHOLDER = re.compile(r"\x00(\d+)\x00")
+IMAGE = re.compile(r"!\[([^\]]*)\]\([^)]*\)")
+LINK = re.compile(r"\[([^\]]+)\]\([^)]*\)")
+BARE_URL = re.compile(r"(?:https?://|www\.)[^\s<>()\[\]`'\"\x00]*[^\s<>()\[\]`'\"\x00.,;:!?]")
+
+
+def code_spans(line: str) -> list[tuple[bool, str]]:
+    """Split a line into (is_code, text) parts on backtick code spans."""
+    parts, plain_start, at = [], 0, 0
+    while (opening := re.compile(r"`+").search(line, at)) is not None:
+        run = opening.group(0)
+        closing = re.compile(r"(?<!`)" + run + r"(?!`)").search(line, opening.end())
+        if closing is None:
+            # An unmatched backtick run is literal text.
+            at = opening.end()
+            continue
+        parts.append((False, line[plain_start : opening.start()]))
+        parts.append((True, line[opening.start() : closing.end()]))
+        plain_start = at = closing.end()
+    parts.append((False, line[plain_start:]))
+    return parts
+
+
+def clean_prose(line: str) -> str:
+    """Neutralize links, images and raw HTML in one prose line; code spans stay as written."""
+    spans: list[str] = []
+    masked = ""
+    for is_code, part in code_spans(line):
+        if is_code:
+            spans.append(part)
+            masked += f"\x00{len(spans) - 1}\x00"
+        else:
+            masked += part
+    # The page links only what the facts block links; drafts carry no links or images.
+    masked = IMAGE.sub(lambda m: m.group(1), masked)
+    masked = LINK.sub(lambda m: m.group(1), masked)
+    # Raw HTML would render on GitHub; the narrative is Markdown only.
+    masked = masked.replace("<", "&lt;")
+    # GitHub turns bare URLs into links; show them as code instead.
+    masked = BARE_URL.sub(lambda m: f"`{m.group(0)}`", masked)
+    return CODE_SPAN_PLACEHOLDER.sub(lambda m: spans[int(m.group(1))], masked)
+
+
 def sanitize(text: str) -> str:
     """Return model text that is safe inside a narrative block, or raise DraftError."""
     if not isinstance(text, str):
         raise DraftError("draft text is not a string")
+    text = text.replace("\x00", "").replace("\r\n", "\n").replace("\r", "\n")
+    # Markers are HTML comments; no comment may survive, but a bare `-->` is just an arrow.
     text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
-    if "<!--" in text or "-->" in text:
+    if "<!--" in text:
         raise DraftError("draft text holds an unterminated HTML comment")
-    # Raw HTML would render on GitHub; the narrative is Markdown only.
-    text = text.replace("<", "&lt;")
-    lines = []
-    for line in text.splitlines():
+    lines: list[str] = []
+    fence = None
+    paragraph = False  # the last line is plain paragraph text, so an underline makes it a heading
+    for line in text.split("\n"):
         line = line.rstrip()
+        if fence is not None:
+            paragraph = False
+            lines.append(line)
+            closing = FENCE.match(line)
+            if closing and closing.group(1)[0] == fence[0] and len(closing.group(1)) >= len(fence) \
+                    and not line.strip().strip(fence[0]):
+                fence = None
+            continue
+        opening = FENCE.match(line)
+        if opening:
+            fence, paragraph = opening.group(1), False
+            lines.append(line)
+            continue
+        if REFERENCE_DEFINITION.match(line):
+            continue
         # The page already has `# Title` and `## Narrative`; keep the draft below them.
-        heading = re.match(r"(#{1,2})\s+(.*)", line)
+        heading = ATX_TOP_HEADING.fullmatch(line)
         if heading:
-            line = "### " + heading.group(2)
-        if line.startswith(DRAFT_PREFIX):
-            raise DraftError("draft text imitates the draft line")
-        lines.append(line)
+            if heading.group(1):
+                lines.append("### " + clean_prose(heading.group(1)))
+            paragraph = False
+            continue
+        if paragraph and SETEXT_UNDERLINE.fullmatch(line):
+            lines[-1] = "### " + lines[-1].strip()
+            paragraph = False
+            continue
+        paragraph = bool(line.strip()) and not NOT_A_PARAGRAPH.match(line) \
+            and not line.lstrip().startswith("#")
+        lines.append(clean_prose(line))
+    if fence is not None:
+        # An open fence would swallow the end marker and everything below it on GitHub.
+        lines.append(fence)
     body = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    # The draft line is what marks a block as unreviewed. Anywhere else, even indented or in
+    # code, it could make reviewed text look unreviewed once the real draft line is deleted.
+    # Checked on the cleaned text, so removed comments or links cannot assemble one.
+    if DRAFT_PREFIX in body:
+        raise DraftError("draft text imitates the draft line")
     if not body:
         raise DraftError("draft text is empty")
     if len(body) > MAX_CHARS:
@@ -140,11 +221,57 @@ def apply_drafts(wiki_dir: Path, drafts_dir: Path) -> dict:
     return report
 
 
+ALLOWED_CHANGE = re.compile(r"wiki/projects/[A-Za-z0-9_-][A-Za-z0-9._-]*\.md")
+
+
+def disallowed_changes(status: str) -> list[str]:
+    """Entries of `git status --porcelain=v1 -z` other than a modified project page.
+
+    Applying drafts only rewrites existing `wiki/projects/<id>.md` pages, so anything else
+    (a new, deleted, staged or renamed file, or a path outside that directory) means a bug.
+    """
+    entries = status.split("\0")
+    bad, at = [], 0
+    while at < len(entries):
+        entry = entries[at]
+        at += 1
+        if not entry:
+            continue
+        code, path = entry[:2], entry[3:]
+        if code[0] in "RC" and at < len(entries):
+            bad.append(f"{entry} <- {entries[at]}")
+            at += 1
+        elif code != " M" or not ALLOWED_CHANGE.fullmatch(path) or ".." in path:
+            bad.append(entry)
+    return bad
+
+
+def check_changes(repo: Path) -> int:
+    status = subprocess.run(
+        ["git", "status", "--porcelain=v1", "-z", "--untracked-files=all"],
+        cwd=repo, capture_output=True, text=True, check=True,
+    ).stdout
+    bad = disallowed_changes(status)
+    for entry in bad:
+        print(f"ERROR: unexpected change: {entry}", file=sys.stderr)
+    if bad:
+        print("ERROR: applying drafts may change only existing wiki/projects/*.md pages", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--wiki-dir", type=Path, default=Path("wiki"))
-    parser.add_argument("--drafts-dir", type=Path, required=True)
+    parser.add_argument("--drafts-dir", type=Path)
+    parser.add_argument("--check-changes", action="store_true",
+                        help="fail unless the only working-tree changes are modified wiki/projects/*.md pages")
+    parser.add_argument("--repo", type=Path, default=Path("."), help="repository for --check-changes")
     args = parser.parse_args(argv)
+    if args.check_changes:
+        return check_changes(args.repo)
+    if args.drafts_dir is None:
+        parser.error("--drafts-dir is required unless --check-changes is given")
     if not (args.wiki_dir / "projects").is_dir():
         print(f"ERROR: {args.wiki_dir}/projects is not a directory", file=sys.stderr)
         return 2
