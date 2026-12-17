@@ -4,6 +4,7 @@ All notable changes to the project will be documented here.
 
 ## [Unreleased]
 
+- The ontology research workflow can draft wiki narratives (`propose_wiki`): `scripts/ontology/wiki_narrative.py` writes marked drafts into empty or still-draft narrative blocks of `wiki/projects/`, and a separate job without the API key opens a draft PR after `ontology export --check` (D44). The research runner now sends the full ontology including vocabularies, reads up to three ADRs, glossaries or API descriptions per repository, selects the model from the id when the Models API has no `line` field, raises token limits and stops on refusals; `docs/ontology-research(-ko).md` is rewritten to match.
 - Commit the generated portfolio wiki in `wiki/` (53 pages, with a bilingual README) and add `ontology export --check` to the `rust-quality` CI job, so a registry or ontology change must regenerate the wiki in the same change; `publish-project-status.yml` regenerates it for automated status PRs.
 - Add `openforge ontology export [--out <dir>] [--check]`: generates the portfolio wiki pages (one per project, capability, relation type and concept, plus `index.md`) from the ontology, the graph and impact queries; each page keeps a narrative block that the export never overwrites (D43).
 - Add the portfolio version matrix (`portfolio/version-matrix.json`), its offline checker `templates/scripts/check-version-matrix.py` (warn-only in `ci.yml`, strict in the weekly `version-matrix-freshness.yml`) and the bilingual [Portfolio Upgrade System](docs/upgrade-system.md) procedure.

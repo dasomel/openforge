@@ -6,7 +6,7 @@
 
 - `projects/`, `capabilities/`, `relations/`, `concepts/`: 항목마다 한 페이지.
 - **사실 블록**: 생성됩니다. 손으로 고치지 않으며 다음 내보내기가 덮어씁니다.
-- **설명 블록**: `## Narrative` 아래의 자유 글이며 모든 내보내기가 그대로 둡니다. 일반 Pull Request로 고칩니다.
+- **설명 블록**: `## Narrative` 아래의 자유 글이며 모든 내보내기가 그대로 둡니다. 일반 Pull Request로 고칩니다. `> **Draft (proposed):**`로 시작하는 블록은 [온톨로지 리서치 워크플로](../docs/ontology-research-ko.md#위키-설명-초안)가 쓴 검토 전 초안입니다. 근거와 대조해 맞으면 그 줄을 지우세요. 지우지 않으면 다음 실행이 바꿉니다.
 
 `portfolio/`나 `ontology/`를 바꾸는 변경에서는 같은 변경 안에서 위키를 다시 생성합니다.
 
