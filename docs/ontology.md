@@ -115,6 +115,19 @@ The generated wiki is committed in [`wiki/`](../wiki/README.md). CI (`rust-quali
 
 The [ontology research workflow](ontology-research.md) can draft narratives for project pages (D44). A draft opens with a `> **Draft (proposed):**` line and arrives as a draft pull request; a reviewer checks it against the evidence and deletes that line. The next run replaces only blocks that are empty, hold the export placeholder or still start with the draft line, so reviewed text is never overwritten.
 
+### Wiki freshness
+
+`scripts/ontology/check_wiki_freshness.py` warns about narratives that need a person (D45). Facts carry no dates, so it dates each block by the first-parent commit that last changed it: a merged pull request counts on the day it landed, and an uncommitted change counts as today. A change of whitespace at line ends does not count.
+
+| Narrative block | Warning |
+|---|---|
+| Starts with the draft line | It has not changed for more than 14 days (`--draft-max-age-days`): the draft is waiting for review. |
+| Reviewed text (no draft line) | The facts block changed in a later commit than the narrative: re-read the narrative against the new facts. |
+| Reviewed text (no draft line) | It has not changed for more than 180 days (`--review-max-age-days`): re-read it. |
+| Empty or the export placeholder | None; the summary counts it. |
+
+Any edit inside the narrative block clears its warnings. When the text is still right, update a last line such as `Reviewed 2026-12-17.`. A new draft from the research workflow also restarts the draft clock. Like `check-version-matrix.py`, the script reads files only (here the git history too), takes `--now YYYY-MM-DD`, and exits 0 when nothing is due, 3 for warnings only and 1 for unusable input: a page without exactly one facts and one narrative block, or a shallow clone. The `portfolio-validation` CI job checks out the full history and runs it with `--warn-only`, so findings are annotations and never fail a pull request.
+
 ## Relation axioms
 
 `relations.json` may declare two optional boolean axioms per type, next to `symmetric` and `transitive`: `asymmetric` (A->B rules out B->A) and `irreflexive` (no edge from a project to itself). Absent means `false`.
@@ -281,6 +294,7 @@ Behaviour that valid data cannot reach differs from the retired Python scripts o
 | D42 | The nesting limit of D36 is `serde_json`'s recursion limit (128 levels): deeper input is a load error (`recursion limit exceeded`), a `schema` finding, exit 1. Supersedes the 256 limit of D36 | The parser is the library's; 5000 nested `[` cannot overflow the stack (a test covers it) | Valid ontology data nests a few levels; legitimate input deeper than 128 is rejected | None needed |
 | D43 | `openforge ontology export` writes the portfolio wiki (`wiki/` by default): one Markdown page per project, capability, relation type and concept plus `index.md`; each page splits into a generated facts block and a narrative block that `export` copies unchanged; facts hold no dates, commit hashes or volatile registry fields; `--check` writes nothing and exits 1 on drift; stale pages are reported, never deleted | Agents and people read a few small pages instead of the JSON files; the engine stays the single source of facts, and the LLM or a person writes only the narrative, so generated facts and reviewed prose never overwrite each other; a deterministic output makes a CI drift check possible | A registry or ontology change must regenerate the wiki in the same change once CI checks it; a stale page needs a manual delete | Drop the facts block and keep the pages as hand-written docs |
 | D44 | The ontology research workflow drafts project narratives on request (`propose_wiki`); `scripts/ontology/wiki_narrative.py` writes a draft only into an empty, placeholder or still-draft narrative block, marks it with a `Draft (proposed)` line naming the model, repository and commit, and a separate job without the API key opens a draft pull request after `ontology export --check` | People get a reviewable first draft instead of an empty page; the marker separates unreviewed model text from reviewed text, so a rerun refreshes drafts without erasing a reviewer's work; the write job never holds the API key, and the facts stay generated | Reviewers must delete the draft line, or the next run replaces their edits; every run costs API usage | Stop passing `propose_wiki`; the narrative blocks stay as written |
+| D45 | `scripts/ontology/check_wiki_freshness.py` warns when a draft narrative is unchanged for more than 14 days, when a reviewed narrative is older than the last facts change, or when it is unchanged for more than 180 days; dates come from the first-parent git history, and CI runs it warn-only | Facts stay date-free (D43) yet a reader learns which prose may be stale; drafts do not linger as if reviewed; commit order, not a stored date, needs no upkeep and cannot drift | CI needs the full history; a still-correct narrative needs a small edit, such as a review line, to clear a warning | Raise the limits with the flags, or drop the CI step |
 
 ## Roadmap (Phase 2 and the axiom work implemented; Phases 3-4 not yet implemented)
 
