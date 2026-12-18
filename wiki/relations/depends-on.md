@@ -36,8 +36,6 @@ No edge uses this type.
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `2901a0bc5ea7`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 `depends-on` is the strongest dependency type in the ontology: the source cannot build or run without the target. It is reserved, which means the vocabulary defines it but no edge in `portfolio/relationships.json` uses it yet (`docs/ontology.md`, "How to add a term").
 
 ### How it would be read
