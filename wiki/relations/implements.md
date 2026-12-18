@@ -36,6 +36,20 @@ No edge uses this type.
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `2901a0bc5ea7`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+`implements` would say that the source project implements a standard or capability that the target project defines. It is reserved: the vocabulary defines it, but no edge in `portfolio/relationships.json` uses it yet.
+
+### How it would be read
+
+Impact would flow in reverse: a change in what the target defines would change what the implementer must do. The type is not transitive, so an impact path could end with this hop but not continue past it. It is asymmetric and irreflexive, because two projects implementing each other's definitions would be a cycle by meaning. It counts as a dependency (D17).
+
+### Why the registry has none
+
+The adoption of OpenForge standards is recorded from the other side, as `standardizes` edges from openforge, seven of them implemented with each project's `.agents/openforge-adoption.md` as evidence. Ownership of a capability lives in `portfolio/capability-ownership.json`, not in relationship edges. No current edge uses it on top of those.
+
+### Using it
+
+The first edge of this type has to switch its `usage` from `reserved` to `active` in the relationship-type vocabulary and in `ontology/relations.json` in the same change; otherwise `openforge ontology validate` reports `usage-mismatch`.
 
 <!-- END narrative -->
