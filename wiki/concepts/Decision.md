@@ -35,8 +35,6 @@ A recorded architecture decision, identified as `<project-id>:ADR-<NNNN>` so per
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `a66a54ebec51`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 A Decision is a recorded architecture decision (ADR). Its id is `<project-id>:ADR-<NNNN>`, such as `openforge:ADR-0013`, so ADR numbers from different repositories never collide (D9).
 
 ### Where decisions come from

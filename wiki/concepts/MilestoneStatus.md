@@ -63,8 +63,6 @@ Lifecycle states allowed by `milestones.json` `allowed_statuses`. Must equal tha
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `a66a54ebec51`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 MilestoneStatus is the lifecycle state of a milestone, or of one project inside a milestone, in `portfolio/milestones.json`. The concept has two vocabularies because the two levels accept slightly different values.
 
 ### Two vocabularies
