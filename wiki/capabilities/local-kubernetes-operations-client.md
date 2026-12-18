@@ -19,6 +19,16 @@ sources:
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `4790913693d9`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+This capability is the operator's desktop side of Kubernetes: Kubernetes connections made from the operator's desktop and the user experience around them, explicitly not a platform control plane (scope in the facts block). ClusterDeck owns it as a macOS-first app that keeps a stable Profile name for VMs and clusters that get recreated or readdressed, and automates SSH access, kubeconfig retrieval and a Kubernetes connectivity check.
+
+### Consumers and links
+
+No project consumes this capability; `docs/portfolio-capability-ownership.md` lists it as standalone operator UX. ClusterDeck has a proposed `consumes` edge to narwhal for Kubernetes operations UX patterns, which `openforge ontology graph` lists as an edge without an ownership counterpart. OpenForge's `standardizes` edge to ClusterDeck, covering engineering and design-system standards, is also proposed.
+
+### Boundary
+
+The "not a platform control plane" clause separates it from kubernetes-platform-control-plane, which Narwhal owns. ClusterDeck's README likewise says it is not meant to become a general Kubernetes administration console or to manage large fleets.
 
 <!-- END narrative -->

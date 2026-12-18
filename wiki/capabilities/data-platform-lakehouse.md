@@ -19,6 +19,14 @@ sources:
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `4790913693d9`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+This capability is the data platform: ingestion, the Medallion layers, data quality, catalog, lineage, data products, analytics and the operations around them (scope in the facts block). Beluga owns it, building Kafka with CDC, Flink, an Iceberg lakehouse, Trino, Superset and Airflow on a local k3s cluster as code. Beluga Manager in `manager/` is its console and control surface, not a separate owner (`docs/portfolio-capability-ownership.md`).
+
+### Consumers and inputs
+
+No project consumes this capability. `docs/portfolio-capability-ownership.md` says Beluga should own data-platform semantics and take portfolio capabilities such as node readiness, LDAP lifecycle, local AI runtime and filesystem quota enforcement through explicit contracts rather than build them again. Beluga issue `#97` is its taxonomy and `#99` its cross-project integration contract.
+
+Beluga is a peer of Narwhal, not a consumer of the Kubernetes platform control plane (Beluga ADR-0003). Its links to the four input capabilities are not settled: two show up as `ownership-edge-gap` findings (node-runtime-foundation, directory-identity-data-plane) and two as `ownership-contradiction` findings (local-edge-ai-runtime, filesystem-quota-enforcement), as their capability pages explain.
 
 <!-- END narrative -->

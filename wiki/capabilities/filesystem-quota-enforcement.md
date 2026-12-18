@@ -19,6 +19,17 @@ sources:
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `4790913693d9`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+This capability makes the capacity of NFS-backed storage a real filesystem limit: project quota enforcement, reconciliation and quota evidence (scope in the facts block). nfs-quota-agent owns it. It runs as a DaemonSet on the NFS server node, sets a quota from each PersistentVolume's capacity and writes the enforced limit back as PV annotations.
+
+### Consumers
+
+- **narwhal:** an implemented link. `portfolio/relationships.json` has a `consumes` edge and its `provides` counterpart, both citing Narwhal's `scripts/cluster/05-nfs-quota-agent.sh` as evidence.
+- **beluga:** listed as a consumer, but Beluga's own status declares nfs-quota-agent `not-applicable`, because none of its profiles has an NFS or RWX storage class. `openforge ontology validate` reports this as a baselined `ownership-contradiction`; the owner decides which side is right.
+
+### Boundary
+
+The agent's `QuotaPolicy` design keeps its API group independent of Narwhal, because the agent must work without Narwhal (`docs/quotapolicy-design.md` in nfs-quota-agent).
 
 <!-- END narrative -->
