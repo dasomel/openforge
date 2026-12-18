@@ -73,6 +73,20 @@ Free-form topic tags carried by `projects.json` `domains[]`. Synonym, broader an
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `67c063e18d02`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+Domain is a free-form topic tag for what a project works on, such as `kubernetes`, `ldap` or `simulation`. A project can carry several, in `domains[]` of `portfolio/projects.json`, and the `domain` vocabulary lists every tag in use with a definition.
+
+### Current use
+
+The vocabulary has 39 terms. Most are carried by one project; `kubernetes` is the broadest, carried by seven projects. Because the tags are free-form, some overlap: `agent`, `ai-agent` and `operations-agent` are three tags for agents at different levels of detail.
+
+### Links between terms
+
+The vocabulary records `broader` and `related` links between terms, for example `ldap` is narrower than `identity`, `quota` narrower than `storage`, and `ai-agent` and `operations-agent` narrower than `agent`. These links are suggestions inside the ontology only. Under D3 the registry values are not rewritten to match, so a merge of duplicate tags waits until the terms are certified and is then made in its own change.
+
+### How it is checked
+
+Every tag in the registry must be a term of the vocabulary; a new tag fails `openforge ontology validate` as `unknown-term` until the term is added with a definition.
 
 <!-- END narrative -->

@@ -45,6 +45,16 @@ The part a project plays in the portfolio, from `projects.json` `role`.
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `67c063e18d02`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+Role is the part a project plays in the portfolio, from `role` in `portfolio/projects.json`: for example `portfolio-governance` for openforge, `reference-implementation` for narwhal and `enforcement-provider` for kube-ready-box. It describes a project's position relative to the other projects, which Category and PortfolioArchetype do not.
+
+### Current use
+
+Eleven roles cover the thirteen projects. Two are shared: `adopter` (kubemetal, beluga) and `service-provider` (ldapium, nfs-quota-agent); every other role has one project. The only link between terms is that `independent-adopter`, kairos's role, is narrower than `adopter`.
+
+### How it lines up with other data
+
+Some roles repeat what other registry files say, and the two should agree. narwhal's `reference-implementation` role matches its `reference-implementation` edge to openforge. siqoq's `experiment` role says it is exploratory and not a capability owner, though `portfolio/capability-ownership.json` does list it as the owner of physical-edge-ai-experimentation. No check compares a role with the edges or the ownership file; `openforge ontology validate` only checks that each value is a term of the vocabulary.
 
 <!-- END narrative -->

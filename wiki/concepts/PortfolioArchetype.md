@@ -45,6 +45,16 @@ Portfolio classification of what kind of project this is, from `projects.json` `
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `67c063e18d02`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+PortfolioArchetype classifies what kind of project something is from the portfolio's point of view, from `archetype` in `portfolio/projects.json`: for example `Platform` for narwhal, `Runtime Foundation` for kube-ready-box and `Engineering Control Plane` for openforge.
+
+### Not the same as DesignArchetype
+
+The word `archetype` names two different concepts in OpenForge (D4). This one is the portfolio classification. DesignArchetype is the product UI archetype a project declares in its `DESIGN.md`. The two disagree for most projects because they answer different questions, and two names, `Desktop Operator` and `Developer Tool`, appear in both vocabularies with different meanings. In this vocabulary `Desktop Operator` means a desktop app an operator runs against clusters or hardware (kubemetal, clusterdeck); in the design vocabulary it means a compact, keyboard-first UI.
+
+### Current use
+
+Eleven archetypes cover the thirteen projects; `Desktop Operator` and `Developer Tool` have two projects each. Every value must be a term of the vocabulary, or `openforge ontology validate` reports `unknown-term`. Renaming the registry field to remove the shared name would go through a Change Package, as D4 notes.
 
 <!-- END narrative -->
