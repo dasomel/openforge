@@ -28,6 +28,20 @@ An issue or pull request from outside the maintainer set that was observed and r
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `3565bc862a66`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+An external contribution is a public issue or pull request that someone outside the maintainer set brought to a portfolio repository, observed and recorded in `portfolio/external-contributions.json`. `docs/external-contributions.md` calls the registry a record of attention and credit, not a measure of quality, endorsement or commitment to adopt anything.
+
+### Who counts as external
+
+The account is not the repository owner or a portfolio maintainer, is not a bot, and resolves on GitHub with a trace in the cited public thread. A name seen only in a secondhand summary is not recorded. The registry stores GitHub handles only, never emails or real names, and never summarizes private reports or security disclosures.
+
+### State of the registry
+
+Seven entries were observed on 2026-11-01: four on narwhal and one each on kube-ready-box, kubemetal and openforge. They cover a bug report, a support offer, a docs pull request, a proposal, two design reviews and one design reference. Two record an outcome: the kube-ready-box bug report was reproduced and fixed, and the openforge design reference was reflected in the portfolio dashboard.
+
+### A snapshot, not live
+
+`state` and `outcome` describe each thread as of `observed_at`. Threads change after that, so re-check a thread before relying on its state. The ontology maps only the entry id; `templates/scripts/validate-external-contributions.py` checks the other fields in CI, including that each repository is a registered project.
 
 <!-- END narrative -->

@@ -42,6 +42,20 @@ Values of `standard` on capabilities in `projects.json` `status.capabilities`. D
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `3565bc862a66`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+A Standard is a named OpenForge rule set that a project's capability says it is built against. The value appears as `standard` on a capability inside a project's status payload in `portfolio/projects.json`, for example kube-ready-box's `workload-security` capability names `openforge/agent-execution-security`.
+
+### The four terms
+
+Five capability entries use four standards today. `openforge/agent-engineering` (beluga's `policy-compiler`) and `openforge/agent-execution-security` (kube-ready-box's `workload-security`) each point to an OpenForge document of that name. `openforge/compliance-baseline` (beluga's `compliance-baseline`) and `openforge/data-platform` (beluga's `stream-iceberg` and `policy-compiler-seam`) have no single OpenForge document; the vocabulary says so and points to `docs/oss-compliance.md` for the related baseline.
+
+### How it is checked
+
+The mapping names the `standard` vocabulary, so `openforge ontology validate` checks each value against its terms, and a new value needs a new term first. The check is on the name only: whether the capability actually meets the standard is not something the ontology decides.
+
+### Not to confuse with
+
+Decisions are kept apart from this vocabulary (D9). An ADR is a Decision with an id such as `openforge:ADR-0013`, read from `docs/adr/`, and the `standards[]` list in `portfolio/relationships.json` names ADRs, not these terms. A Standard is also not the `standardizes` relationship type: that edge says one project publishes rules for another, while a Standard is the name a single capability cites.
 
 <!-- END narrative -->

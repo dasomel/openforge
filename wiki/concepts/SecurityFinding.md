@@ -33,6 +33,20 @@ A single observation inside a security signal, with a severity.
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `3565bc862a66`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+A security finding is one observation inside a security signal, such as a missing branch protection rule or an unsigned release. It has an id, a summary and a severity, and lives under `signals[*].findings` in `portfolio/security-readiness/<repo>.json`.
+
+### Why findings exist
+
+The contract in `docs/security-readiness-evidence.md` requires them: a `partial` signal must carry a finding, and a `fail` signal needs a finding, an owned exception or a remediation. A `pass` signal carries none. Exceptions and re-scans refer to current findings by id, and a finding fixed since the last observation moves to `rescan.resolved_findings` with the PR or commit that fixed it.
+
+### Where most of them come from
+
+The Scorecard adapter turns each conclusive Scorecard check below 10 into one finding named `<repo>-scorecard-<check>`, with Scorecard's own risk level as the severity. That is why most findings in the three current records sit under the `scorecard` signal. The `sbom`, `provenance` and `release-signing` signals each carry one finding of their own per repository.
+
+### Severity
+
+The ontology mapping lists `high`, `medium` and `low`, the values in use. The schema also allows `info` and `critical`; the adapter uses `critical` for Scorecard's Dangerous-Workflow and Webhooks checks and `info` for checks it does not know yet. Severity is the upstream tool's rating, not an OpenForge judgment of risk to the portfolio.
 
 <!-- END narrative -->
