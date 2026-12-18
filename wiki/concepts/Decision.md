@@ -35,6 +35,20 @@ A recorded architecture decision, identified as `<project-id>:ADR-<NNNN>` so per
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `a66a54ebec51`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+A Decision is a recorded architecture decision (ADR). Its id is `<project-id>:ADR-<NNNN>`, such as `openforge:ADR-0013`, so ADR numbers from different repositories never collide (D9).
+
+### Where decisions come from
+
+OpenForge's own ADRs are the English files in `docs/adr/`; the Korean `-ko` twins are the same decisions and are not counted again. `portfolio/relationships.json` refers to a decision from its `standards[]` list with an id of the form `adr-<NNNN>-<slug>`, which resolves to `<source>:ADR-<NNNN>`. `openforge ontology validate` reports how many decisions it found and resolved: today 16 OpenForge ADRs and one resolved standard reference, `adr-0013-agent-execution-security`.
+
+### What a decision is for
+
+`docs/decision-management.md` puts the ADR between a proposal and a standard: the ADR records why a durable choice was made, the standard says what the current rule is, and templates and CI reuse or enforce it. It asks for an ADR to be considered when a change alters a reusable OpenForge default and future maintainers are likely to ask why.
+
+### Related concepts
+
+A Standard names the current rule; the Decision records why it exists. The PROV-O alignment in the facts block is broad: an ADR is a recorded artifact, and `prov:Entity` is the wider class.
 
 <!-- END narrative -->

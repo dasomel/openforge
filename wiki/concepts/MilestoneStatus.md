@@ -63,6 +63,21 @@ Lifecycle states allowed by `milestones.json` `allowed_statuses`. Must equal tha
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `a66a54ebec51`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+MilestoneStatus is the lifecycle state of a milestone, or of one project inside a milestone, in `portfolio/milestones.json`. The concept has two vocabularies because the two levels accept slightly different values.
+
+### Two vocabularies
+
+- **milestone-status:** the ten values of `allowed_statuses` in `milestones.json`, from `planned` to `deprecated`. The vocabulary must equal that list in both directions.
+- **milestone-project-status:** the same ten plus `design-adopted`, for per-project values in `milestones[].projects` (D5').
+
+### Why `design-adopted` is separate
+
+The per-project data uses `design-adopted` (the design is accepted and implementation has not started), but `allowed_statuses` also gates `development_status` in `projects.json` and the status payload enum in `status.schema.json`. Adding the term to that shared list would change those contracts too, so D5' adds a second vocabulary and leaves the registry as it is. Today `design-adopted` is the value for all four projects in the agent-execution-security-rollout milestone.
+
+### Related concepts
+
+The ten shared values have the same definitions as ProjectStatus, so a project's development status and its status inside a milestone use one language.
 
 <!-- END narrative -->

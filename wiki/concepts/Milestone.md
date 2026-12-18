@@ -29,6 +29,24 @@ A portfolio milestone with a status and, optionally, per-project statuses.
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `a66a54ebec51`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+A Milestone is a portfolio-wide goal tracked in `portfolio/milestones.json`, with a status and, for some, a status per participating project. It is how the registry records work that spans several repositories.
+
+### Current milestones
+
+Three milestones are recorded, all `implementing`:
+
+- **portfolio-adoption-m2:** a metric milestone with no project list. It tracks `portfolio_adoption_percent` against a target of 70%.
+- **agent-execution-security-rollout:** narwhal, kubemetal, beluga and kube-ready-box each at `design-adopted`, meaning the design is accepted and implementation has not started.
+- **portfolio-control-plane:** openforge at `implementing`.
+
+### How it is checked
+
+The milestone-level status must be one of `allowed_statuses`, and each project key in `projects` must be a registered project id. The per-project values use a slightly wider vocabulary that adds `design-adopted` (see MilestoneStatus).
+
+### Related concepts
+
+The agent-execution-security-rollout milestone shares its subject with the `adr-0013-agent-execution-security` entry in `portfolio/relationships.json` (see Decision and Standard), though no field links the two.
 
 <!-- END narrative -->
