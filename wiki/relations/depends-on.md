@@ -36,6 +36,20 @@ No edge uses this type.
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `2901a0bc5ea7`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+`depends-on` is the strongest dependency type in the ontology: the source cannot build or run without the target. It is reserved, which means the vocabulary defines it but no edge in `portfolio/relationships.json` uses it yet (`docs/ontology.md`, "How to add a term").
+
+### How it would be read
+
+Impact would flow in reverse, from the target to the project that depends on it, and the type is transitive, so a path could continue past it. It is asymmetric and irreflexive: two projects depending on each other would be a cycle by meaning. `openforge ontology graph` would report a direct pair as `axiom-asymmetry` and a longer loop as `axiom-transitive-cycle`. The type counts as a dependency (D17), so an edge of this type would also settle an `ownership-edge-gap`.
+
+### Why the registry has none
+
+`docs/portfolio-architecture.md` says relationship edges express engineering influence and integration intent, not necessarily build-time package dependencies. The registry's dependency links are `consumes` and `provides` edges, and `docs/portfolio-capability-ownership.md` treats the portfolio as independently releasable projects that must not create circular hard dependencies. No current pair is recorded as a hard build or runtime dependency.
+
+### Using it
+
+The first edge of this type has to switch its `usage` from `reserved` to `active` in the relationship-type vocabulary and in `ontology/relations.json` in the same change; otherwise `openforge ontology validate` reports `usage-mismatch`.
 
 <!-- END narrative -->

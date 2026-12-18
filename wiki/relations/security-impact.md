@@ -36,6 +36,20 @@ No edge uses this type.
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `2901a0bc5ea7`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+`security-impact` would say that a change in the source project may alter a trust or authorization boundary of the target. It is reserved: the vocabulary defines it, but no edge in `portfolio/relationships.json` uses it yet.
+
+### How it would be read
+
+Impact would flow forward, from the project that changes to the one whose boundary moves. The type is not transitive. It is irreflexive but not asymmetric, because two projects that affect each other's trust boundaries are plausible (D28). It does not count as a dependency (D17), so it could not back a consumer claim in `portfolio/capability-ownership.json`.
+
+### Why the registry has none
+
+Security influence between projects is recorded in other forms today. The named standard `adr-0013-agent-execution-security` lists its affected projects with an impact level in `portfolio/relationships.json` under `standards`, and the agent execution security patterns between narwhal, kubemetal and beluga are `shared-contract` edges.
+
+### Using it
+
+The first edge of this type has to switch its `usage` from `reserved` to `active` in the relationship-type vocabulary and in `ontology/relations.json` in the same change; otherwise `openforge ontology validate` reports `usage-mismatch`.
 
 <!-- END narrative -->

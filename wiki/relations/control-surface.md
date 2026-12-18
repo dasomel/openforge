@@ -36,6 +36,22 @@ No edge uses this type.
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `2901a0bc5ea7`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+`control-surface` would say that the source project is an operational or user control surface for the target, such as a console or portal that operates it. It is reserved: the vocabulary defines it, but no edge in `portfolio/relationships.json` uses it yet.
+
+### How it would be read
+
+Impact would flow in reverse: a change in the controlled project could break the surface that controls it. The type is not transitive. It is irreflexive but not asymmetric, because two projects that control each other are plausible, so the ontology makes no claim against it (D28). It counts as a dependency (D17).
+
+### Why the registry has none
+
+The control surfaces the portfolio has today live inside the repositories they control: the Narwhal IDP Portal in Narwhal's `portal/` and Beluga Manager in Beluga's `manager/`. `docs/portfolio-capability-ownership.md` says such portal and manager parts own presentation and control surfaces, not the underlying capability. An edge links two registered projects, and each of these surfaces sits in the same repository as what it controls.
+
+`portfolio/capability-ownership.json` lists a related role, `control-surface-for`, in its `policy.allowed_relationships`, but that list is mapped and not validated (D14).
+
+### Using it
+
+The first edge of this type has to switch its `usage` from `reserved` to `active` in the relationship-type vocabulary and in `ontology/relations.json` in the same change; otherwise `openforge ontology validate` reports `usage-mismatch`.
 
 <!-- END narrative -->
