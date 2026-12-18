@@ -29,6 +29,20 @@ One category of security-readiness evidence for a repository (scorecard, sbom, p
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `3565bc862a66`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+A security signal is one category of security and supply-chain evidence for a repository. The contract in `docs/security-readiness-evidence.md` defines six: `scorecard`, `security-policy`, `actions-pinning`, `sbom`, `provenance` and `release-signing`. Each record in `portfolio/security-readiness/<repo>.json` holds all six for one observed revision.
+
+### Where the data comes from
+
+OpenForge normalizes what upstream tools report and does not re-run their checks. Each signal names its source, such as the OpenSSF Scorecard output kept unedited under `portfolio/security-readiness/scorecard/`, or a direct observation of `SECURITY.md` or pinned workflow actions. Every record carries a required disclaimer that it is not a compliance or certification claim.
+
+### State in the registry
+
+Three repositories have a record: clusterdeck, kubemetal and narwhal. In all three, `security-policy` and `actions-pinning` pass, `scorecard` is partial, and `provenance` and `release-signing` fail. `sbom` fails for clusterdeck and narwhal and is partial for kubemetal.
+
+### Status values
+
+The ontology mapping lists `pass`, `partial` and `fail`, the values in use. The schema also allows `not-run` and `not-applicable`. A signal that was not measured must be `not-run`, never `pass`. A `fail` needs a finding, an exception or a remediation, and `partial` needs a finding; those findings are the SecurityFinding concept. `templates/scripts/validate-security-readiness.py` enforces these rules in CI; `openforge ontology validate` does not check them.
 
 <!-- END narrative -->
