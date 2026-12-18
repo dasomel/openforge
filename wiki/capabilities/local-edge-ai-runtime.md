@@ -19,6 +19,19 @@ sources:
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `bc2106bc09d9`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+This capability covers running AI workloads on local hardware: the Apple Silicon or other local accelerator runtime, model execution and accelerator telemetry (scope in the facts block). KubeMetal owns it, and its project page says `host-mlx`, MLX running as a macOS host process, is the only compute backend it marks as verified.
+
+### Consumers
+
+The registry lists beluga and siqoq as consumers, and neither link is settled yet.
+
+- **beluga:** Beluga's own status declares kubemetal `unavailable`, with "no consumption point implemented yet" for local or offline AI inference. `openforge ontology validate` reports this as a baselined `ownership-contradiction`; the owner decides which side is right.
+- **siqoq:** `portfolio/relationships.json` has no edge between siqoq and kubemetal, so `openforge ontology graph` reports an `ownership-edge-gap`. Siqoq's own capability scope says its integration may consume KubeMetal contracts, and its status file counts nothing as run on real accelerators yet.
+
+### Related capabilities
+
+KubeMetal consumes kubernetes-platform-control-plane from narwhal, and the registry records kube-ready-box as a proposed provider of sandbox and runtime evidence to it.
 
 <!-- END narrative -->

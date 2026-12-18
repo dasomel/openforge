@@ -19,6 +19,18 @@ sources:
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `bc2106bc09d9`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+This capability is the Kubernetes platform itself: cluster lifecycle, GitOps, platform security and governance, observability and the contracts for platform operations (scope in the facts block). Narwhal owns it, and its Narwhal IDP Portal in `portal/` is a presentation surface for it rather than a separate owner (`docs/portfolio-capability-ownership.md`).
+
+### Consumers and peers
+
+The registry lists kubemetal as the only consumer. `portfolio/relationships.json` has no dependency edge between the two, only a proposed `shared-contract` on agent execution and remediation security, so `openforge ontology graph` reports an `ownership-edge-gap` for this pair; the owner decides whether to add an edge or drop the consumer claim.
+
+Beluga is deliberately not a consumer. `docs/portfolio-capability-ownership.md` calls it a peer of Narwhal with a standalone profile (Beluga ADR-0003), and Beluga's own status declares `peer` for narwhal with "no runtime dependency". ClusterDeck has a proposed `consumes` edge to narwhal for Kubernetes operations UX patterns, which the graph lists as an edge without an ownership counterpart.
+
+### Related capabilities
+
+Narwhal in turn consumes node-runtime-foundation from kube-ready-box, directory-identity-data-plane from ldapium and filesystem-quota-enforcement from nfs-quota-agent. Of those links, only the nfs-quota-agent one is recorded as implemented.
 
 <!-- END narrative -->

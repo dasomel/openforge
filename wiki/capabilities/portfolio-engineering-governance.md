@@ -19,6 +19,18 @@ sources:
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `bc2106bc09d9`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+This capability is the shared rulebook and record of the portfolio: engineering standards, the official portfolio state, evidence, maintenance and the ownership contracts between projects (scope in the facts block). OpenForge owns it, and the nine consumers in the facts block are every other registered project except dasomel-github-io, cka-lab and kairos.
+
+### How projects consume it
+
+Consumption here is mostly a `standardizes` edge from OpenForge. `portfolio/relationships.json` records seven of them as implemented, each with a link to the project's own `.agents/openforge-adoption.md` (narwhal, kubemetal, beluga, kube-ready-box, nfs-quota-agent, ldapium and egovframe-launcher), and clusterdeck and siqoq as proposed. dasomel-github-io also has a proposed `standardizes` edge but is not in the consumer list, so `openforge ontology graph` reports that edge as having no ownership counterpart.
+
+The same registry lists one named standard, `adr-0013-agent-execution-security`, with its impact per project: high for narwhal and kubemetal, medium for beluga and kube-ready-box, low for nfs-quota-agent, ldapium and clusterdeck.
+
+### Rules it carries
+
+`docs/portfolio-capability-ownership.md` sets the ownership rules this wiki's capability pages describe: one implementation owner per shared capability, and a project that needs an owned capability opens an integration, adapter or consumer-contract issue instead of building its own. Downstream projects publish verified status to OpenForge through a status pull request, and the merge becomes the portfolio state under `portfolio/` (`docs/portfolio-governance.md`).
 
 <!-- END narrative -->
