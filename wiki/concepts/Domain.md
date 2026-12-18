@@ -73,8 +73,6 @@ Free-form topic tags carried by `projects.json` `domains[]`. Synonym, broader an
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `67c063e18d02`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 Domain is a free-form topic tag for what a project works on, such as `kubernetes`, `ldap` or `simulation`. A project can carry several, in `domains[]` of `portfolio/projects.json`, and the `domain` vocabulary lists every tag in use with a definition.
 
 ### Current use

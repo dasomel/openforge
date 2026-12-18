@@ -45,8 +45,6 @@ The part a project plays in the portfolio, from `projects.json` `role`.
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `67c063e18d02`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 Role is the part a project plays in the portfolio, from `role` in `portfolio/projects.json`: for example `portfolio-governance` for openforge, `reference-implementation` for narwhal and `enforcement-provider` for kube-ready-box. It describes a project's position relative to the other projects, which Category and PortfolioArchetype do not.
 
 ### Current use
