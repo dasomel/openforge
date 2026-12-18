@@ -19,8 +19,6 @@ sources:
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `bc2106bc09d9`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 This capability covers running AI workloads on local hardware: the Apple Silicon or other local accelerator runtime, model execution and accelerator telemetry (scope in the facts block). KubeMetal owns it, and its project page says `host-mlx`, MLX running as a macOS host process, is the only compute backend it marks as verified.
 
 ### Consumers

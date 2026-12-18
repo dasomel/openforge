@@ -19,8 +19,6 @@ sources:
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `bc2106bc09d9`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 This capability is the LDAP directory as a running service: its lifecycle, TLS, access control, replication, backup and restore, and interoperability with other directory software (scope in the facts block). ldapium owns it with an OpenLDAP image built from upstream source, a management UI and a Helm chart. Its project page notes that the README marks it as a prototype that nobody but its author has run yet.
 
 ### Consumers

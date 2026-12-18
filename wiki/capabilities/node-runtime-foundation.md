@@ -19,8 +19,6 @@ sources:
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `bc2106bc09d9`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 This capability is the prepared node under a Kubernetes cluster: a Kubernetes-ready node image, readiness and preflight checks, an offline OS and package profile, and evidence about the node (scope in the facts block). kube-ready-box owns it with the registry role `enforcement-provider`. It tunes the host and leaves the container runtime, Kubernetes and the CNI to the consuming project.
 
 ### Consumers

@@ -19,8 +19,6 @@ sources:
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `bc2106bc09d9`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 This capability is the Kubernetes platform itself: cluster lifecycle, GitOps, platform security and governance, observability and the contracts for platform operations (scope in the facts block). Narwhal owns it, and its Narwhal IDP Portal in `portal/` is a presentation surface for it rather than a separate owner (`docs/portfolio-capability-ownership.md`).
 
 ### Consumers and peers

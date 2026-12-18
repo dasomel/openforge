@@ -19,8 +19,6 @@ sources:
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `bc2106bc09d9`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 This capability is the shared rulebook and record of the portfolio: engineering standards, the official portfolio state, evidence, maintenance and the ownership contracts between projects (scope in the facts block). OpenForge owns it, and the nine consumers in the facts block are every other registered project except dasomel-github-io, cka-lab and kairos.
 
 ### How projects consume it
