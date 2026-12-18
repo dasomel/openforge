@@ -19,6 +19,16 @@ sources:
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `4790913693d9`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+This capability covers experiments that take robotics and physical-AI workloads from simulation to edge devices (scope in the facts block). Siqoq owns it as a simulation-first project that starts on a laptop with recorded media and virtual sensors and plans to move the same workloads to devices such as NVIDIA Jetson and then to robots.
+
+### Consumers and links
+
+No project consumes this capability. The scope says its integration may consume KubeMetal and Narwhal contracts, and the registry lists Siqoq as a consumer of local-edge-ai-runtime, but `portfolio/relationships.json` has no edge between Siqoq and either project; `openforge ontology graph` reports the kubemetal pair as an `ownership-edge-gap`. OpenForge's `standardizes` edge to Siqoq, for engineering and Agent Skills standards, is proposed.
+
+### Experiment status
+
+The registry gives Siqoq the role `experiment`. Its status file calls it an early-bootstrap and architecture-validation project in which "implemented" means a code path covered by the base tests, not one run on real devices, accelerators, brokers or clusters.
 
 <!-- END narrative -->

@@ -19,6 +19,16 @@ sources:
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `4790913693d9`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+This capability covers the developer workflow for the Korean e-Government Standard Framework (eGovFrame) and the launcher tooling around it (scope in the facts block). eGovFrame Launcher owns it as one Go binary with a browser dashboard that takes eGovFrame example projects from clone through build, start and browser access.
+
+### Consumers and links
+
+No project consumes this capability; `docs/portfolio-capability-ownership.md` lists it as a standalone developer workflow. Its only edge is OpenForge's `standardizes` edge for developer-tool standards, recorded as implemented with the project's `.agents/openforge-adoption.md` as evidence, at low impact.
+
+### Boundary
+
+The launcher's status file says it is a developer convenience, not an eGovFrame distribution or a replacement for the upstream projects, and that passing launcher tests do not prove every upstream sample still runs.
 
 <!-- END narrative -->
