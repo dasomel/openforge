@@ -34,8 +34,6 @@ The person accountable for maintaining a project.
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `a66a54ebec51`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 A Maintainer is the person accountable for keeping a project patched, upgraded and recoverable. It is recorded as `maintenance_owner` in `portfolio/maintenance.json`, one record per registered project.
 
 ### Why it is separate from development status

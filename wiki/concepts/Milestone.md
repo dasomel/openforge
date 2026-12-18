@@ -29,8 +29,6 @@ A portfolio milestone with a status and, optionally, per-project statuses.
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `a66a54ebec51`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 A Milestone is a portfolio-wide goal tracked in `portfolio/milestones.json`, with a status and, for some, a status per participating project. It is how the registry records work that spans several repositories.
 
 ### Current milestones
