@@ -44,8 +44,6 @@ Derived from relation inverses (not stored):
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `974674f57892`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 `shared-contract` links two projects that follow the same portable contract without either one depending on the other at runtime. It is the only symmetric type in the ontology, so each edge is its own inverse.
 
 ### How it is read

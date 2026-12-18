@@ -46,8 +46,6 @@ Derived from relation inverses (not stored):
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `974674f57892`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 `provides` is the dependency edge seen from the owner's side: the source project exposes a capability that the target project consumes. It is the exact inverse of `consumes`.
 
 ### How it is read
