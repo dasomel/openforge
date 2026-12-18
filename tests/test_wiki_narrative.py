@@ -238,9 +238,18 @@ class WikiNarrativeTest(unittest.TestCase):
             self.skipTest("cargo is not installed")
         wiki = self.tmp / "realwiki"
         shutil.copytree(ROOT / "wiki", wiki)
-        self.draft(project="narwhal", file="narwhal", repository="dasomel/narwhal")
+        # Use a real page that still takes drafts; reviewed pages keep their text.
+        open_pages = []
+        for path in sorted((wiki / "projects").glob("*.md")):
+            lines, begin, end = module.narrative_span(path.read_text(encoding="utf-8"), path.name)
+            if module.replaceable("\n".join(lines[begin + 1 : end])):
+                open_pages.append(path.stem)
+        if not open_pages:
+            self.skipTest("every project page has a reviewed narrative")
+        name = open_pages[0]
+        self.draft(project=name, file=name, repository=f"dasomel/{name}")
         report = module.apply_drafts(wiki, self.tmp / "drafts")
-        self.assertEqual(report["written"], ["narwhal"])
+        self.assertEqual(report["written"], [name])
         result = subprocess.run(
             [cargo, "run", "--locked", "-q", "--", "ontology", "export", "--check", "--out", str(wiki)],
             cwd=ROOT, capture_output=True, text=True, check=False,
