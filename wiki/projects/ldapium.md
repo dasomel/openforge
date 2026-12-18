@@ -53,8 +53,6 @@ A change in `ldapium` can reach these projects (`openforge ontology impact ldapi
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/ldapium` at commit `f1cd468678ac`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 ldapium is an OpenLDAP stack for Kubernetes: a server image compiled from upstream source, a management UI and a Helm chart (`README.md`). The README says it exists because the common ways to run OpenLDAP in Kubernetes stopped being viable: images that went stale or behind a paid tier, an archived chart, and amd64-only builds. It marks the project as a prototype that nobody but its author has run yet.
 
 ### What it provides

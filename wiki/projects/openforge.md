@@ -78,8 +78,6 @@ A change in `openforge` can reach these projects (`openforge ontology impact ope
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `5ae739fc7eaa`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 OpenForge is the portfolio's engineering foundation: shared standards, reusable templates and executable checks for the OSS projects in this portfolio (`README.md`). Downstream repositories link to its documents and copy its templates, so `AGENTS.md` treats a change under `templates/` as a portfolio-wide API change.
 
 ### What it provides

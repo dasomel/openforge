@@ -53,8 +53,6 @@ A change in `nfs-quota-agent` can reach these projects (`openforge ontology impa
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/nfs-quota-agent` at commit `0c87728a7510`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 NFS Quota Agent is a Kubernetes agent that enforces filesystem project quotas for NFS-backed PersistentVolumes. Without it, the capacity in a PVC is not enforced as a filesystem limit on the NFS server (`README.md`, "Overview"). The README marks the project as Beta.
 
 ### What it provides

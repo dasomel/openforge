@@ -55,8 +55,6 @@ A change in `kube-ready-box` can reach these projects (`openforge ontology impac
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/kube-ready-box` at commit `1b7c87bf48b9`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 Kube Ready Box builds Kubernetes-ready Vagrant boxes: Ubuntu 24.04 and 26.04 LTS images with the operating system tuned for Kubernetes, plus Rocky 9 and NixOS variants (`README.md`). It prepares the host only; the container runtime, Kubernetes and the CNI are left to the consuming project (`docs/architecture.md`, "Runtime boundary").
 
 ### What it provides

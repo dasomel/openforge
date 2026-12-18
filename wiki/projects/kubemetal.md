@@ -51,8 +51,6 @@ A change in `kubemetal` can reach these projects (`openforge ontology impact kub
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/kubemetal` at commit `b757d2ab1a85`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 KubeMetal is a desktop app for Apple Silicon Macs that combines a local Kubernetes control plane with MLX compute on the macOS host. It is built with Tauri v2 (Rust) and React/TypeScript (`README.md`).
 
 ### What it provides
