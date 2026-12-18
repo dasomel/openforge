@@ -49,8 +49,6 @@ A change in `beluga` can reach these projects (`openforge ontology impact beluga
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/beluga` at commit `6c9023dab733`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 Beluga builds a Kubernetes cluster on local VMs and deploys a data platform on it as code: Kafka with CDC, Flink, an Iceberg lakehouse, Trino and Superset, and Airflow, through Vagrant, Helm and Argo CD (`README.md`). The README calls it a personal, learning-scale project that does not claim to be production ready.
 
 ### What it provides

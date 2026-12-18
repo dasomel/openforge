@@ -43,8 +43,6 @@ A change in `siqoq` reaches no other project through impact-propagating edges.
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/siqoq` at commit `86385b3d624f`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 Siqoq is a simulation-first infrastructure project for Physical AI. Its plan is to start on a laptop with recorded media and virtual sensors, keep the same sensor and event interfaces for real hardware, and move the same workloads later to edge devices such as NVIDIA Jetson and then to robots (`README.md`).
 
 ### What it provides

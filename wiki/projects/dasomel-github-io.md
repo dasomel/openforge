@@ -45,8 +45,6 @@ A change in `dasomel-github-io` reaches no other project through impact-propagat
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/dasomel.github.io` at commit `1c31764360fa`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 This repository is the source of cne.io.kr, which its README calls a bilingual Cloud Native and Platform Engineering workbench: a portfolio site and engineering notebook rather than only a blog (`README.md`).
 
 ### What it provides
