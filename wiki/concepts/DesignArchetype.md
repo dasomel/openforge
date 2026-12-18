@@ -41,6 +41,16 @@ Product UI archetype declared in DESIGN.md (docs/design-system.md section 6), fr
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `67c063e18d02`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+DesignArchetype is the product UI archetype a project declares in its `DESIGN.md`, following section 6 of `docs/design-system.md`: for example `Platform Portal`, `Admin Console` or `Operations Dashboard`. It tells a designer or an agent which layout and interaction patterns the project's UI should follow.
+
+### Where the values come from
+
+Unlike most concepts, this one is not read from `portfolio/`. Its mappings are the per-repository `archetype` in `templates/portfolio.example.yml`, the audit configuration example, and the `VALID_ARCHETYPES` set in `templates/scripts/audit-portfolio.py`, which the audit's `DESIGN.md` check accepts. The six vocabulary terms must match that set, which keeps the audit and the ontology from drifting apart.
+
+### Not the same as PortfolioArchetype
+
+The word `archetype` names two concepts (D4). PortfolioArchetype classifies the project; this one classifies its UI. `Desktop Operator` and `Developer Tool` occur in both with different meanings. Here `Developer Tool` also covers headless or command-line tools, which still declare it in `DESIGN.md`.
 
 <!-- END narrative -->

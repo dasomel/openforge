@@ -47,6 +47,16 @@ Subject-area grouping of a project, from `projects.json` `category`.
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `67c063e18d02`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+Category is the subject area a project belongs to, as one human-readable label from `category` in `portfolio/projects.json`, such as `Internal Developer Platform` or `OS & VM Infrastructure`. It answers "what field is this project in", not "what part does it play" (Role) or "what kind of thing is it" (PortfolioArchetype).
+
+### Current use
+
+Each project has exactly one category, and today every category holds exactly one project, so the thirteen terms in the facts block match the thirteen projects one to one. The vocabulary was built from those values, and each definition names its project.
+
+### How it is checked
+
+`openforge ontology validate` checks every `category` value against the vocabulary: a new value in the registry that the vocabulary does not know fails CI as `unknown-term`. Adding a project in a new subject area therefore means adding the term, with a definition, in the same change (`docs/ontology.md`, "How to add a term").
 
 <!-- END narrative -->
