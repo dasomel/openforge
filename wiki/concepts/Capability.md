@@ -30,8 +30,6 @@ A cross-project ability with exactly one owning project and zero or more consumi
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `03ea3a013704`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 A Capability is something the portfolio needs once and should build once, such as the Kubernetes platform control plane or filesystem quota enforcement. Each one has exactly one owning project and zero or more consumers, recorded in `portfolio/capability-ownership.json`. The ten capabilities each have their own page under `wiki/capabilities/`.
 
 ### The rule behind it
