@@ -42,8 +42,6 @@ Values of `standard` on capabilities in `projects.json` `status.capabilities`. D
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `3565bc862a66`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 A Standard is a named OpenForge rule set that a project's capability says it is built against. The value appears as `standard` on a capability inside a project's status payload in `portfolio/projects.json`, for example kube-ready-box's `workload-security` capability names `openforge/agent-execution-security`.
 
 ### The four terms

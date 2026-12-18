@@ -33,8 +33,6 @@ A single observation inside a security signal, with a severity.
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `3565bc862a66`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 A security finding is one observation inside a security signal, such as a missing branch protection rule or an unsigned release. It has an id, a summary and a severity, and lives under `signals[*].findings` in `portfolio/security-readiness/<repo>.json`.
 
 ### Why findings exist

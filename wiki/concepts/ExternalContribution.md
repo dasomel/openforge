@@ -28,8 +28,6 @@ An issue or pull request from outside the maintainer set that was observed and r
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `3565bc862a66`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 An external contribution is a public issue or pull request that someone outside the maintainer set brought to a portfolio repository, observed and recorded in `portfolio/external-contributions.json`. `docs/external-contributions.md` calls the registry a record of attention and credit, not a measure of quality, endorsement or commitment to adopt anything.
 
 ### Who counts as external
