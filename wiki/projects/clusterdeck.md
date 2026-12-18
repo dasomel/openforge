@@ -53,7 +53,7 @@ ClusterDeck is a macOS-first desktop app for reaching VM and Kubernetes environm
 
 - A native SwiftUI shell over a Rust core (`crates/clusterdeck-core`), bridged by UniFFI (`crates/clusterdeck-ffi`, ADR-0016), with process, filesystem and network work kept in Rust (`docs/IMPLEMENTATION-STATUS.md`).
 - A "first verified success" bar for a Profile: SSH reaches the host, the remote kubeconfig is fetched and normalized, and the context makes a real Kubernetes API call (`README.md`).
-- Read-only local VM inventory across Colima, VirtualBox, VMware Fusion and Vagrant, with bounded discovery commands (10 s timeout, 2 MiB stream caps, no shell) and a one-click "Set up cluster" flow. The inventory came from the earlier InfraDeck work (ADR-0008).
+- Local VM inventory across Colima, VirtualBox, VMware Fusion and Vagrant, found with read-only, bounded discovery commands (10 s timeout, 2 MiB stream caps, no shell), and a one-click "Set up cluster" flow. The inventory came from the earlier InfraDeck work (ADR-0008). Colima and Lima runtimes can also be started, stopped, restarted and deleted from the app, and stop, restart and delete ask for confirmation first (`docs/IMPLEMENTATION-STATUS.md`).
 - Opt-in, marked changes to the Mac: cluster CA trust in the login keychain, a marked `/etc/hosts` block or a loopback DNS responder with `/etc/resolver` files, and one `Include` line in `~/.ssh/config`. The README lists how to undo each.
 - Releases up to 0.9.2 as ad-hoc signed macOS `.dmg` files, so macOS warns about an unidentified developer on first launch.
 

@@ -58,7 +58,7 @@ Beluga builds a Kubernetes cluster on local VMs and deploys a data platform on i
 - One `vagrant up` that builds a k3s cluster of one master and three workers, then an Argo CD app-of-apps that deploys the whole stack. A clickstream demo and a Postgres CDC demo show the pipeline working end to end (`README.md`, "What is this").
 - A platform layer with Cilium, MetalLB, APISIX, Keycloak with OpenLDAP, OPA and OpenFGA, SeaweedFS, CloudNativePG and VictoriaMetrics with Grafana. `VERSIONS.md` is the single source for versions, images and licenses.
 - Beluga Manager in `manager/`, a console and API behind Keycloak sign-in, including a compiler that turns the declarative policies in `policies/` into Keycloak, Rego and PostgreSQL outputs.
-- Verification scripts `tests/01` to `tests/47` that query real cluster state, most of them on a live cluster, and credentials generated at bootstrap so that no password is committed.
+- Verification scripts `tests/01` to `tests/47`, run by `make test`, where each script's header says whether it needs a live cluster, and credentials generated at bootstrap so that no password is committed.
 
 ### Place in the portfolio
 
