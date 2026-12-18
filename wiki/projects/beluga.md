@@ -49,6 +49,23 @@ A change in `beluga` can reach these projects (`openforge ontology impact beluga
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/beluga` at commit `6c9023dab733`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+Beluga builds a Kubernetes cluster on local VMs and deploys a data platform on it as code: Kafka with CDC, Flink, an Iceberg lakehouse, Trino and Superset, and Airflow, through Vagrant, Helm and Argo CD (`README.md`). The README calls it a personal, learning-scale project that does not claim to be production ready.
+
+### What it provides
+
+- One `vagrant up` that builds a k3s cluster of one master and three workers, then an Argo CD app-of-apps that deploys the whole stack. A clickstream demo and a Postgres CDC demo show the pipeline working end to end (`README.md`, "What is this").
+- A platform layer with Cilium, MetalLB, APISIX, Keycloak with OpenLDAP, OPA and OpenFGA, SeaweedFS, CloudNativePG and VictoriaMetrics with Grafana. `VERSIONS.md` is the single source for versions, images and licenses.
+- Beluga Manager in `manager/`, a console and API behind Keycloak sign-in, including a compiler that turns the declarative policies in `policies/` into Keycloak, Rego and PostgreSQL outputs.
+- Verification scripts `tests/01` to `tests/47`, run by `make test`, where each script's header says whether it needs a live cluster, and credentials generated at bootstrap so that no password is committed.
+
+### Place in the portfolio
+
+Beluga owns the data-platform-lakehouse capability (facts block above). Its README places it next to narwhal and kubemetal as the data part of the author's platform trilogy. The registry records a proposed shared contract with narwhal on agent execution and operations-agent security; on Beluga's side, `scripts/agent/operations_agent.py` is a read-only Operations Agent proof of concept with fixed diagnostic tools that refuses mutating, egress and privileged tool classes before running anything. OpenForge standardizes it.
+
+### Limits the project states
+
+The README says the local cluster is currently down and some recent changes have not been checked on a live cluster again. Deploying and checking the policy compiler's outputs on the cluster is still outstanding. The Operations Agent is a read-only diagnostic profile; incident analysis and production use are future work (`docs/IMPLEMENTATION-STATUS.md`).
 
 <!-- END narrative -->
