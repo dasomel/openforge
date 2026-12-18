@@ -19,8 +19,6 @@ sources:
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `4790913693d9`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 This capability makes the capacity of NFS-backed storage a real filesystem limit: project quota enforcement, reconciliation and quota evidence (scope in the facts block). nfs-quota-agent owns it. It runs as a DaemonSet on the NFS server node, sets a quota from each PersistentVolume's capacity and writes the enforced limit back as PV annotations.
 
 ### Consumers

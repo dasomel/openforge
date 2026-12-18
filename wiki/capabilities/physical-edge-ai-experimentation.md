@@ -19,8 +19,6 @@ sources:
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `4790913693d9`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 This capability covers experiments that take robotics and physical-AI workloads from simulation to edge devices (scope in the facts block). Siqoq owns it as a simulation-first project that starts on a laptop with recorded media and virtual sensors and plans to move the same workloads to devices such as NVIDIA Jetson and then to robots.
 
 ### Consumers and links
