@@ -61,7 +61,7 @@ NFS Quota Agent is a Kubernetes agent that enforces filesystem project quotas fo
 
 - Quota enforcement on XFS and ext4 (project quota) and Btrfs (qgroup quota on subvolumes). It watches NFS PersistentVolumes, sets a quota from each PV's capacity, and writes the status and the enforced limit back as PV annotations (`docs/IMPLEMENTATION-STATUS.md`).
 - A DaemonSet that must run on the NFS server node, because quota commands work only on a local filesystem and not over an NFS mount (`README.md`, "Why Run on NFS Server Node?").
-- Optional operations features: Prometheus metrics and alerts, a web UI, audit logging, usage history and orphan cleanup that defaults to dry-run.
+- A Prometheus metrics endpoint, on by default, plus optional alert rules, a web UI, audit logging, usage history and orphan cleanup that defaults to dry-run.
 - An optional `QuotaPolicy` custom resource (`quota.nfs.io/v1alpha1`) for declarative quota policy, off by default.
 
 ### Place in the portfolio

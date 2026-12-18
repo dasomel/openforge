@@ -62,7 +62,7 @@ Kube Ready Box builds Kubernetes-ready Vagrant boxes: Ubuntu 24.04 and 26.04 LTS
 ### What it provides
 
 - Boxes for ext4 and XFS, on VirtualBox and VMware, for AMD64 and ARM64 where the build hosts support them. Since v0.3.0 they ship as GitHub Release assets with a Vagrant catalog on GitHub Pages, because HCP Vagrant deletes hosted boxes after 2026-12-31 (`README.md`).
-- Host tuning for Kubernetes: kernel parameters and modules, swap off, a persistent `bpffs` mount for Cilium, storage prerequisites for Longhorn, chrony time sync, and a root disk that grows to the full 1 TB thin disk on first boot (`README.md`, "What's Included").
+- Host tuning for Kubernetes: kernel parameters and modules, swap off, a persistent `bpffs` mount for Cilium, storage prerequisites for Longhorn, chrony time sync, and a root disk that grows to about 975 GiB of the 1 TB thin disk on first boot (`README.md`, "What's Included").
 - Versioned JSON evidence for readiness, security, network, storage, time and other profiles, with PASS, FAIL, UNKNOWN and SKIP results, where UNKNOWN never counts as healthy (`docs/evidence-contracts.md`).
 - An optional sandbox profile: a gVisor `runsc` runtime handler and Kubernetes RuntimeClass, with `kube-ready-sandbox/v1` evidence that separates declared, supported, effective and verified states (`sandbox/README.md`, `docs/evidence-contracts.md`).
 
