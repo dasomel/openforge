@@ -47,8 +47,6 @@ Asserted in `portfolio/relationships.json`:
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `974674f57892`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 `standardizes` is the edge from OpenForge to the projects that follow its rules: the source publishes a rule or contract that is expected to influence the target. Every edge of this type starts at openforge.
 
 ### How it is read

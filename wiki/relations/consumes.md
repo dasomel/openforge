@@ -43,8 +43,6 @@ Asserted in `portfolio/relationships.json`:
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `974674f57892`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 `consumes` is the dependency edge seen from the user's side: the source project uses a capability that the target project provides.
 
 ### How it is read

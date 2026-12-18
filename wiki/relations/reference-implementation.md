@@ -38,8 +38,6 @@ Asserted in `portfolio/relationships.json`:
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `974674f57892`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 `reference-implementation` marks the project whose real-world experience feeds OpenForge's reusable rules. The source is the reference implementation, and the target is the standard it informs.
 
 ### How it is read
