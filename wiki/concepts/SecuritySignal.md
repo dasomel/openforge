@@ -21,7 +21,11 @@ One category of security-readiness evidence for a repository (scorecard, sbom, p
 ### Registry mappings
 
 - `portfolio/security-readiness/*.json` `$.signals[*].id`: Signal identifier.
-- `portfolio/security-readiness/*.json` `$.signals[*].status`: Signal status (pass, partial, fail).
+- `portfolio/security-readiness/*.json` `$.signals[*].status`: Signal status: pass, partial, fail, not-run (not measured) or not-applicable.
+
+### Alignments
+
+- earl `http://www.w3.org/ns/earl#TestResult` (close): A signal records the outcome of checking one repository against one security check; four statuses map to EARL outcomes (pass=passed, fail=failed, not-run=untested, not-applicable=inapplicable), and `partial` has no EARL equivalent.
 
 <!-- END facts -->
 

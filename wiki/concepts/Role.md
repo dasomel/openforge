@@ -30,7 +30,7 @@ The part a project plays in the portfolio, from `projects.json` `role`.
 - `adopter`: Applies OpenForge standards within its own domain (kubemetal, beluga). (proposed)
 - `developer-tool`: Tooling for developers rather than a platform capability (egovframe-launcher). (proposed)
 - `enforcement-provider`: Provides the runtime enforcement and its evidence that other projects consume (kube-ready-box). (proposed)
-- `experiment`: Exploratory project that is not a portfolio capability owner (siqoq). (proposed)
+- `experiment`: Exploratory project; the only capability it owns is its own experimentation, which no other project consumes (siqoq). (proposed)
 - `independent-adopter`: Applies OpenForge standards but is developed independently of the rest of the portfolio (kairos). (proposed)
 - `lab`: Practice or certification simulator (cka-lab). (proposed)
 - `operations-client`: Client-side tool operators use to work with clusters (clusterdeck). (proposed)

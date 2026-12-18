@@ -24,7 +24,7 @@ sources:
 - Usage: active
 - Certification: proposed
 
-Edges: narwhal/kubemetal consume kube-ready-box; narwhal consumes nfs-quota-agent and ldapium; clusterdeck consumes narwhal; dasomel-github-io consumes openforge. A change in the provider (target) reaches the consumer (source). Transitive: a consumer of a consumer is affected by the provider.
+Edges: narwhal/kubemetal consume kube-ready-box; narwhal consumes nfs-quota-agent and ldapium; clusterdeck consumes narwhal; dasomel-github-io consumes openforge. A change in the provider (target) reaches the consumer (source). Transitive: a consumer of a consumer is affected by the provider. `transitive` here only lets an impact path continue past this edge (D22); it is not an OWL transitive-property claim that the relation itself chains.
 
 ### Edges
 

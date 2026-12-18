@@ -181,7 +181,7 @@
     {
       "id": "Domain",
       "label": "Domain",
-      "definition": "A free-form topic tag describing what a project works on.",
+      "definition": "A topic tag from the controlled `domain` vocabulary describing what a project works on; a project can carry several.",
       "synonyms": [],
       "broader": [],
       "narrower": [],
@@ -244,7 +244,7 @@
         {
           "source": "portfolio/legacy-evidence-catalog.json",
           "path": "$.entries[*].evidence_strength",
-          "meaning": "Strength of the evidence (measured, observed, contextual)."
+          "meaning": "Strength of the evidence: measured, observed, contextual or derived."
         }
       ],
       "alignments": [
@@ -598,7 +598,7 @@
         {
           "source": "portfolio/security-readiness/*.json",
           "path": "$.signals[*].findings[*].severity",
-          "meaning": "Finding severity (high, medium, low)."
+          "meaning": "Finding severity: info, low, medium, high or critical. The names follow the CVSS qualitative scale, with `info` where CVSS says None."
         }
       ],
       "alignments": [
@@ -635,7 +635,15 @@
         {
           "source": "portfolio/security-readiness/*.json",
           "path": "$.signals[*].status",
-          "meaning": "Signal status (pass, partial, fail)."
+          "meaning": "Signal status: pass, partial, fail, not-run (not measured) or not-applicable."
+        }
+      ],
+      "alignments": [
+        {
+          "vocabulary": "earl",
+          "term_iri": "http://www.w3.org/ns/earl#TestResult",
+          "match": "close",
+          "note": "A signal records the outcome of checking one repository against one security check; four statuses map to EARL outcomes (pass=passed, fail=failed, not-run=untested, not-applicable=inapplicable), and `partial` has no EARL equivalent."
         }
       ],
       "certification": {

@@ -34,7 +34,7 @@ The engine never depends on the root `openforge` crate. Registry files are read 
 | Project | A repository in the portfolio | `projects.json` `id`, `repository` |
 | Capability | Cross-project ability with one owner | `capability-ownership.json` |
 | CapabilityAvailability | `peer`, `unavailable`, `not-applicable`; not a relationship type | beluga `status.proposed_relationships[].type` |
-| Domain | Free-form topic tag | `projects.json` `domains[]` |
+| Domain | Topic tag from a controlled vocabulary | `projects.json` `domains[]` |
 | Role | Part a project plays | `projects.json` `role` |
 | PortfolioArchetype | Portfolio classification | `projects.json` `archetype` |
 | DesignArchetype | Product UI archetype from DESIGN.md | `templates/portfolio.example.yml` `archetype`, `VALID_ARCHETYPES` in `audit-portfolio.py` |
@@ -191,6 +191,7 @@ A concept may carry `alignments[]`: `{vocabulary, term_iri, match, note}`. `voca
 | Maintainer | `http://xmlns.com/foaf/0.1/Agent`, `http://www.w3.org/ns/prov#Agent` | broader |
 | Decision, LegacyEvidence, SecurityFinding | `http://www.w3.org/ns/prov#Entity` | broader |
 | Standard | `http://purl.org/dc/terms/Standard` | close |
+| SecuritySignal | `http://www.w3.org/ns/earl#TestResult` | close |
 
 ## Influences and attribution
 

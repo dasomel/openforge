@@ -24,7 +24,7 @@ sources:
 - Usage: reserved
 - Certification: proposed
 
-Reserved, unused in the registry. A hard dependency is changed from the target side.
+Reserved, unused in the registry. A hard dependency is changed from the target side. `transitive` here only lets an impact path continue past this edge (D22); it is not an OWL transitive-property claim that the relation itself chains.
 
 ### Edges
 

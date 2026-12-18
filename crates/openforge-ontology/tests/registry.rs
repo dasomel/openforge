@@ -161,6 +161,10 @@ fn every_alignment_is_defensible_and_proposed() {
         ),
         ("SecurityFinding".to_string(), vec![prov("broader")]),
         (
+            "SecuritySignal".to_string(),
+            vec![t("earl", "http://www.w3.org/ns/earl#TestResult", "close")],
+        ),
+        (
             "Standard".to_string(),
             vec![t("dcterms", "http://purl.org/dc/terms/Standard", "close")],
         ),

@@ -46,7 +46,7 @@
     },
     {
       "id": "experiment",
-      "definition": "Exploratory project that is not a portfolio capability owner (siqoq).",
+      "definition": "Exploratory project; the only capability it owns is its own experimentation, which no other project consumes (siqoq).",
       "synonyms": [],
       "broader": [],
       "related": [],
