@@ -38,6 +38,20 @@ Whether and how a project can use another project's capability. Kept separate fr
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `03ea3a013704`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+CapabilityAvailability says whether a project can use another project's capability, and if not, why. Its three terms are `peer`, `unavailable` and `not-applicable`. It is a separate concept from RelationshipType on purpose (D6): these terms describe a project's position toward a capability, not an edge from one project to another.
+
+### Why it exists
+
+The terms come from beluga's status payload, which puts them in the relationship `type` slot of `status.proposed_relationships`: `peer` for narwhal, `unavailable` for kubemetal and `not-applicable` for nfs-quota-agent. Treating them as relationship types would be a category error, so the ontology gives them their own vocabulary and does not rewrite beluga's data. `openforge ontology validate` reports each use as a baselined `vocabulary-leak` until beluga moves the terms into availability fields.
+
+### What it changes
+
+When a project declares one of these terms for a capability whose consumer list names it, `openforge ontology validate` reports an `ownership-contradiction`. Two do so today: beluga declares kubemetal `unavailable` and nfs-quota-agent `not-applicable`, while `portfolio/capability-ownership.json` lists beluga as a consumer of both owners' capabilities. The owner decides which side is right. Beluga's `peer` declaration toward narwhal matches the registry, which does not list beluga as a consumer of narwhal's capability.
+
+### Unvalidated list
+
+`portfolio/capability-ownership.json` also has a `policy.allowed_relationships` list that mixes these terms with relationship and ownership words. It is mapped to this concept but not validated (D14).
 
 <!-- END narrative -->

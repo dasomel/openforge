@@ -30,6 +30,20 @@ A cross-project ability with exactly one owning project and zero or more consumi
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `03ea3a013704`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+A Capability is something the portfolio needs once and should build once, such as the Kubernetes platform control plane or filesystem quota enforcement. Each one has exactly one owning project and zero or more consumers, recorded in `portfolio/capability-ownership.json`. The ten capabilities each have their own page under `wiki/capabilities/`.
+
+### The rule behind it
+
+`docs/portfolio-capability-ownership.md` gives the reason for the single owner: a project that needs a capability another project owns opens an integration, adapter or consumer-contract issue instead of building a second implementation. Evidence belongs to the owner, and a consumer may cite it but must verify its own integration boundary.
+
+### How it is checked
+
+A consumer list is a claim, and the ontology checks it against the relationship edges. `openforge ontology graph` reports an `ownership-edge-gap` when a listed consumer has no edge with the owner whose type counts as a dependency (D17). `openforge ontology validate` reports an `ownership-contradiction` when the consumer itself declares the capability `peer`, `unavailable` or `not-applicable`. Both kinds currently appear on the registry as baselined findings, and the capability pages name them.
+
+### Not to confuse with
+
+A capability inside a project's status payload, such as kube-ready-box's `node-readiness`, is a different thing: a feature the project reports on, which may reference a Standard. Only the entries in `capability-ownership.json` are portfolio capabilities in this sense.
 
 <!-- END narrative -->

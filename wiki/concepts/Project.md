@@ -34,6 +34,20 @@ A repository in the OpenForge portfolio, identified by its registry id.
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `03ea3a013704`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+Project is the anchor of the ontology: most other concepts either describe a project or link two of them. A project is one repository, and its registry id, such as `narwhal` or `dasomel-github-io`, is the key every other registry file uses. The id need not equal the repository name: `dasomel-github-io` is the repository `dasomel/dasomel.github.io`.
+
+### Where it comes from
+
+`portfolio/projects.json` lists the thirteen registered projects. Each entry also carries a category, a portfolio archetype, a role, a development status and domain tags, which this wiki explains as their own concepts. Every other file refers to projects by id, and `openforge ontology validate` checks those references: an id that is not in `projects.json` is a finding, not a silent pass.
+
+### Reading a project page
+
+Each page under `wiki/projects/` puts the registry facts in its facts block: the repository, category, archetype, role, status and domains, the owned and consumed capabilities, the asserted and derived relationship edges, and the result of `openforge ontology impact` for that project. The reviewed narratives on those pages were written from each project's own README and status files. cka-lab and kairos have no relationship edge and no capability, so `openforge ontology graph` reports them as isolated projects.
+
+### Related concepts
+
+A project owns or consumes a Capability, takes part in a Relationship, and has a Maintainer in `portfolio/maintenance.json`. The DOAP alignment in the facts block is close but not exact, because DOAP knows the repository but not the portfolio meaning OpenForge adds.
 
 <!-- END narrative -->
