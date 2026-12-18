@@ -71,12 +71,12 @@ Narwhal calls itself a Cloud Native Integration & Verification Platform. It comp
 ### What it provides
 
 - A reproducible platform cluster: GitOps reconciliation through Argo CD and Gitea, Keycloak SSO, observability, NFS and SeaweedFS storage, backup, policy and an API gateway. The README names three targets: Vagrant on ARM64, Kakao Cloud on AMD64, and a fully air-gapped install.
-- Integration knowledge kept as tests: each diagnosed failure is recorded in `docs/common/lessons-log.md` with a discriminator that tells it apart from similar causes, then becomes a check in `scripts/test/regression-check-kakao.sh` (README: "Incident → Lesson → Discriminator → Regression test").
+- Integration knowledge kept as tests: checks in `scripts/test/regression-check-kakao.sh` each name the `docs/common/lessons-log.md` entry they come from, and each entry records a discriminator that tells it apart from similar causes (README: "Incident → Lesson → Discriminator → Regression test").
 - The Narwhal IDP Portal, a Next.js app kept in `portal/` of the same repository, for day-2 operations such as metrics, GitOps status, security and cost views.
 
 ### Place in the portfolio
 
-Narwhal is the portfolio's reference implementation and owns the kubernetes-platform-control-plane capability (facts block above). Its README says the base box comes from kube-ready-box and storage quota from nfs-quota-agent; the registry records nfs-quota-agent as an implemented provider, and kube-ready-box and ldapium as proposed ones. OpenForge standardizes it, and its agent execution and remediation security patterns are a proposed shared contract with kubemetal and beluga.
+Narwhal is the portfolio's reference implementation and owns the kubernetes-platform-control-plane capability (facts block above). Its README says the base box comes from kube-ready-box and storage quota from nfs-quota-agent; the registry records nfs-quota-agent as an implemented provider, and kube-ready-box and ldapium as proposed ones. OpenForge standardizes it, and it has a proposed shared contract on agent execution security with kubemetal (remediation) and beluga (operations agents).
 
 ### Limits the project states
 
