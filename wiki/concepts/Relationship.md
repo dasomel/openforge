@@ -32,6 +32,22 @@ A typed, directed edge between two portfolio projects.
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `03ea3a013704`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+A Relationship is one typed, directed edge between two registered projects, such as `narwhal consumes nfs-quota-agent`. The edges live in `portfolio/relationships.json`, each with a source, a target, a type, an impact level, a scope sentence and a status. `docs/portfolio-architecture.md` says they express engineering influence and integration intent, not necessarily build-time package dependencies.
+
+### What an edge carries
+
+- **Type:** one of the nine relationship types; its page says which way impact flows.
+- **Impact:** `high`, `medium` or `low`. A path through several edges is as strong as its weakest edge (D21).
+- **Status:** `implemented`, `tested`, `proposed` or `absent`. An implemented edge links to evidence in the target or source repository.
+
+### Stored and derived edges
+
+Inverse edges, such as `provides` for a stored `consumes`, and the second direction of a symmetric edge are not stored. `openforge ontology graph` derives them and lists each with the edge it comes from (D8, D25). The registry still stores four `consumes`/`provides` pairs in both directions; for those, the asserted edge wins and the derived copy is dropped, so no fact appears twice.
+
+### Proposed relationships in status payloads
+
+A project's own status payload may propose edges in `status.proposed_relationships`, which this concept also maps. Today only beluga does, and three of its five entries use availability terms rather than relationship types (see CapabilityAvailability).
 
 <!-- END narrative -->
