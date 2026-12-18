@@ -34,6 +34,24 @@ The person accountable for maintaining a project.
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `a66a54ebec51`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+A Maintainer is the person accountable for keeping a project patched, upgraded and recoverable. It is recorded as `maintenance_owner` in `portfolio/maintenance.json`, one record per registered project.
+
+### Why it is separate from development status
+
+`docs/portfolio-maintenance.md` treats finishing an implementation as the start of a maintenance lifecycle. A project can be fully implemented and still be a poor long-term choice if nobody owns patching, its blast radius is misunderstood or it has no replacement path. So each maintenance record also carries a maintenance status, a strategic role, a blast radius, an exit-path status and a review cadence.
+
+### Current state
+
+All thirteen records name the same maintenance owner and are `owned`, with a quarterly review. Every exit path is `review-required`; the document says the first registry marks them that way on purpose rather than invent alternatives nobody has evaluated. Two projects, openforge and narwhal, are rated `high` blast radius.
+
+### Single maintainer
+
+`docs/maintainer-governance.md` accepts a single maintainer as a normal project state. Review requirements follow change risk, not the number of maintainers, and the document asks for account security and a documented recovery path instead of a permanent second maintainer.
+
+### Related concepts
+
+Only the owner field and the project link are mapped to the ontology. The other maintenance fields use the `allowed` lists inside `maintenance.json` and have no vocabulary of their own yet.
 
 <!-- END narrative -->
