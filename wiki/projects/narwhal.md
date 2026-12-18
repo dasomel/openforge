@@ -64,8 +64,6 @@ A change in `narwhal` can reach these projects (`openforge ontology impact narwh
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/narwhal` at commit `c5867495a730`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 Narwhal calls itself a Cloud Native Integration & Verification Platform. It composes upstream projects (Kubernetes, Argo CD, Keycloak, Istio ambient mode, Cilium, APISIX, Velero and others) into one cluster and verifies how they behave together, rather than replacing or forking them (`README.md`, "Project boundary").
 
 ### What it provides
