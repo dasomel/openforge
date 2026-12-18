@@ -33,8 +33,6 @@ A pre-existing artifact catalogued as candidate evidence, classified by evidence
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `3565bc862a66`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 Legacy evidence is an artifact that already exists in a portfolio repository, such as a test report, benchmark or design note, catalogued so it can be found and judged later. `portfolio/legacy-evidence-catalog.json` lists each one by repository and path. The catalog points to the artifact in place and never moves, rewrites or normalizes it.
 
 ### How an entry is classified

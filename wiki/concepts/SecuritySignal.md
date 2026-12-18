@@ -29,8 +29,6 @@ One category of security-readiness evidence for a repository (scorecard, sbom, p
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `3565bc862a66`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 A security signal is one category of security and supply-chain evidence for a repository. The contract in `docs/security-readiness-evidence.md` defines six: `scorecard`, `security-policy`, `actions-pinning`, `sbom`, `provenance` and `release-signing`. A record in `portfolio/security-readiness/<repo>.json` covers one observed revision of one repository, and each current record lists all six.
 
 ### Where the data comes from
