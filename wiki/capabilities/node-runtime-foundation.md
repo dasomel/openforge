@@ -19,6 +19,19 @@ sources:
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `bc2106bc09d9`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+This capability is the prepared node under a Kubernetes cluster: a Kubernetes-ready node image, readiness and preflight checks, an offline OS and package profile, and evidence about the node (scope in the facts block). kube-ready-box owns it with the registry role `enforcement-provider`. It tunes the host and leaves the container runtime, Kubernetes and the CNI to the consuming project.
+
+### Consumers
+
+- **narwhal:** a proposed `consumes` edge and its `provides` counterpart in `portfolio/relationships.json`, both scoped to runtime and sandbox enforcement evidence. Narwhal's README says its base box comes from kube-ready-box.
+- **beluga:** Beluga's own status declares that it consumes kube-ready-box for the node OS image, with readiness evidence marked as expected, but `portfolio/relationships.json` has no edge between the two. `openforge ontology graph` reports this as an `ownership-edge-gap`.
+
+KubeMetal has a proposed `consumes` edge to kube-ready-box for sandbox and runtime evidence but is not in the consumer list, so the graph lists that edge as having no ownership counterpart.
+
+### Evidence boundary
+
+Kube Ready Box's evidence contracts say it provides enforcement evidence and is not an agent authorization source of truth. Under `docs/portfolio-capability-ownership.md`, consumers may cite that evidence but must verify their own integration boundary.
 
 <!-- END narrative -->
