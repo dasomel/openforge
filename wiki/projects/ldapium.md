@@ -53,6 +53,23 @@ A change in `ldapium` can reach these projects (`openforge ontology impact ldapi
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/ldapium` at commit `f1cd468678ac`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+ldapium is an OpenLDAP stack for Kubernetes: a server image compiled from upstream source, a management UI and a Helm chart (`README.md`). The README says it exists because the common ways to run OpenLDAP in Kubernetes stopped being viable: images that went stale or behind a paid tier, an archived chart, and amd64-only builds. It marks the project as a prototype that nobody but its author has run yet.
+
+### What it provides
+
+- An OpenLDAP 2.6.16 image built from the upstream tarball with one carried syncrepl patch, for `linux/amd64` and `linux/arm64`. It seeds no sample data and has no default admin password (`README.md`, "What is different here").
+- N-way multi-provider replication, an HA profile, scheduled backups with an integrity manifest, offline restore, and Prometheus metrics with alerts and a Grafana dashboard (`README.md`, "Features").
+- A management UI for browsing the directory and managing users and groups, with optional Keycloak SSO, and an `/api/v1` HTTP API that never returns `userPassword`.
+- Hardening options: deny-by-default ACLs, password policy, LDAPS and StartTLS with a TLS 1.2 floor, and audit logs.
+
+### Place in the portfolio
+
+ldapium owns the directory-identity-data-plane capability (facts block above). The registry records narwhal as a proposed consumer of its identity and directory capability, and OpenForge standardizes it.
+
+### Limits the project states
+
+Besides the prototype status, the README points to `CHANGELOG.md` for known gaps and to `docs/IMPLEMENTATION-STATUS.md` for what was verified and how. A live `helm install` can generate the admin password, but offline renders such as `helm template` or GitOps controllers without cluster access cannot see that Secret and fail instead.
 
 <!-- END narrative -->

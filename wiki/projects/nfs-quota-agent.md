@@ -53,6 +53,23 @@ A change in `nfs-quota-agent` can reach these projects (`openforge ontology impa
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/nfs-quota-agent` at commit `0c87728a7510`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+NFS Quota Agent is a Kubernetes agent that enforces filesystem project quotas for NFS-backed PersistentVolumes. Without it, the capacity in a PVC is not enforced as a filesystem limit on the NFS server (`README.md`, "Overview"). The README marks the project as Beta.
+
+### What it provides
+
+- Quota enforcement on XFS and ext4 (project quota) and Btrfs (qgroup quota on subvolumes). It watches NFS PersistentVolumes, sets a quota from each PV's capacity, and writes the status and the enforced limit back as PV annotations (`docs/IMPLEMENTATION-STATUS.md`).
+- A DaemonSet that must run on the NFS server node, because quota commands work only on a local filesystem and not over an NFS mount (`README.md`, "Why Run on NFS Server Node?").
+- A Prometheus metrics endpoint, on by default, plus optional alert rules, a web UI, audit logging, usage history and orphan cleanup that defaults to dry-run.
+- An optional `QuotaPolicy` custom resource (`quota.nfs.io/v1alpha1`) for declarative quota policy, off by default.
+
+### Place in the portfolio
+
+NFS Quota Agent owns the filesystem-quota-enforcement capability (facts block above). The registry records narwhal as an implemented consumer of its storage quota capability, and OpenForge standardizes it. Its QuotaPolicy design keeps the API group independent of Narwhal, because the agent must work without Narwhal (`docs/quotapolicy-design.md`).
+
+### Limits the project states
+
+`QuotaPolicy` is still `v1alpha1` and may change incompatibly before v1.0, so the README advises pinning a chart version. The README also notes that ext4 hard limits do not apply to a root writer, so a root-owned tenant workload over NFS with `no_root_squash` can bypass its ext4 quota; XFS and Btrfs enforce theirs regardless.
 
 <!-- END narrative -->

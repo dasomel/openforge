@@ -55,6 +55,23 @@ A change in `kube-ready-box` can reach these projects (`openforge ontology impac
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/kube-ready-box` at commit `1b7c87bf48b9`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+Kube Ready Box builds Kubernetes-ready Vagrant boxes: Ubuntu 24.04 and 26.04 LTS images with the operating system tuned for Kubernetes, plus Rocky 9 and NixOS variants (`README.md`). It prepares the host only; the container runtime, Kubernetes and the CNI are left to the consuming project (`docs/architecture.md`, "Runtime boundary").
+
+### What it provides
+
+- Boxes for ext4 and XFS, on VirtualBox and VMware, for AMD64 and ARM64 where the build hosts support them. Since v0.3.0 they ship as GitHub Release assets with a Vagrant catalog on GitHub Pages, because HCP Vagrant deletes hosted boxes after 2026-12-31 (`README.md`).
+- Host tuning for Kubernetes: kernel parameters and modules, swap off, a persistent `bpffs` mount for Cilium, storage prerequisites for Longhorn, chrony time sync, and a root disk that grows to about 975 GiB of the 1 TB thin disk on first boot (`README.md`, "What's Included").
+- Versioned JSON evidence for readiness, security, network, storage, time and other profiles, with PASS, FAIL, UNKNOWN and SKIP results, where UNKNOWN never counts as healthy (`docs/evidence-contracts.md`).
+- An optional sandbox profile: a gVisor `runsc` runtime handler and Kubernetes RuntimeClass, with `kube-ready-sandbox/v1` evidence that separates declared, supported, effective and verified states (`sandbox/README.md`, `docs/evidence-contracts.md`).
+
+### Place in the portfolio
+
+Kube Ready Box owns the node-runtime-foundation capability, and its registry role is enforcement provider (facts block above). Its evidence contracts say it provides enforcement evidence and is not an agent authorization source of truth. The registry records narwhal and kubemetal as proposed consumers of its runtime and sandbox evidence, and OpenForge standardizes it.
+
+### Limits the project states
+
+`docs/IMPLEMENTATION-STATUS.md` says real sandbox `effective` evidence needs a Kubernetes node where the RuntimeClass actually starts a Pod, and CI only checks the evidence producer with mocks. Combinations not yet run on a real VM stay evidence-limited even when their templates validate.
 
 <!-- END narrative -->
