@@ -36,8 +36,6 @@ No edge uses this type.
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `2901a0bc5ea7`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 `security-impact` would say that a change in the source project may alter a trust or authorization boundary of the target. It is reserved: the vocabulary defines it, but no edge in `portfolio/relationships.json` uses it yet.
 
 ### How it would be read
