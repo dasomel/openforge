@@ -38,6 +38,18 @@ Asserted in `portfolio/relationships.json`:
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `974674f57892`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+`reference-implementation` marks the project whose real-world experience feeds OpenForge's reusable rules. The source is the reference implementation, and the target is the standard it informs.
+
+### How it is read
+
+Impact flows forward and ends after one hop (D23). A change in the reference implementation can prompt OpenForge to review a rule, but it does not change the rule by itself, so the path stops at OpenForge. The flow from a standard to the projects that follow it is carried by `standardizes`, not by this edge. The type does not count as a dependency (D17).
+
+In practice this is why `openforge ontology impact narwhal` lists openforge first, at high impact, and why `impact kube-ready-box` reaches openforge only through narwhal.
+
+### State in the registry
+
+There is one edge, narwhal to openforge, at high impact and still proposed. Its scope is platform, security and agent execution patterns. The registry gives narwhal the project role `reference-implementation` as well, so the role and the edge say the same thing.
 
 <!-- END narrative -->

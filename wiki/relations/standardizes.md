@@ -47,6 +47,20 @@ Asserted in `portfolio/relationships.json`:
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `974674f57892`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+`standardizes` is the edge from OpenForge to the projects that follow its rules: the source publishes a rule or contract that is expected to influence the target. Every edge of this type starts at openforge.
+
+### How it is read
+
+Impact flows forward, from the standard to its adopters, and stops there: the type is not transitive, because an adopter does not in turn standardize others (D22). `openforge ontology impact openforge` lists ten projects, all one hop away. The type counts as a dependency (D17), so it backs every consumer claim on the portfolio-engineering-governance capability.
+
+### State in the registry
+
+Ten edges are asserted. Seven are implemented, each citing the target's own `.agents/openforge-adoption.md` as evidence, and three are proposed: clusterdeck, siqoq and dasomel-github-io. Impact is high for narwhal and kubemetal, the same two that the agent execution security standard marks high, medium for five projects and low for egovframe-launcher, siqoq and dasomel-github-io. cka-lab and kairos have no edge of any type.
+
+### Related type
+
+The inverse, `standardized-by`, is the same fact read from the adopter. The opposite flow of influence, a change in an adopter prompting a review of the rule, is `reference-implementation`, and only narwhal has that edge.
 
 <!-- END narrative -->
