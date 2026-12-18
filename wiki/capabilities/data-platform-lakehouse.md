@@ -19,8 +19,6 @@ sources:
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `4790913693d9`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 This capability is the data platform: ingestion, the Medallion layers, data quality, catalog, lineage, data products, analytics and the operations around them (scope in the facts block). Beluga owns it, building Kafka with CDC, Flink, an Iceberg lakehouse, Trino, Superset and Airflow on a local k3s cluster as code. Beluga Manager in `manager/` is its console and control surface, not a separate owner (`docs/portfolio-capability-ownership.md`).
 
 ### Consumers and inputs

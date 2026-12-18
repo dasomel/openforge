@@ -19,8 +19,6 @@ sources:
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `4790913693d9`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 This capability is the operator's desktop side of Kubernetes: Kubernetes connections made from the operator's desktop and the user experience around them, explicitly not a platform control plane (scope in the facts block). ClusterDeck owns it as a macOS-first app that keeps a stable Profile name for VMs and clusters that get recreated or readdressed, and automates SSH access, kubeconfig retrieval and a Kubernetes connectivity check.
 
 ### Consumers and links

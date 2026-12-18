@@ -19,8 +19,6 @@ sources:
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `4790913693d9`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 This capability covers the developer workflow for the Korean e-Government Standard Framework (eGovFrame) and the launcher tooling around it (scope in the facts block). eGovFrame Launcher owns it as one Go binary with a browser dashboard that takes eGovFrame example projects from clone through build, start and browser access.
 
 ### Consumers and links
