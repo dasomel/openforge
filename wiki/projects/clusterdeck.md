@@ -45,8 +45,6 @@ A change in `clusterdeck` reaches no other project through impact-propagating ed
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/clusterdeck` at commit `bcd42bdacf53`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 ClusterDeck is a macOS-first desktop app for reaching VM and Kubernetes environments that are often recreated or get new addresses. It keeps a stable Profile name and automates SSH access, optional SSH key bootstrap, bastion or ProxyJump hops, remote kubeconfig retrieval and a Kubernetes connectivity check (`README.md`).
 
 ### What it provides

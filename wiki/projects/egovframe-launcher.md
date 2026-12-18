@@ -43,8 +43,6 @@ A change in `egovframe-launcher` reaches no other project through impact-propaga
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/egovframe-launcher` at commit `33d8dabb1cd9`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 eGovFrame Launcher is a local GUI launcher that takes the Korean e-Government Standard Framework (eGovFrame) example projects from clone through build, start and browser access in a few clicks. It is one Go binary that opens a dashboard in the browser (`README.md`).
 
 ### What it provides
