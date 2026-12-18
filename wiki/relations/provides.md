@@ -46,6 +46,20 @@ Derived from relation inverses (not stored):
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `974674f57892`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+`provides` is the dependency edge seen from the owner's side: the source project exposes a capability that the target project consumes. It is the exact inverse of `consumes`.
+
+### How it is read
+
+Impact flows forward, from the provider (source) to the consumer (target), and the type is transitive, so an impact path may continue past it. The registry stores some pairs in both directions; when an asserted edge already states a fact, the derived inverse is dropped and counted as suppressed (D25). On the current registry 8 of the 23 candidate inverses are suppressed, all from `consumes`/`provides` pairs.
+
+### State in the registry
+
+Four `provides` edges are asserted: three to narwhal and one from kube-ready-box to kubemetal. Only `nfs-quota-agent provides narwhal`, for the storage quota capability, is implemented; the kube-ready-box and ldapium edges are proposed. The two edges marked derived in the facts block exist only because a `consumes` edge was asserted without its inverse: narwhal to clusterdeck and openforge to dasomel-github-io.
+
+### Choosing the type
+
+Asserting both directions adds no new fact to the graph, because the inverse is derived anyway. The registry still stores all four pairs both ways, and in the two kube-ready-box pairs the scope texts differ: "sandbox/runtime enforcement evidence" on the provider side and "runtime/sandbox capability and enforcement evidence" on the consumer side.
 
 <!-- END narrative -->

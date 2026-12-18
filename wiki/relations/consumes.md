@@ -43,6 +43,22 @@ Asserted in `portfolio/relationships.json`:
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `974674f57892`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+`consumes` is the dependency edge seen from the user's side: the source project uses a capability that the target project provides.
+
+### How it is read
+
+`consumes` and `provides` are the same fact seen from both ends (`docs/ontology.md`, "Relation semantics"). Impact runs from the provider to the consumer, so here it flows in reverse, from target to source. Because the type is transitive, an impact path may continue past it: `openforge ontology impact kube-ready-box` reaches narwhal through `narwhal consumes kube-ready-box` and then goes one hop further from narwhal.
+
+The type counts as a dependency (D17), so a `consumes` or `provides` edge between a capability owner and a listed consumer clears the `ownership-edge-gap` finding for that pair.
+
+### State in the registry
+
+Of the six edges in the facts block, only `narwhal consumes nfs-quota-agent` is recorded as implemented, with a Narwhal cluster script as evidence; the other five are proposed. Two of them, clusterdeck to narwhal and dasomel-github-io to openforge, have no matching entry in `portfolio/capability-ownership.json`, so `openforge ontology graph` lists them as edges without an ownership counterpart.
+
+### Choosing the type
+
+Use `consumes` when the source really uses something the target runs or ships. A rule or standard the target publishes is `standardizes` from the other side, and a contract both sides follow without one using the other is `shared-contract`.
 
 <!-- END narrative -->

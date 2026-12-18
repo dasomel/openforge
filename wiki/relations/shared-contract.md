@@ -44,6 +44,18 @@ Derived from relation inverses (not stored):
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `974674f57892`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+`shared-contract` links two projects that follow the same portable contract without either one depending on the other at runtime. It is the only symmetric type in the ontology, so each edge is its own inverse.
+
+### How it is read
+
+Impact flows both ways: a change to the contract on either side can reach the other. The type is not transitive, so an impact path may end with a shared-contract hop but not continue past it. It does not count as a dependency (D17), so a shared contract cannot back a consumer claim in `portfolio/capability-ownership.json`.
+
+### State in the registry
+
+Both edges are proposed and start at narwhal. Each is about agent execution security: with kubemetal for remediation, with exact-invocation approval and recomputable evidence, and with beluga for operations agents. The kubemetal and beluga pages point to the code on their side: a fail-closed authorization contract in KubeMetal and a read-only Operations Agent proof of concept in Beluga.
+
+The narwhal and kubemetal pair shows the limit of this type. kubemetal is listed as a consumer of narwhal's kubernetes-platform-control-plane capability, but the shared contract is the only edge between them, so `openforge ontology graph` reports an `ownership-edge-gap` for the pair.
 
 <!-- END narrative -->
