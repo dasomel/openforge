@@ -21,7 +21,7 @@ A single observation inside a security signal, with a severity.
 ### Registry mappings
 
 - `portfolio/security-readiness/*.json` `$.signals[*].findings[*].id`: Finding identifier.
-- `portfolio/security-readiness/*.json` `$.signals[*].findings[*].severity`: Finding severity (high, medium, low).
+- `portfolio/security-readiness/*.json` `$.signals[*].findings[*].severity`: Finding severity: info, low, medium, high or critical. The names follow the CVSS qualitative scale, with `info` where CVSS says None.
 
 ### Alignments
 

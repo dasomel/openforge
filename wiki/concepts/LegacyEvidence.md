@@ -21,7 +21,7 @@ A pre-existing artifact catalogued as candidate evidence, classified by evidence
 ### Registry mappings
 
 - `portfolio/legacy-evidence-catalog.json` `$.entries[*].evidence_class`: Evidence class of the catalogued artifact.
-- `portfolio/legacy-evidence-catalog.json` `$.entries[*].evidence_strength`: Strength of the evidence (measured, observed, contextual).
+- `portfolio/legacy-evidence-catalog.json` `$.entries[*].evidence_strength`: Strength of the evidence: measured, observed, contextual or derived.
 
 ### Alignments
 

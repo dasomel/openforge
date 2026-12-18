@@ -34,7 +34,7 @@ English: [ontology.md](ontology.md)
 | Project | 포트폴리오의 저장소 | `projects.json` `id`, `repository` |
 | Capability | 소유자가 하나인 프로젝트 간 능력 | `capability-ownership.json` |
 | CapabilityAvailability | `peer`, `unavailable`, `not-applicable`. 관계 유형이 아님 | beluga `status.proposed_relationships[].type` |
-| Domain | 자유 형식 주제 태그 | `projects.json` `domains[]` |
+| Domain | 통제 어휘에 있는 주제 태그 | `projects.json` `domains[]` |
 | Role | 프로젝트가 맡는 역할 | `projects.json` `role` |
 | PortfolioArchetype | 포트폴리오 분류 | `projects.json` `archetype` |
 | DesignArchetype | DESIGN.md의 제품 UI 아키타입 | `templates/portfolio.example.yml` `archetype`, `audit-portfolio.py`의 `VALID_ARCHETYPES` |
@@ -191,6 +191,7 @@ inverse가 자기 자신인데 `symmetric`이 아닌 유형은 경고(`self-inve
 | Maintainer | `http://xmlns.com/foaf/0.1/Agent`, `http://www.w3.org/ns/prov#Agent` | broader |
 | Decision, LegacyEvidence, SecurityFinding | `http://www.w3.org/ns/prov#Entity` | broader |
 | Standard | `http://purl.org/dc/terms/Standard` | close |
+| SecuritySignal | `http://www.w3.org/ns/earl#TestResult` | close |
 
 ## 영향과 출처 표기
 

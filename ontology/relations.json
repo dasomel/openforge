@@ -18,7 +18,7 @@
         "Project"
       ],
       "usage": "active",
-      "note": "Edges: narwhal/kubemetal consume kube-ready-box; narwhal consumes nfs-quota-agent and ldapium; clusterdeck consumes narwhal; dasomel-github-io consumes openforge. A change in the provider (target) reaches the consumer (source). Transitive: a consumer of a consumer is affected by the provider.",
+      "note": "Edges: narwhal/kubemetal consume kube-ready-box; narwhal consumes nfs-quota-agent and ldapium; clusterdeck consumes narwhal; dasomel-github-io consumes openforge. A change in the provider (target) reaches the consumer (source). Transitive: a consumer of a consumer is affected by the provider. `transitive` here only lets an impact path continue past this edge (D22); it is not an OWL transitive-property claim that the relation itself chains.",
       "certification": {
         "status": "proposed",
         "by": null,
@@ -68,7 +68,7 @@
         "Project"
       ],
       "usage": "reserved",
-      "note": "Reserved, unused in the registry. A hard dependency is changed from the target side.",
+      "note": "Reserved, unused in the registry. A hard dependency is changed from the target side. `transitive` here only lets an impact path continue past this edge (D22); it is not an OWL transitive-property claim that the relation itself chains.",
       "certification": {
         "status": "proposed",
         "by": null,
@@ -118,7 +118,7 @@
         "Project"
       ],
       "usage": "active",
-      "note": "Edges: kube-ready-box, nfs-quota-agent, ldapium provide to narwhal (kube-ready-box also to kubemetal). Exact inverse of consumes. A change in the provider (source) reaches the consumer (target).",
+      "note": "Edges: kube-ready-box, nfs-quota-agent, ldapium provide to narwhal (kube-ready-box also to kubemetal). Exact inverse of consumes. A change in the provider (source) reaches the consumer (target). `transitive` here only lets an impact path continue past this edge (D22); it is not an OWL transitive-property claim that the relation itself chains.",
       "certification": {
         "status": "proposed",
         "by": null,

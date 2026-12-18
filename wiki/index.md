@@ -73,7 +73,7 @@ Certified: 0 of 20 concepts, 0 of 9 relation types.
 | [Category](concepts/Category.md) | proposed | Subject-area grouping of a project. |
 | [Decision](concepts/Decision.md) | proposed | A recorded architecture decision, identified as `<project-id>:ADR-<NNNN>` so per-repository numbering cannot collide (D9). |
 | [DesignArchetype](concepts/DesignArchetype.md) | proposed | Product UI archetype declared in a project's DESIGN.md. |
-| [Domain](concepts/Domain.md) | proposed | A free-form topic tag describing what a project works on. |
+| [Domain](concepts/Domain.md) | proposed | A topic tag from the controlled `domain` vocabulary describing what a project works on; a project can carry several. |
 | [ExternalContribution](concepts/ExternalContribution.md) | proposed | An issue or pull request from outside the maintainer set that was observed and recorded. |
 | [LegacyEvidence](concepts/LegacyEvidence.md) | proposed | A pre-existing artifact catalogued as candidate evidence, classified by evidence class and strength. |
 | [Maintainer](concepts/Maintainer.md) | proposed | The person accountable for maintaining a project. |
