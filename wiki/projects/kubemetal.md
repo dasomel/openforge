@@ -51,6 +51,22 @@ A change in `kubemetal` can reach these projects (`openforge ontology impact kub
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/kubemetal` at commit `b757d2ab1a85`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+KubeMetal is a desktop app for Apple Silicon Macs that combines a local Kubernetes control plane with MLX compute on the macOS host. It is built with Tauri v2 (Rust) and React/TypeScript (`README.md`).
+
+### What it provides
+
+- Control and compute kept apart: MLflow and SeaweedFS run as pods in a K3s cluster on Colima, while MLX fine-tuning and serving run as macOS host processes started by the Rust backend. The README keeps this split as the default because MLX is a native macOS runtime.
+- An MLOps flow in one app: Hugging Face model download, upload to SeaweedFS, MLflow registration, LoRA fine-tuning and serving, plus data ingestion, air-gap bundles and a pipeline view (`README.md`, "App Layout").
+- kagent-based operations for external clusters. By default it installs only the kagent agent there and keeps the MLOps stack on its own K3s; deploying the full stack to another cluster is an opt-in path. The README records the agent-only path as checked on a 6-node K3s cluster (narwhal).
+
+### Place in the portfolio
+
+KubeMetal owns the local-edge-ai-runtime capability and consumes kubernetes-platform-control-plane (facts block above). The registry records a proposed shared contract with narwhal on agent execution and remediation security. On KubeMetal's side, `src-tauri/src/commands/agent_execution_security.rs` defines a fail-closed authorization contract in which an allowlisted action needs exact approval of its invocation before it may run; the module says it is for future remediation and adds no new app command. The registry also records kube-ready-box as a proposed provider of sandbox and runtime evidence, and OpenForge standardizes the project.
+
+### Limits the project states
+
+The README marks `host-mlx` as the only verified compute backend. The CUDA-compatibility and krunkit GPU-container backends are experimental, and Kubernetes DRA/Kueue integration waits for evidence that a real schedulable accelerator exists.
 
 <!-- END narrative -->

@@ -78,6 +78,23 @@ A change in `openforge` can reach these projects (`openforge ontology impact ope
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `5ae739fc7eaa`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+OpenForge is the portfolio's engineering foundation: shared standards, reusable templates and executable checks for the OSS projects in this portfolio (`README.md`). Downstream repositories link to its documents and copy its templates, so a change to `templates/` reaches other repositories (`AGENTS.md`).
+
+### What it provides
+
+- Engineering standards for repository layout, documentation, CI/CD, security and supply chain, upgrade impact, agent engineering, design systems and more, with durable decisions recorded as ADRs (`README.md`, "Decision History").
+- A Rust CLI that turns the standards into evidence-based assessments in three layers: repository evidence, built-in build and test probes, and read-only Kubernetes runtime checks. Optional AI analysis can interpret a report but does not change scores or results (`README.md`, "Executable Maturity Assessment").
+- The portfolio control plane: downstream repositories publish their verified status, OpenForge takes it in through a status PR, and the merge becomes the official portfolio state under `portfolio/` (`README.md`, "OSS Portfolio Control Plane").
+- The portfolio ontology in `ontology/`, which gives the registry a controlled vocabulary and relation semantics, and the generated wiki in `wiki/` (`docs/ontology.md`).
+
+### Place in the portfolio
+
+OpenForge owns the portfolio-engineering-governance capability and consumes none (facts block above). It standardizes ten of the other twelve registered projects, seven as implemented and three as proposed (clusterdeck, siqoq and dasomel-github-io); kairos and cka-lab have no edges. The registry records narwhal as its proposed reference implementation, and dasomel-github-io as a proposed consumer of its portfolio documents.
+
+### Limits the project states
+
+`docs/ontology.md` marks ontology phases 3 and 4 as not implemented: evidence and lineage start only when a concrete question needs them, and querying beyond the wiki export starts only when a consumer exists. The README also says its templates are starting points, not universal drop-in configuration.
 
 <!-- END narrative -->
