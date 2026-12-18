@@ -43,6 +43,24 @@ A change in `egovframe-launcher` reaches no other project through impact-propaga
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/egovframe-launcher` at commit `33d8dabb1cd9`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+eGovFrame Launcher is a local GUI launcher that takes the Korean e-Government Standard Framework (eGovFrame) example projects from clone through build, start and browser access in a few clicks. It is one Go binary that opens a dashboard in the browser (`README.md`).
+
+### What it provides
+
+- Clone, Build, Run, Stop, Open and log buttons for each target. Spring Boot targets start directly; WAR targets are packaged with Maven and deployed to their own Tomcat instance with separate HTTP and shutdown ports (`README.md`).
+- Idempotent MySQL 8.0, Redis 7 and RabbitMQ 3 containers for targets that need them, with schema scripts loaded in order.
+- JDK discovery with JDK 17 as the default, build and run logs streamed to the dashboard over SSE, per-target ports and VS Code helpers.
+- A catalog of ten targets, from the simple board samples to the MSA common components, plus headless shell and PowerShell scripts.
+- Release binaries for macOS and Windows on arm64 and amd64, and local HTTP endpoints bound to `127.0.0.1` (`SECURITY.md`).
+
+### Place in the portfolio
+
+The launcher owns the egovframe-developer-tooling capability (facts block above). OpenForge standardizes it as a developer tool, recorded as implemented in the registry.
+
+### Limits the project states
+
+The status file says the launcher is a developer convenience, not an eGovFrame distribution or a replacement for the upstream projects. Each target depends on local JDK, Maven, npm, Docker or Tomcat and on upstream behavior, so passing launcher tests do not prove every upstream sample still runs (`docs/IMPLEMENTATION-STATUS.md`).
 
 <!-- END narrative -->

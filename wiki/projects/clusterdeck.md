@@ -45,6 +45,24 @@ A change in `clusterdeck` reaches no other project through impact-propagating ed
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/clusterdeck` at commit `bcd42bdacf53`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+ClusterDeck is a macOS-first desktop app for reaching VM and Kubernetes environments that are often recreated or get new addresses. It keeps a stable Profile name and automates SSH access, optional SSH key bootstrap, bastion or ProxyJump hops, remote kubeconfig retrieval and a Kubernetes connectivity check (`README.md`).
+
+### What it provides
+
+- A native SwiftUI shell over a Rust core (`crates/clusterdeck-core`), bridged by UniFFI (`crates/clusterdeck-ffi`, ADR-0016), with process, filesystem and network work kept in Rust (`docs/IMPLEMENTATION-STATUS.md`).
+- A "first verified success" bar for a Profile: SSH reaches the host, the remote kubeconfig is fetched and normalized, and the context makes a real Kubernetes API call (`README.md`).
+- Read-only local VM inventory across Colima, VirtualBox, VMware Fusion and Vagrant, with bounded discovery commands (10 s timeout, 2 MiB stream caps, no shell) and a one-click "Set up cluster" flow. The inventory came from the earlier InfraDeck work (ADR-0008).
+- Opt-in, marked changes to the Mac: cluster CA trust in the login keychain, a marked `/etc/hosts` block or a loopback DNS responder with `/etc/resolver` files, and one `Include` line in `~/.ssh/config`. The README lists how to undo each.
+- Releases up to 0.9.2 as ad-hoc signed macOS `.dmg` files, so macOS warns about an unidentified developer on first launch.
+
+### Place in the portfolio
+
+ClusterDeck owns the local-kubernetes-operations-client capability (facts block above). OpenForge standardizes it, and its status file records OpenForge's reduced local-tool execution-security profile, which requires exact approval of a resolved operation before any future autonomous change. The registry also records a proposed link to narwhal for Kubernetes operations UX patterns; this page found no code that shows it.
+
+### Limits the project states
+
+The README calls ClusterDeck an early MVP and says it is not meant to become a general Kubernetes administration console or to manage large fleets. Downloads and installs of updates stay manual.
 
 <!-- END narrative -->

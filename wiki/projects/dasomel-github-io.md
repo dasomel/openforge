@@ -45,6 +45,23 @@ A change in `dasomel-github-io` reaches no other project through impact-propagat
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/dasomel.github.io` at commit `1c31764360fa`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+This repository is the source of cne.io.kr, which its README calls a bilingual Cloud Native and Platform Engineering workbench: a portfolio site and engineering notebook rather than only a blog (`README.md`).
+
+### What it provides
+
+- Sections for Projects, Notes, Talks, Docs and Events, an archive of the Tech Digest (retired on 2026-11-24, kept apart from original Notes) and an AI Infrastructure Weekly series whose new issues go through review-only branches (`README.md`).
+- Korean and English pages that share one slug model, so `/ko/...` and `/en/...` stay aligned (`README.md`, `lib/content.ts`).
+- A static Next.js 16 site exported to GitHub Pages, with MDX content and RSS. The README's principle is to keep the build static and avoid GitHub API calls in the build path.
+- Project pages kept in `src/content/projects/`, including the portfolio projects described in this wiki, with GitHub metadata refreshed by automation.
+
+### Place in the portfolio
+
+The site owns no capability in the registry (facts block above). It is the public face of the portfolio: the README features narwhal, beluga, kubemetal, kube-ready-box, ldapium and nfs-quota-agent, and lists OpenForge and eGovFrame Launcher among the other projects. The registry records two proposed links with OpenForge, one standardizing its documentation and presentation and one for using OpenForge's portfolio documentation and infographic outputs.
+
+### Limits the project states
+
+The README says the Daily Tech Digest automation is retired and will not restart, and that each AI Infrastructure Weekly issue needs its sources and CI checked before a manual merge.
 
 <!-- END narrative -->

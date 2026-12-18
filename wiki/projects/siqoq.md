@@ -43,6 +43,24 @@ A change in `siqoq` reaches no other project through impact-propagating edges.
 
 <!-- BEGIN narrative -->
 
-_No narrative yet. A draft is proposed by the ontology research workflow and stays `proposed` until a person reviews it._
+> **Draft (proposed):** written by `claude-code` from `dasomel/siqoq` at commit `86385b3d624f`. Not reviewed: check each claim against the evidence paths, then delete this line.
+
+Siqoq is a simulation-first infrastructure project for Physical AI. Its plan is to start on a laptop with recorded media and virtual sensors, keep the same sensor and event interfaces for real hardware, and move the same workloads later to edge devices such as NVIDIA Jetson and then to robots (`README.md`).
+
+### What it provides
+
+- A `siqoq` command line with a hardware-free semantic-event demo, a fixture-driven scenario run, workload validation against a node's capabilities, a file-backed fleet inventory, capability-based placement, a skill catalog and decision traces (`docs/IMPLEMENTATION-STATUS.md`).
+- Standard-library-only contracts: a versioned semantic event envelope, sensor, inference and transport adapters with mock and fixture versions, and a policy and actuation path that is mock-only behind a safety gate.
+- A local read-only web dashboard, bound to localhost by default.
+- Optional extras for OpenCV and ONNX Runtime, NATS and MQTT, and OpenTelemetry, tested in CI only with fakes or import guards.
+- Maturity tiers S0 to S5, from a laptop with generated data up to a fleet, where no tier needs infrastructure from a later one (`docs/maturity-tiers.md`).
+
+### Place in the portfolio
+
+Siqoq owns the physical-edge-ai-experimentation capability and uses the local-edge-ai-runtime capability (facts block above). Its README says it follows OpenForge's engineering conventions, and the registry records a proposed OpenForge standardization for engineering and Agent Skills standards.
+
+### Limits the project states
+
+The status file calls Siqoq an early-bootstrap and architecture-validation project. The target architecture and planned capabilities are not implementation claims, and "implemented" means a code path on `main` covered by the base tests, not one run on real devices, accelerators, brokers or clusters. The real LiDAR and GPIO adapters are stubs that raise `NotImplementedError`, and the ONNX adapter returns no detections until a concrete model wraps it.
 
 <!-- END narrative -->
