@@ -47,8 +47,6 @@ Subject-area grouping of a project, from `projects.json` `category`.
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `67c063e18d02`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 Category is the subject area a project belongs to, as one human-readable label from `category` in `portfolio/projects.json`, such as `Internal Developer Platform` or `OS & VM Infrastructure`. It answers "what field is this project in", not "what part does it play" (Role) or "what kind of thing is it" (PortfolioArchetype).
 
 ### Current use

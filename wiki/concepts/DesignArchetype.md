@@ -41,8 +41,6 @@ Product UI archetype declared in DESIGN.md (docs/design-system.md section 6), fr
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `67c063e18d02`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 DesignArchetype is the product UI archetype a project declares in its `DESIGN.md`, following section 6 of `docs/design-system.md`: for example `Platform Portal`, `Admin Console` or `Operations Dashboard`. It tells a designer or an agent which layout and interaction patterns the project's UI should follow.
 
 ### Where the values come from

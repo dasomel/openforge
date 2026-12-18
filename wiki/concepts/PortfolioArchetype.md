@@ -45,8 +45,6 @@ Portfolio classification of what kind of project this is, from `projects.json` `
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `67c063e18d02`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 PortfolioArchetype classifies what kind of project something is from the portfolio's point of view, from `archetype` in `portfolio/projects.json`: for example `Platform` for narwhal, `Runtime Foundation` for kube-ready-box and `Engineering Control Plane` for openforge.
 
 ### Not the same as DesignArchetype
