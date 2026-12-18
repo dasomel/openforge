@@ -43,8 +43,6 @@ Kinds of directed edge in `relationships.json`. Must equal `relationship_types` 
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `03ea3a013704`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 A RelationshipType is the kind of an edge, such as `consumes` or `standardizes`. The nine types are listed in `relationship_types` of `portfolio/relationships.json`, and the `relationship-type` vocabulary must hold exactly the same set; drift in either direction fails `openforge ontology validate`.
 
 ### Where the meaning lives

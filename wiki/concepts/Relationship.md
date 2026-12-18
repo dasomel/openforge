@@ -32,8 +32,6 @@ A typed, directed edge between two portfolio projects.
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `03ea3a013704`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 A Relationship is one typed, directed edge between two registered projects, such as `narwhal consumes nfs-quota-agent`. The edges live in `portfolio/relationships.json`, each with a source, a target, a type, an impact level, a scope sentence and a status. `docs/portfolio-architecture.md` says they express engineering influence and integration intent, not necessarily build-time package dependencies.
 
 ### What an edge carries

@@ -34,8 +34,6 @@ A repository in the OpenForge portfolio, identified by its registry id.
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `03ea3a013704`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 Project is the anchor of the ontology: most other concepts either describe a project or link two of them. A project is one repository, and its registry id, such as `narwhal` or `dasomel-github-io`, is the key every other registry file uses. The id need not equal the repository name: `dasomel-github-io` is the repository `dasomel/dasomel.github.io`.
 
 ### Where it comes from

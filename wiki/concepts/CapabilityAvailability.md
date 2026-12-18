@@ -38,8 +38,6 @@ Whether and how a project can use another project's capability. Kept separate fr
 
 <!-- BEGIN narrative -->
 
-> **Draft (proposed):** written by `claude-code` from `dasomel/openforge` at commit `03ea3a013704`. Not reviewed: check each claim against the evidence paths, then delete this line.
-
 CapabilityAvailability says whether a project can use another project's capability, and if not, why. Its three terms are `peer`, `unavailable` and `not-applicable`. It is a separate concept from RelationshipType on purpose (D6): these terms describe a project's position toward a capability, not an edge from one project to another.
 
 ### Why it exists
