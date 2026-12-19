@@ -75,9 +75,9 @@ English: [ontology.md](ontology.md)
 | `reference-implementation` | source의 경험이 target 표준의 재사용 규칙이 됨 | `has-reference-implementation` | target(forward) | 아니오 | 아니오 | 아니오 | active |
 | `shared-contract` | 강한 의존 없이 이식 가능한 계약을 공유 | `shared-contract` | 양쪽 | 예 | 아니오 | 아니오 | active |
 | `depends-on` | 빌드/런타임의 강한 의존 | `required-by` | source(reverse) | 아니오 | 예 | 예 | reserved |
-| `implements` | source가 target이 정의한 것을 구현 | `implemented-by` | source(reverse) | 아니오 | 아니오 | 예 | reserved |
+| `implements` | source가 target이 공개한 계약을 따르고 직접 구현함 | `implemented-by` | source(reverse) | 아니오 | 아니오 | 예 | reserved |
 | `security-impact` | source 변경이 target의 신뢰 경계를 바꿀 수 있음 | `security-impacted-by` | target(forward) | 아니오 | 아니오 | 아니오 | reserved |
-| `control-surface` | source가 target의 제어 화면 | `controlled-via` | source(reverse) | 아니오 | 아니오 | 예 | reserved |
+| `control-surface` | source가 사람이 target의 상태를 보거나 바꾸는 UI, CLI, 콘솔 | `controlled-via` | source(reverse) | 아니오 | 아니오 | 예 | reserved |
 
 의미는 23개 간선의 `scope` 문구에 근거합니다. 예를 들어 `provides`와 `consumes`는 같은 관계를 양 끝에서 본 것이므로(`narwhal consumes ldapium`과 `ldapium provides narwhal`은 모두 "ldapium의 capability를 narwhal이 사용") 영향은 항상 제공자에서 소비자로 흐릅니다. `propagates_impact`는 `none|forward|reverse|both`입니다. `transitive`는 해당 유형의 간선 뒤로 영향 경로가 이어질 수 있는지를 정합니다(D22).
 

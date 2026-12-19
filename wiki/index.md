@@ -55,9 +55,9 @@ Certified: 0 of 20 concepts, 0 of 9 relation types.
 | Type | Direction | Usage |
 |---|---|---|
 | [consumes](relations/consumes.md) | Source uses a capability that the target provides. | active |
-| [control-surface](relations/control-surface.md) | Source is an operational or user control surface for the target. | reserved |
+| [control-surface](relations/control-surface.md) | Source is a user interface, CLI or operator console through which people inspect or change the target's state. | reserved |
 | [depends-on](relations/depends-on.md) | Source has a hard build or runtime dependency on the target. | reserved |
-| [implements](relations/implements.md) | Source implements a standard or capability that the target defines. | reserved |
+| [implements](relations/implements.md) | Source conforms to a specification, interface or capability contract that the target project publishes, and builds its own implementation of it instead of calling the target. | reserved |
 | [provides](relations/provides.md) | Source exposes a capability that the target consumes. | active |
 | [reference-implementation](relations/reference-implementation.md) | Source is the reference implementation whose experience feeds a reusable rule of the target standard. | active |
 | [security-impact](relations/security-impact.md) | A change in source may alter a trust or authorization boundary of the target. | reserved |

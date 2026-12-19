@@ -28,9 +28,9 @@ A kind of directed edge between projects.
 Kinds of directed edge in `relationships.json`. Must equal `relationship_types` there (R3'). Direction, inverse and impact-propagation semantics live in `ontology/relations.json`.
 
 - `consumes`: Source depends on or integrates a capability of the target. (proposed)
-- `control-surface`: Source is an operational or user control surface for the target; declared but unused in the registry. (proposed)
+- `control-surface`: Source is a user interface, CLI or operator console through which people inspect or change the target's state; declared but unused in the registry. (proposed)
 - `depends-on`: Source has a hard build or runtime dependency on the target; declared but unused in the registry. (proposed)
-- `implements`: Source implements a standard or capability defined by the target; declared but unused in the registry. (proposed)
+- `implements`: Source conforms to a specification, interface or capability contract that the target project publishes, and builds its own implementation of it instead of calling the target; declared but unused in the registry. (proposed)
 - `provides`: Source exposes a capability that the target consumes. (proposed)
 - `reference-implementation`: Source's project experience feeds a reusable rule of the target standard (narwhal to openforge). (proposed)
 - `security-impact`: A change in source may alter a trust or authorization boundary of the target; declared but unused in the registry. (proposed)

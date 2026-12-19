@@ -75,9 +75,9 @@ A mapping is `{source, path, meaning}` plus optional fields that turn it into a 
 | `reference-implementation` | source's experience feeds a reusable rule of the target standard | `has-reference-implementation` | target (forward) | no | no | no | active |
 | `shared-contract` | portable contract shared without a hard dependency | `shared-contract` | both | yes | no | no | active |
 | `depends-on` | hard build or runtime dependency | `required-by` | source (reverse) | no | yes | yes | reserved |
-| `implements` | source implements what the target defines | `implemented-by` | source (reverse) | no | no | yes | reserved |
+| `implements` | source conforms to a contract the target publishes and builds its own implementation | `implemented-by` | source (reverse) | no | no | yes | reserved |
 | `security-impact` | source change may alter a trust boundary of the target | `security-impacted-by` | target (forward) | no | no | no | reserved |
-| `control-surface` | source is a control surface for the target | `controlled-via` | source (reverse) | no | no | yes | reserved |
+| `control-surface` | source is the UI, CLI or console people use to inspect or change the target | `controlled-via` | source (reverse) | no | no | yes | reserved |
 
 The semantics are grounded in the `scope` text of the 23 edges. For example, `provides` and `consumes` are the same relation seen from both ends (`narwhal consumes ldapium` and `ldapium provides narwhal` both mean "ldapium capability, narwhal uses it"), so impact always flows from provider to consumer. `propagates_impact` is `none|forward|reverse|both`. `transitive` decides whether an impact path may continue past an edge of that type (D22).
 
