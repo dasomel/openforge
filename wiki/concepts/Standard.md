@@ -33,7 +33,7 @@ Values of `standard` on capabilities in `projects.json` `status.capabilities`. D
 
 - `openforge/agent-engineering`: OpenForge agent-engineering standard (docs/agent-engineering.md); referenced by beluga's `policy-compiler` capability. (proposed)
 - `openforge/agent-execution-security`: OpenForge agent execution-security standard (docs/agent-execution-security.md, ADR-0013); referenced by kube-ready-box's `workload-security` capability. (proposed)
-- `openforge/compliance-baseline`: Standard reference used by beluga's `compliance-baseline` capability; OpenForge has no single document of this name (see docs/oss-compliance.md for the related baseline). (proposed)
+- `openforge/compliance-baseline`: OpenForge compliance baseline: the Reference Metrics (docs/reference-metrics.md) that the portfolio audit engine (templates/scripts/audit-portfolio.py) scores repositories against; referenced by beluga's `compliance-baseline` capability (bilingual documentation, ADRs, GitHub templates and CI workflows). (proposed)
 - `openforge/data-platform`: Standard reference used by beluga's `stream-iceberg` and `policy-compiler-seam` capabilities; OpenForge has no single document of this name yet. (proposed)
 
 <!-- END facts -->
@@ -46,7 +46,7 @@ A Standard is a named OpenForge rule set that a project's capability says it is 
 
 ### The four terms
 
-Five capability entries use four standards today. `openforge/agent-engineering` (beluga's `policy-compiler`) and `openforge/agent-execution-security` (kube-ready-box's `workload-security`) each point to an OpenForge document of that name. `openforge/compliance-baseline` (beluga's `compliance-baseline`) and `openforge/data-platform` (beluga's `stream-iceberg` and `policy-compiler-seam`) have no single OpenForge document; the vocabulary says so and points to `docs/oss-compliance.md` for the related baseline.
+Five capability entries use four standards today. `openforge/agent-engineering` (beluga's `policy-compiler`) and `openforge/agent-execution-security` (kube-ready-box's `workload-security`) each point to an OpenForge document of that name. `openforge/compliance-baseline` (beluga's `compliance-baseline`) points to the Reference Metrics in `docs/reference-metrics.md`, the set the portfolio audit engine scores; the name matches the audit's `chore/openforge-compliance-baseline` branches. `openforge/data-platform` (beluga's `stream-iceberg` and `policy-compiler-seam`) has no OpenForge document, and the vocabulary says so.
 
 ### How it is checked
 
