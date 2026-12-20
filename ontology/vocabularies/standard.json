@@ -43,19 +43,6 @@
         "date": null,
         "note": null
       }
-    },
-    {
-      "id": "openforge/data-platform",
-      "definition": "Standard reference used by beluga's `stream-iceberg` and `policy-compiler-seam` capabilities; OpenForge has no single document of this name yet.",
-      "synonyms": [],
-      "broader": [],
-      "related": [],
-      "certification": {
-        "status": "proposed",
-        "by": null,
-        "date": null,
-        "note": null
-      }
     }
   ]
 }
