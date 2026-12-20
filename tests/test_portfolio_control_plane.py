@@ -520,8 +520,17 @@ class EvidenceFreshnessTests(unittest.TestCase):
             capture_output=True, text=True, cwd=ROOT, env={**os.environ, **(env or {})},
         )
 
+    @staticmethod
+    def newest_checked_in_observation():
+        # Status publishes date their own observation, so a pinned "today" turns every later
+        # publish into an "observed after today" failure; anchor on the registry's own newest date.
+        projects = portfolio.load_json(portfolio.PROJECTS_PATH)
+        values = [p["status"]["updated_at"] for p in projects["projects"] if isinstance(p.get("status"), dict)]
+        values += [portfolio.load_json(path).get("observed_at") for path in sorted(portfolio.SECURITY_READINESS_DIR.glob("*.json"))]
+        return max(portfolio._observation_date(value) for value in values)
+
     def test_cli_checked_in_registry(self):
-        fresh = self.run_cli("--today", "2026-12-07")
+        fresh = self.run_cli("--today", self.newest_checked_in_observation().isoformat())
         self.assertEqual(0, fresh.returncode, fresh.stdout)
         stale = self.run_cli("--today", "2027-06-01")
         self.assertEqual(1, stale.returncode)
