@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- `scripts/ontology/certify_terms.py` 추가: 유지보수자가 검토한 온톨로지 항목을 certified로 표시할 때 실행(`--by` 필수, 예약 관계 유형 보류 목록, `--expect` 개수 확인, `--dry-run`), 커밋은 하지 않음. 레지스트리 테스트는 모든 항목이 proposed로 남기를 요구하지 않고, 누가·언제를 적은 certified 항목을 허용
 - `AGENTS.md`(`CLAUDE.md`가 가져옴)가 포트폴리오 질문에는 `wiki/index.md`를 먼저 읽고, 사실 블록은 손으로 고치지 말고 JSON과 `ontology export`로 바꾸도록 안내
 - `scripts/ontology/check_wiki_freshness.py` 추가: 위키 설명·사실 블록의 날짜를 first-parent git 기록에서 가져와, 초안 설명이 14일 넘게 기다리거나, 검토된 설명 뒤에 사실이 바뀌거나, 검토된 설명이 180일 동안 그대로이면 경고함(D45). `portfolio-validation` CI 작업이 전체 기록을 받아 warn-only로 실행
 - 온톨로지 리서치 워크플로가 위키 설명 초안을 쓸 수 있음(`propose_wiki`): `scripts/ontology/wiki_narrative.py`가 `wiki/projects/`의 비었거나 아직 초안인 설명 블록에 표시된 초안을 쓰고, API Key가 없는 별도 작업이 `ontology export --check` 뒤 draft PR을 엶(D44). 리서치 실행기는 어휘를 포함한 온톨로지 전체를 넘기고, 저장소마다 ADR·용어집·API 설명을 최대 3개 읽고, Models API에 `line` 필드가 없으면 id로 모델을 고르고, 토큰 한도를 올리고, 거절·실패는 멈추지 않고 기록함(종합 단계가 실패해도 보고서와 초안은 남음). 초안의 코드는 그대로 두고 링크·이미지는 빼며, 쓰기 작업은 빌드 전에 바뀐 파일을 확인함. `docs/ontology-research(-ko).md`도 이에 맞게 다시 씀

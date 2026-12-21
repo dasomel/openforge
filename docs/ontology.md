@@ -208,6 +208,15 @@ Not implemented; recorded so a later change can start from them.
 
 Every concept and term has `certification: {status, by, date, note}`. Everything starts as `proposed` with `by: null`. Only a maintainer moves an entry to `certified`, in a reviewed pull request; no AI lane marks anything certified. The validator reports counts per status and never fails on `proposed`; it does fail on `certified` without `by` and `date`. Certification here means semantic review, not software verification.
 
+`scripts/ontology/certify_terms.py` does the typing for a maintainer who has reviewed the entries; it never commits or opens a pull request. It needs `--by <login>` (no default; bot and AI names are refused), takes `--date` (default today), keeps the hold list (the four reserved relationship types, in `relations.json` and the `relationship-type` vocabulary) and any `--hold SOURCE/ID` proposed, skips entries already certified, and writes nothing unless the count equals `--expect` (default 147, the 2026-12 review list). `--dry-run` prints the list. Afterwards run `cargo run --locked -q -- ontology export` and open the pull request:
+
+```sh
+python3 scripts/ontology/certify_terms.py --by <login> --dry-run
+python3 scripts/ontology/certify_terms.py --by <login>
+cargo run --locked -q -- ontology export
+cargo run --locked -q -- ontology validate
+```
+
 ## How to add a term
 
 1. Confirm the value is real: it appears in a registry file, or the registry change is in the same pull request.
