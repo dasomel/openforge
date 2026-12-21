@@ -80,7 +80,8 @@ fn pages_carry_the_graph_and_impact_facts() {
     assert!(isolated.contains("reaches no other project"));
 
     let consumes = read(&ws, "relations/consumes.md");
-    assert!(consumes.contains("certification: proposed"));
+    // front matter carries the certification state (proposed, or certified by a maintainer)
+    assert!(consumes.contains("\ncertification: "));
     assert!(consumes.contains("- Inverse: [provides](provides.md)"));
 
     // a concept page lists every vocabulary attached to it, sorted by file name
@@ -93,7 +94,12 @@ fn pages_carry_the_graph_and_impact_facts() {
 
     let index = read(&ws, "index.md");
     assert!(index.contains("## Projects (13)"));
-    assert!(index.contains("Certified: 0 of 20 concepts, 0 of 9 relation types."));
+    // the counts change as a maintainer certifies entries; the totals do not
+    let line = index
+        .lines()
+        .find(|l| l.starts_with("Certified: "))
+        .unwrap();
+    assert!(line.contains(" of 20 concepts, ") && line.ends_with(" of 9 relation types."));
 }
 
 #[test]
