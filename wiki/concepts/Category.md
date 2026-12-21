@@ -1,7 +1,7 @@
 ---
 id: Category
 kind: concept
-certification: proposed
+certification: certified
 sources:
   - ontology/concepts.json
   - ontology/vocabularies/category.json
@@ -17,7 +17,7 @@ Subject-area grouping of a project.
 - Broader: none
 - Narrower: none
 - Related: [Project](Project.md)
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 ### Registry mappings
 
@@ -27,19 +27,19 @@ Subject-area grouping of a project.
 
 Subject-area grouping of a project, from `projects.json` `category`.
 
-- `Automation`: Automation tooling (kairos). (proposed)
-- `Certification & Labs`: Certification practice and labs (cka-lab). (proposed)
-- `Community & Documentation`: Community and documentation presence (dasomel-github-io). (proposed)
-- `Data Platform IaC`: Infrastructure-as-code for a data platform (beluga). (proposed)
-- `Developer Tooling`: General developer tooling (egovframe-launcher). (proposed)
-- `Hybrid AI / MLOps`: Hybrid local/cluster AI and MLOps tooling (kubemetal). (proposed)
-- `Identity & Directory Service`: Identity and directory services (ldapium). (proposed)
-- `Internal Developer Platform`: Platform for internal developers (narwhal). (proposed)
-- `Kubernetes Operations`: Tools for operating Kubernetes (clusterdeck). (proposed)
-- `OS & VM Infrastructure`: Operating-system and VM images for nodes (kube-ready-box). (proposed)
-- `Physical AI / Edge AI`: Physical-AI and edge-AI work (siqoq). (proposed)
-- `Standards & Blueprints`: Reusable standards, templates and blueprints (openforge). (proposed)
-- `Storage & Kubernetes Controllers`: Controllers that act on storage in Kubernetes (nfs-quota-agent). (proposed)
+- `Automation`: Automation tooling (kairos). (certified by dasomel on 2026-12-22)
+- `Certification & Labs`: Certification practice and labs (cka-lab). (certified by dasomel on 2026-12-22)
+- `Community & Documentation`: Community and documentation presence (dasomel-github-io). (certified by dasomel on 2026-12-22)
+- `Data Platform IaC`: Infrastructure-as-code for a data platform (beluga). (certified by dasomel on 2026-12-22)
+- `Developer Tooling`: General developer tooling (egovframe-launcher). (certified by dasomel on 2026-12-22)
+- `Hybrid AI / MLOps`: Hybrid local/cluster AI and MLOps tooling (kubemetal). (certified by dasomel on 2026-12-22)
+- `Identity & Directory Service`: Identity and directory services (ldapium). (certified by dasomel on 2026-12-22)
+- `Internal Developer Platform`: Platform for internal developers (narwhal). (certified by dasomel on 2026-12-22)
+- `Kubernetes Operations`: Tools for operating Kubernetes (clusterdeck). (certified by dasomel on 2026-12-22)
+- `OS & VM Infrastructure`: Operating-system and VM images for nodes (kube-ready-box). (certified by dasomel on 2026-12-22)
+- `Physical AI / Edge AI`: Physical-AI and edge-AI work (siqoq). (certified by dasomel on 2026-12-22)
+- `Standards & Blueprints`: Reusable standards, templates and blueprints (openforge). (certified by dasomel on 2026-12-22)
+- `Storage & Kubernetes Controllers`: Controllers that act on storage in Kubernetes (nfs-quota-agent). (certified by dasomel on 2026-12-22)
 
 <!-- END facts -->
 

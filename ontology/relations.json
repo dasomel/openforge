@@ -20,9 +20,9 @@
       "usage": "active",
       "note": "Edges: narwhal/kubemetal consume kube-ready-box; narwhal consumes nfs-quota-agent and ldapium; clusterdeck consumes narwhal; dasomel-github-io consumes openforge. A change in the provider (target) reaches the consumer (source). Transitive: a consumer of a consumer is affected by the provider. `transitive` here only lets an impact path continue past this edge (D22); it is not an OWL transitive-property claim that the relation itself chains.",
       "certification": {
-        "status": "proposed",
-        "by": null,
-        "date": null,
+        "status": "certified",
+        "by": "dasomel",
+        "date": "2026-12-22",
         "note": null
       }
     },
@@ -120,9 +120,9 @@
       "usage": "active",
       "note": "Edges: kube-ready-box, nfs-quota-agent, ldapium provide to narwhal (kube-ready-box also to kubemetal). Exact inverse of consumes. A change in the provider (source) reaches the consumer (target). `transitive` here only lets an impact path continue past this edge (D22); it is not an OWL transitive-property claim that the relation itself chains.",
       "certification": {
-        "status": "proposed",
-        "by": null,
-        "date": null,
+        "status": "certified",
+        "by": "dasomel",
+        "date": "2026-12-22",
         "note": null
       }
     },
@@ -145,9 +145,9 @@
       "usage": "active",
       "note": "Edge: narwhal to openforge. Forward reading (D23): a change in the reference implementation (source) can prompt OpenForge (target) to review a rule, but it does not change the rule, so it ends the path; the opposite flow, a standard change reaching its implementation, is already carried by `standardizes`.",
       "certification": {
-        "status": "proposed",
-        "by": null,
-        "date": null,
+        "status": "certified",
+        "by": "dasomel",
+        "date": "2026-12-22",
         "note": null
       }
     },
@@ -195,9 +195,9 @@
       "usage": "active",
       "note": "Edges: narwhal with kubemetal and beluga. Portable patterns shared both ways, so symmetric and impact flows both ways; not a hard dependency, so it does not count as a consumer edge.",
       "certification": {
-        "status": "proposed",
-        "by": null,
-        "date": null,
+        "status": "certified",
+        "by": "dasomel",
+        "date": "2026-12-22",
         "note": null
       }
     },
@@ -220,9 +220,9 @@
       "usage": "active",
       "note": "Edges: openforge to ten adopters. A standard change reaches adopters; an adopter does not in turn standardize others, so not transitive.",
       "certification": {
-        "status": "proposed",
-        "by": null,
-        "date": null,
+        "status": "certified",
+        "by": "dasomel",
+        "date": "2026-12-22",
         "note": null
       }
     }

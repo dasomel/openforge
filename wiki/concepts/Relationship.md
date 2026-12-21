@@ -1,7 +1,7 @@
 ---
 id: Relationship
 kind: concept
-certification: proposed
+certification: certified
 sources:
   - ontology/concepts.json
 ---
@@ -16,7 +16,7 @@ A typed, directed edge between two portfolio projects.
 - Broader: none
 - Narrower: none
 - Related: [RelationshipType](RelationshipType.md), [Project](Project.md)
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 ### Registry mappings
 

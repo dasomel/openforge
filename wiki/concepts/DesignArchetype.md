@@ -1,7 +1,7 @@
 ---
 id: DesignArchetype
 kind: concept
-certification: proposed
+certification: certified
 sources:
   - ontology/concepts.json
   - ontology/vocabularies/design-archetype.json
@@ -17,7 +17,7 @@ Product UI archetype declared in a project's DESIGN.md. Different concept from P
 - Broader: none
 - Narrower: none
 - Related: [PortfolioArchetype](PortfolioArchetype.md)
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 ### Registry mappings
 
@@ -28,12 +28,12 @@ Product UI archetype declared in a project's DESIGN.md. Different concept from P
 
 Product UI archetype declared in DESIGN.md (docs/design-system.md section 6), from `templates/portfolio.example.yml` `archetype` and the audit's DESIGN.md check. Distinct from PortfolioArchetype (D4).
 
-- `Admin Console`: UI archetype of a form-and-table administration console with destructive-action confirmation (ldapium). (proposed)
-- `Data Control Plane`: UI archetype built around pipelines, data assets and services with relationship-first navigation (beluga manager). (proposed)
-- `Desktop Operator`: UI archetype of a compact, keyboard-first desktop operator with persistent cluster context (clusterdeck). (proposed)
-- `Developer Tool`: UI archetype of a tool for developers, including headless or CLI tools, which declare it in DESIGN.md. (proposed)
-- `Operations Dashboard`: UI archetype of a metrics-first, dense dashboard for resource capacity and status (nfs-quota-agent). (proposed)
-- `Platform Portal`: UI archetype of a multi-cluster developer portal: comfortable density, global cluster context, role-aware actions (narwhal). (proposed)
+- `Admin Console`: UI archetype of a form-and-table administration console with destructive-action confirmation (ldapium). (certified by dasomel on 2026-12-22)
+- `Data Control Plane`: UI archetype built around pipelines, data assets and services with relationship-first navigation (beluga manager). (certified by dasomel on 2026-12-22)
+- `Desktop Operator`: UI archetype of a compact, keyboard-first desktop operator with persistent cluster context (clusterdeck). (certified by dasomel on 2026-12-22)
+- `Developer Tool`: UI archetype of a tool for developers, including headless or CLI tools, which declare it in DESIGN.md. (certified by dasomel on 2026-12-22)
+- `Operations Dashboard`: UI archetype of a metrics-first, dense dashboard for resource capacity and status (nfs-quota-agent). (certified by dasomel on 2026-12-22)
+- `Platform Portal`: UI archetype of a multi-cluster developer portal: comfortable density, global cluster context, role-aware actions (narwhal). (certified by dasomel on 2026-12-22)
 
 <!-- END facts -->
 

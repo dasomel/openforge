@@ -1,7 +1,7 @@
 ---
 id: SecuritySignal
 kind: concept
-certification: proposed
+certification: certified
 sources:
   - ontology/concepts.json
 ---
@@ -16,7 +16,7 @@ One category of security-readiness evidence for a repository (scorecard, sbom, p
 - Broader: none
 - Narrower: none
 - Related: [SecurityFinding](SecurityFinding.md)
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 ### Registry mappings
 

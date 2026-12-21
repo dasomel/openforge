@@ -1,7 +1,7 @@
 ---
 id: Maintainer
 kind: concept
-certification: proposed
+certification: certified
 sources:
   - ontology/concepts.json
 ---
@@ -16,7 +16,7 @@ The person accountable for maintaining a project.
 - Broader: none
 - Narrower: none
 - Related: [Project](Project.md)
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 ### Registry mappings
 

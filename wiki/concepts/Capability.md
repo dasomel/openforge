@@ -1,7 +1,7 @@
 ---
 id: Capability
 kind: concept
-certification: proposed
+certification: certified
 sources:
   - ontology/concepts.json
 ---
@@ -16,7 +16,7 @@ A cross-project ability with exactly one owning project and zero or more consumi
 - Broader: none
 - Narrower: none
 - Related: [Project](Project.md), [CapabilityAvailability](CapabilityAvailability.md)
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 ### Registry mappings
 

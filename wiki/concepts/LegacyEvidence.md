@@ -1,7 +1,7 @@
 ---
 id: LegacyEvidence
 kind: concept
-certification: proposed
+certification: certified
 sources:
   - ontology/concepts.json
 ---
@@ -16,7 +16,7 @@ A pre-existing artifact catalogued as candidate evidence, classified by evidence
 - Broader: none
 - Narrower: none
 - Related: none
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 ### Registry mappings
 

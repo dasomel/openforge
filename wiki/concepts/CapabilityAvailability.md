@@ -1,7 +1,7 @@
 ---
 id: CapabilityAvailability
 kind: concept
-certification: proposed
+certification: certified
 sources:
   - ontology/concepts.json
   - ontology/vocabularies/capability-availability.json
@@ -17,7 +17,7 @@ Whether and how a project can use another project's capability (peer, unavailabl
 - Broader: none
 - Narrower: none
 - Related: [Relationship](Relationship.md), [Capability](Capability.md)
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 ### Registry mappings
 
@@ -28,9 +28,9 @@ Whether and how a project can use another project's capability (peer, unavailabl
 
 Whether and how a project can use another project's capability. Kept separate from RelationshipType (D6): beluga's status payload currently uses these terms as relationship types.
 
-- `not-applicable`: The capability does not apply to the project (for example no matching storage class in any profile). (proposed)
-- `peer`: Independent sibling: the projects share patterns or a contract but neither depends on the other at runtime. (proposed)
-- `unavailable`: The capability is meant to be consumable but no consumption point is implemented yet. (proposed)
+- `not-applicable`: The capability does not apply to the project (for example no matching storage class in any profile). (certified by dasomel on 2026-12-22)
+- `peer`: Independent sibling: the projects share patterns or a contract but neither depends on the other at runtime. (certified by dasomel on 2026-12-22)
+- `unavailable`: The capability is meant to be consumable but no consumption point is implemented yet. (certified by dasomel on 2026-12-22)
 
 <!-- END facts -->
 

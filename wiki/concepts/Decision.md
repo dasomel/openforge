@@ -1,7 +1,7 @@
 ---
 id: Decision
 kind: concept
-certification: proposed
+certification: certified
 sources:
   - ontology/concepts.json
 ---
@@ -16,7 +16,7 @@ A recorded architecture decision, identified as `<project-id>:ADR-<NNNN>` so per
 - Broader: none
 - Narrower: none
 - Related: [Standard](Standard.md)
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 ### Registry mappings
 
