@@ -7,7 +7,7 @@
     "portfolio/maintenance.json",
     "portfolio/agent-audit.json"
   ],
-  "updated_at": "2026-12-20",
+  "updated_at": "2026-12-21",
   "portfolio": {
     "standard_metrics": 35,
     "standard_maturity_percent": 96.9,
@@ -189,15 +189,15 @@
         "operations"
       ],
       "status": {
-        "revision": "c9ea9ec5f3ce2170bb6b3b698fc82c5ec3857c7e",
-        "updated_at": "2026-11-14",
+        "revision": "ba8382f3099dffc40847f028303ad2e1ddaf2442",
+        "updated_at": "2026-12-21",
         "milestone": "release",
         "progress_percent": null,
         "capabilities": {},
         "evidence": {
           "ci": "pass",
-          "commit": "c9ea9ec5f3ce2170bb6b3b698fc82c5ec3857c7e",
-          "workflow": "https://github.com/dasomel/narwhal/actions/runs/43552669035"
+          "commit": "ba8382f3099dffc40847f028303ad2e1ddaf2442",
+          "workflow": "https://github.com/dasomel/narwhal/actions/runs/50722300144"
         }
       },
       "impact_score": 23,
