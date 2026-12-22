@@ -975,7 +975,7 @@
     "repositories": [
       {
         "repository": "dasomel/narwhal",
-        "revision": "1c45aaafc76503d2e99cebb6773df81779ccf479",
+        "revision": "9b9972f69e92e9f7b4f8662d18e30fa93f084509",
         "false_green_findings": [],
         "deterministic_controls": {
           "formatting": true,
@@ -1008,7 +1008,7 @@
       },
       {
         "repository": "dasomel/beluga",
-        "revision": "2256da106fe6c00508f89acdac28678fd57c04a9",
+        "revision": "eade250b1fdb599e7bb3620bb2a6dfac6974e1e6",
         "false_green_findings": [
           "agent contract changes have no repository-local CI gate (no-gate-workflow)"
         ],
@@ -1043,7 +1043,7 @@
       },
       {
         "repository": "dasomel/kubemetal",
-        "revision": "44931433ea92ed9a92ea4a01d81d51d131d4a76a",
+        "revision": "d8dba5b06d8ab4233ac5f1cd049a4b435f5503bc",
         "false_green_findings": [
           "agent contract changes have no repository-local CI gate (no-gate-workflow)"
         ],
@@ -1078,7 +1078,7 @@
       },
       {
         "repository": "dasomel/clusterdeck",
-        "revision": "874d193c708fd309516c379d00de8d9633c535a9",
+        "revision": "21770225a5f7b6408320d6688c4ce41051af1b56",
         "false_green_findings": [
           "agent contract changes have no repository-local CI gate (no-gate-workflow)"
         ],
@@ -1086,7 +1086,7 @@
           "formatting": true,
           "lint": true,
           "tests": true,
-          "static-analysis": true,
+          "static-analysis": false,
           "security-policy": true,
           "generated-files": true
         },
@@ -1113,7 +1113,7 @@
       },
       {
         "repository": "dasomel/ldapium",
-        "revision": "0bfe765102f309d43bb22cded35b7d46ad368677",
+        "revision": "f1cd468678ac56feab6579003bed4a947e9f2d31",
         "false_green_findings": [
           "agent contract changes have no repository-local CI gate (no-gate-workflow)"
         ],
@@ -1148,7 +1148,7 @@
       },
       {
         "repository": "dasomel/nfs-quota-agent",
-        "revision": "bfc4ab020c43d7a7f5b5f4ec6c8b8dc190f75528",
+        "revision": "e1548b5b58500cf2da1d8d0cb08b21c7b20e6afb",
         "false_green_findings": [
           "agent contract changes have no repository-local CI gate (no-gate-workflow)"
         ],
@@ -1183,7 +1183,7 @@
       },
       {
         "repository": "dasomel/egovframe-launcher",
-        "revision": "26ad1fb9d06b721e6d9ad106db65665f240671e7",
+        "revision": "284d01399614d1f69a54e4f9f30a4486f64f2460",
         "false_green_findings": [
           "agent contract changes have no repository-local CI gate (no-gate-workflow)"
         ],
@@ -1218,7 +1218,7 @@
       },
       {
         "repository": "dasomel/kube-ready-box",
-        "revision": "a4098a9e11a54d799793da04423de1a601f3494a",
+        "revision": "3e7c428115e3d6f813e3d05c8bd92f57015d6ba1",
         "false_green_findings": [],
         "deterministic_controls": {
           "formatting": true,
@@ -1251,17 +1251,17 @@
       },
       {
         "repository": "dasomel/siqoq",
-        "revision": "fe1804bb1d10ddb8f971f08230c8b39cfbabd6ae",
+        "revision": "6edac62df012295891e2d2ef18ea042d50c2baa0",
         "false_green_findings": [
           "agent contract changes have no repository-local CI gate (no-gate-workflow)"
         ],
         "deterministic_controls": {
-          "formatting": false,
+          "formatting": true,
           "lint": true,
           "tests": true,
           "static-analysis": false,
           "security-policy": false,
-          "generated-files": false
+          "generated-files": true
         },
         "agent_skills": {
           "canonical_count": 1,
