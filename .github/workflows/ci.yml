@@ -79,11 +79,52 @@ jobs:
       - name: Rustfmt
         run: cargo fmt --all -- --check
       - name: Clippy
-        run: cargo clippy --all-targets --all-features -- -D warnings
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
+      - name: Validate portfolio ontology
+        run: cargo run --locked -q -- ontology validate
+      - name: Check portfolio relationship graph
+        run: cargo run --locked -q -- ontology graph
+      - name: Check portfolio wiki is current
+        run: cargo run --locked -q -- ontology export --check
       - name: Tests
-        run: cargo test --all-targets --all-features
+        run: cargo test --locked --all-targets --all-features
       - name: Release build
-        run: cargo build --release --bin openforge
+        run: cargo build --locked --release --bin openforge
+      # D-L6: age-check the lockfile only when the PR or push changes it. Exit 1
+      # (too young, HTTP error, unused allowance, expired allowance whose version
+      # is still too young) fails; exit 3 (no HTTP response from crates.io) warns
+      # so an outage never blocks unrelated work. An expired allowance whose
+      # version has matured only warns. pin-project-lite 0.2.19 is the sole
+      # exception (every older release is yanked); it matures on 2026-12-16,
+      # after which the allowance only warns until it is removed.
+      - name: Check Cargo.lock cooling (14 days)
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE_REF"
+            base="origin/$BASE_REF"; head=HEAD
+          elif [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ] \
+            || ! git fetch --no-tags --depth=1 origin "$BEFORE_SHA"; then
+            echo "No usable previous commit; running cooling check unconditionally"
+            base=""
+          else
+            base="$BEFORE_SHA"; head="$GITHUB_SHA"
+          fi
+          if [ -n "$base" ] && git diff --quiet "$base" "$head" -- Cargo.lock; then
+            echo "Cargo.lock unchanged; skipping cooling check"
+            exit 0
+          fi
+          code=0
+          python3 scripts/check-cargo-cooling.py --allow pin-project-lite@0.2.19:2026-12-16 || code=$?
+          if [ "$code" -eq 3 ]; then
+            echo "::warning::crates.io unreachable; cooling check skipped"
+          elif [ "$code" -ne 0 ]; then
+            exit "$code"
+          fi
 
   compliance-tests:
     runs-on: ubuntu-latest
@@ -132,6 +173,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # check_wiki_freshness.py dates wiki narratives from the first-parent history.
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -150,6 +194,13 @@ jobs:
           set -euo pipefail
           python3 templates/scripts/generate-portfolio.py --check
 
+      - name: Report stale portfolio evidence (warn-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Wall-clock age must not fail unrelated PRs; strict enforcement is portfolio-freshness.yml.
+          python3 templates/scripts/generate-portfolio.py --check-freshness --warn-only
+
       - name: Validate project status example
         shell: bash
         run: |
@@ -161,6 +212,22 @@ jobs:
         run: |
           set -euo pipefail
           python3 templates/scripts/validate-portfolio-maintenance.py
+
+      - name: Check portfolio version matrix (warn only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # EOL dates move with the wall clock, so pull requests only get annotations;
+          # strict enforcement is version-matrix-freshness.yml (docs/upgrade-system.md).
+          python3 templates/scripts/check-version-matrix.py --warn-only
+
+      - name: Check wiki narrative freshness (warn only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Review age moves with the wall clock, so findings are annotations, never a failure
+          # (docs/ontology.md#wiki-freshness).
+          python3 scripts/ontology/check_wiki_freshness.py --warn-only
 
       - name: Validate agent engineering audit matrix
         shell: bash
@@ -185,3 +252,32 @@ jobs:
         run: |
           set -euo pipefail
           python3 templates/scripts/validate-external-contributions.py --validate
+
+      - name: Validate skill catalog (offline)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 templates/scripts/validate-skill-catalog.py
+
+      # Offline installs rely on the catalog review this step supports. Pull requests run it when the
+      # catalog or its rules change; main always runs it, so a failed or cancelled run cannot be
+      # masked by a later unrelated push. Other branch pushes are covered by their pull request.
+      - name: Validate skill catalog (remote digests and evidence)
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # A failed fetch or diff falls through to the check.
+          if [ "$EVENT_NAME" = "pull_request" ] \
+            && git fetch --no-tags origin "$BASE_REF" \
+            && git diff --quiet "origin/$BASE_REF" HEAD -- portfolio/skill-catalog.json \
+              schemas/skill-catalog-v1.schema.json templates/scripts/validate-skill-catalog.py \
+              templates/scripts/audit-agent-skills.py; then
+            echo "Skill catalog and its rules unchanged; skipping remote check"
+            exit 0
+          fi
+          python3 templates/scripts/validate-skill-catalog.py --verify-remote

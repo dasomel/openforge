@@ -33,3 +33,7 @@ previous version
 → artifact digest
 → rollback reference
 ```
+
+## Portfolio upgrade system
+
+The cross-repository version matrix, its checker and the upgrade cadence are in [Portfolio Upgrade System](upgrade-system.md).

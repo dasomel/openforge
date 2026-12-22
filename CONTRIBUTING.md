@@ -31,6 +31,7 @@ Do not create ADR noise for typo fixes, wording-only changes, or project-local i
 - Link the ADR when the change crosses the ADR threshold.
 - Explain tests, evidence, migration/adoption, and documentation impact.
 - Keep English and Korean user-facing documentation synchronized.
+- When the change touches `portfolio/` or `ontology/`, regenerate the wiki with `cargo run --locked -q -- ontology export` and commit `wiki/` in the same change.
 - Identify any accepted ADR that the change supersedes.
 
 ## Review questions

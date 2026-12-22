@@ -1,0 +1,48 @@
+{
+  "version": "openforge-ontology-vocabulary/v1",
+  "id": "capability-availability",
+  "concept": "CapabilityAvailability",
+  "label": "Capability availability",
+  "definition": "Whether and how a project can use another project's capability. Kept separate from RelationshipType (D6): beluga's status payload currently uses these terms as relationship types.",
+  "terms": [
+    {
+      "id": "not-applicable",
+      "definition": "The capability does not apply to the project (for example no matching storage class in any profile).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "peer",
+      "definition": "Independent sibling: the projects share patterns or a contract but neither depends on the other at runtime.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "unavailable",
+      "definition": "The capability is meant to be consumable but no consumption point is implemented yet.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    }
+  ]
+}

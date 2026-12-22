@@ -1,12 +1,12 @@
 {
   "version": "openforge-portfolio/v1",
-  "updated_at": "2026-11-05",
+  "updated_at": "2026-12-20",
   "portfolio": {
     "standard_metrics": 35,
     "standard_maturity_percent": 96.9,
     "adoption_percent": 61.6,
     "adoption_target_percent": 70.0,
-    "adr_count": 15
+    "adr_count": 16
   },
   "projects": [
     {
@@ -44,15 +44,15 @@
         "operations"
       ],
       "status": {
-        "revision": "00b08708bce934f05fa38e0d85b2f9cb58730b23",
-        "updated_at": "2026-10-22",
+        "revision": "ba8382f3099dffc40847f028303ad2e1ddaf2442",
+        "updated_at": "2026-12-21",
         "milestone": "release",
         "progress_percent": null,
         "capabilities": {},
         "evidence": {
           "ci": "pass",
-          "commit": "00b08708bce934f05fa38e0d85b2f9cb58730b23",
-          "workflow": "https://github.com/dasomel/narwhal/actions/runs/39712292486"
+          "commit": "ba8382f3099dffc40847f028303ad2e1ddaf2442",
+          "workflow": "https://github.com/dasomel/narwhal/actions/runs/50722300144"
         }
       }
     },
@@ -102,8 +102,8 @@
         "ui"
       ],
       "status": {
-        "revision": "f148f6d2d878a23f207a8e763888856e25975200",
-        "updated_at": "2026-11-05",
+        "revision": "9def2dd838ea03d7489d2785b021c2eace2b99b6",
+        "updated_at": "2026-12-20",
         "milestone": "openforge-compliance-baseline",
         "progress_percent": 90,
         "capabilities": {
@@ -111,17 +111,17 @@
             "status": "implemented",
             "standard": "openforge/compliance-baseline",
             "verification": {
-              "unit": "not-run",
+              "unit": "pass",
               "integration": "not-run",
               "runtime": "not-applicable",
-              "security": "not-run"
+              "security": "pass"
             }
           },
           "stream-iceberg": {
             "status": "implemented",
-            "standard": "openforge/data-platform",
+            "standard": null,
             "verification": {
-              "unit": "not-run",
+              "unit": "pass",
               "integration": "not-run",
               "runtime": "not-run",
               "security": "not-run"
@@ -129,9 +129,9 @@
           },
           "policy-compiler-seam": {
             "status": "implemented",
-            "standard": "openforge/data-platform",
+            "standard": null,
             "verification": {
-              "unit": "not-run",
+              "unit": "pass",
               "integration": "not-run",
               "runtime": "not-run",
               "security": "not-run"
@@ -141,17 +141,17 @@
             "status": "implemented",
             "standard": "openforge/agent-engineering",
             "verification": {
-              "unit": "not-run",
+              "unit": "pass",
               "integration": "not-run",
               "runtime": "not-run",
-              "security": "not-run"
+              "security": "pass"
             }
           }
         },
         "evidence": {
           "issue": 114,
           "pull_request": null,
-          "commit": "f148f6d2d878a23f207a8e763888856e25975200",
+          "commit": "9def2dd838ea03d7489d2785b021c2eace2b99b6",
           "ci": "pass",
           "security": "pass",
           "runtime": "not-run"
@@ -202,8 +202,8 @@
         "evidence"
       ],
       "status": {
-        "revision": "2b6e00d01cff18ca25bacfc96265a0b6b0f6dae7",
-        "updated_at": "2026-11-01",
+        "revision": "1b7c87bf48b9150f5ff7b5e655436b13984340b0",
+        "updated_at": "2026-12-18",
         "milestone": null,
         "progress_percent": null,
         "capabilities": {
@@ -275,8 +275,8 @@
         },
         "evidence": {
           "ci": "pass",
-          "commit": "2b6e00d01cff18ca25bacfc96265a0b6b0f6dae7",
-          "workflow": "https://github.com/dasomel/kube-ready-box/actions/runs/41333107551"
+          "commit": "1b7c87bf48b9150f5ff7b5e655436b13984340b0",
+          "workflow": "https://github.com/dasomel/kube-ready-box/actions/runs/50329004321"
         }
       }
     },

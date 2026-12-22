@@ -1,0 +1,139 @@
+{
+  "version": "openforge-ontology-vocabulary/v1",
+  "id": "project-status",
+  "concept": "ProjectStatus",
+  "label": "Project development status",
+  "definition": "Values of `projects.json` `development_status`; same set as the status payload `development.status` enum.",
+  "terms": [
+    {
+      "id": "active",
+      "definition": "In normal active development or operation.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "adopted",
+      "definition": "Integrated sufficiently for portfolio-level adoption claims.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "blocked",
+      "definition": "Progress is stopped by an explicit, verified blocker.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "deprecated",
+      "definition": "Kept visible for history but no longer recommended.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "designing",
+      "definition": "Design or specification in progress.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "implemented",
+      "definition": "Implemented and verified at the owning repository's boundary.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "implementing",
+      "definition": "Implementation in progress.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "maintenance",
+      "definition": "Feature development is not the primary mode; supported maintenance continues.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "planned",
+      "definition": "Accepted into the plan; design has not started.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "verifying",
+      "definition": "Implemented; verification evidence is being gathered.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    }
+  ]
+}

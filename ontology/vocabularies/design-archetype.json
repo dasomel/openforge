@@ -1,0 +1,87 @@
+{
+  "version": "openforge-ontology-vocabulary/v1",
+  "id": "design-archetype",
+  "concept": "DesignArchetype",
+  "label": "Design archetype",
+  "definition": "Product UI archetype declared in DESIGN.md (docs/design-system.md section 6), from `templates/portfolio.example.yml` `archetype` and the audit's DESIGN.md check. Distinct from PortfolioArchetype (D4).",
+  "terms": [
+    {
+      "id": "Admin Console",
+      "definition": "UI archetype of a form-and-table administration console with destructive-action confirmation (ldapium).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Data Control Plane",
+      "definition": "UI archetype built around pipelines, data assets and services with relationship-first navigation (beluga manager).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Desktop Operator",
+      "definition": "UI archetype of a compact, keyboard-first desktop operator with persistent cluster context (clusterdeck).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Developer Tool",
+      "definition": "UI archetype of a tool for developers, including headless or CLI tools, which declare it in DESIGN.md.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Operations Dashboard",
+      "definition": "UI archetype of a metrics-first, dense dashboard for resource capacity and status (nfs-quota-agent).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "Platform Portal",
+      "definition": "UI archetype of a multi-cluster developer portal: comfortable density, global cluster context, role-aware actions (narwhal).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    }
+  ]
+}

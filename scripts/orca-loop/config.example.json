@@ -1,0 +1,16 @@
+{
+  "_comment": "Every key is optional; see orcaloop/config.py DEFAULTS for the full list. No model ids here: models come from `orca agent models`.",
+  "repos": ["dasomel/openforge"],
+  "repo_map": {"dasomel/openforge": "name:openforge"},
+  "login": "dasomel",
+  "trusted_authors": ["dasomel"],
+  "trust_labels": ["ai-ready"],
+  "agent_preference": ["codex", "antigravity", "copilot", "claude"],
+  "min_remaining": 0.1,
+  "max_attempts": 3,
+  "publish": "local",
+  "test_commands": {"dasomel/openforge": ["python3", "-m", "unittest", "discover", "-s", "tests"]},
+  "agent_commands": {
+    "codex": ["codex", "exec", "-m", "{model}", "-c", "model_reasoning_effort={effort}", "--sandbox", "workspace-write", "--add-dir", "{git_common_dir}", "-c", "sandbox_workspace_write.network_access=true", "--cd", "{cwd}", "{prompt}"]
+  }
+}

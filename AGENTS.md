@@ -8,6 +8,7 @@ OpenForge defines reusable engineering standards for the OpenForge-family reposi
 - For bugs in templates/scripts: reproduce, add a failing test or evidence, minimal fix, then the same evidence passes.
 - Docs are bilingual (`X.md` + `X-ko.md`; root README/CONTRIBUTING/SECURITY/CODE_OF_CONDUCT pairs are enforced by CI); `*_ko.md` / `*.ko.md` names are rejected.
 - Engineering measurements follow `docs/research-evidence.md`.
+- For questions about portfolio projects, capabilities, relationships or ontology terms, read `wiki/index.md` first and open only the pages it links. Facts blocks are generated from `portfolio/` and `ontology/` JSON (the source of truth); change the JSON and run `cargo run --locked -q -- ontology export`, never the page. A narrative that starts with `> **Draft (proposed):**` is unreviewed.
 - Change classification (A-D, Change Package) and the A/B/C completion convention are defined in `docs/change-management.md` and `docs/agent-engineering.md`.
 
 ## Verify

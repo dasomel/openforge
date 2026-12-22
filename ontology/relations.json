@@ -1,0 +1,230 @@
+{
+  "version": "openforge-ontology-relations/v1",
+  "relations": [
+    {
+      "id": "consumes",
+      "direction": "Source uses a capability that the target provides.",
+      "inverse": "provides",
+      "symmetric": false,
+      "transitive": true,
+      "asymmetric": true,
+      "irreflexive": true,
+      "propagates_impact": "reverse",
+      "implies_dependency": true,
+      "source_concepts": [
+        "Project"
+      ],
+      "target_concepts": [
+        "Project"
+      ],
+      "usage": "active",
+      "note": "Edges: narwhal/kubemetal consume kube-ready-box; narwhal consumes nfs-quota-agent and ldapium; clusterdeck consumes narwhal; dasomel-github-io consumes openforge. A change in the provider (target) reaches the consumer (source). Transitive: a consumer of a consumer is affected by the provider. `transitive` here only lets an impact path continue past this edge (D22); it is not an OWL transitive-property claim that the relation itself chains.",
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "control-surface",
+      "direction": "Source is a user interface, CLI or operator console through which people inspect or change the target's state.",
+      "inverse": "controlled-via",
+      "symmetric": false,
+      "transitive": false,
+      "asymmetric": false,
+      "irreflexive": true,
+      "propagates_impact": "reverse",
+      "implies_dependency": true,
+      "source_concepts": [
+        "Project"
+      ],
+      "target_concepts": [
+        "Project"
+      ],
+      "usage": "reserved",
+      "note": "Reserved, unused in the registry. A change in the controlled project (target) can break its surface (source). No matching relation in SPDX 3, CycloneDX or Backstage; it is a narrower kind of `consumes` for a project whose purpose is operating the target. SPDX 3 `configures` differs: its source is configuration data applied to the target, not a tool that people use.",
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "depends-on",
+      "direction": "Source has a hard build or runtime dependency on the target.",
+      "inverse": "required-by",
+      "symmetric": false,
+      "transitive": true,
+      "asymmetric": true,
+      "irreflexive": true,
+      "propagates_impact": "reverse",
+      "implies_dependency": true,
+      "source_concepts": [
+        "Project"
+      ],
+      "target_concepts": [
+        "Project"
+      ],
+      "usage": "reserved",
+      "note": "Reserved, unused in the registry. A hard dependency is changed from the target side. `transitive` here only lets an impact path continue past this edge (D22); it is not an OWL transitive-property claim that the relation itself chains. Same meaning and direction as SPDX 3 `dependsOn`, CycloneDX `dependsOn` and Backstage `dependsOn`.",
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "implements",
+      "direction": "Source conforms to a specification, interface or capability contract that the target project publishes, and builds its own implementation of it instead of calling the target.",
+      "inverse": "implemented-by",
+      "symmetric": false,
+      "transitive": false,
+      "asymmetric": true,
+      "irreflexive": true,
+      "propagates_impact": "reverse",
+      "implies_dependency": true,
+      "source_concepts": [
+        "Project"
+      ],
+      "target_concepts": [
+        "Project"
+      ],
+      "usage": "reserved",
+      "note": "Reserved, unused in the registry. The contract owner (target) changes what the implementer (source) must do. Same direction as SPDX 3 `hasSpecification`, CycloneDX `provides` and DCMI `conformsTo`, except that the target is the project that publishes the contract, not the contract document. Differs from `consumes` (the source calls the target's capability) and from `standardizes` (the publisher's expectation, with no conformance claim).",
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "provides",
+      "direction": "Source exposes a capability that the target consumes.",
+      "inverse": "consumes",
+      "symmetric": false,
+      "transitive": true,
+      "asymmetric": true,
+      "irreflexive": true,
+      "propagates_impact": "forward",
+      "implies_dependency": true,
+      "source_concepts": [
+        "Project"
+      ],
+      "target_concepts": [
+        "Project"
+      ],
+      "usage": "active",
+      "note": "Edges: kube-ready-box, nfs-quota-agent, ldapium provide to narwhal (kube-ready-box also to kubemetal). Exact inverse of consumes. A change in the provider (source) reaches the consumer (target). `transitive` here only lets an impact path continue past this edge (D22); it is not an OWL transitive-property claim that the relation itself chains.",
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "reference-implementation",
+      "direction": "Source is the reference implementation whose experience feeds a reusable rule of the target standard.",
+      "inverse": "has-reference-implementation",
+      "symmetric": false,
+      "transitive": false,
+      "asymmetric": true,
+      "irreflexive": true,
+      "propagates_impact": "forward",
+      "implies_dependency": false,
+      "source_concepts": [
+        "Project"
+      ],
+      "target_concepts": [
+        "Project"
+      ],
+      "usage": "active",
+      "note": "Edge: narwhal to openforge. Forward reading (D23): a change in the reference implementation (source) can prompt OpenForge (target) to review a rule, but it does not change the rule, so it ends the path; the opposite flow, a standard change reaching its implementation, is already carried by `standardizes`.",
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "security-impact",
+      "direction": "A change in source may alter a trust or authorization boundary of the target.",
+      "inverse": "security-impacted-by",
+      "symmetric": false,
+      "transitive": false,
+      "asymmetric": false,
+      "irreflexive": true,
+      "propagates_impact": "forward",
+      "implies_dependency": false,
+      "source_concepts": [
+        "Project"
+      ],
+      "target_concepts": [
+        "Project"
+      ],
+      "usage": "reserved",
+      "note": "Reserved, unused in the registry. A trust-boundary change flows from source to target. No matching outside relation. SPDX 3 `affects` differs: it links a vulnerability to the elements it affects and is limited to VEX assessments, while this links two projects across a trust or authorization boundary.",
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "shared-contract",
+      "direction": "Source and target share a portable contract without a hard runtime dependency (symmetric).",
+      "inverse": "shared-contract",
+      "symmetric": true,
+      "transitive": false,
+      "asymmetric": false,
+      "irreflexive": true,
+      "propagates_impact": "both",
+      "implies_dependency": false,
+      "source_concepts": [
+        "Project"
+      ],
+      "target_concepts": [
+        "Project"
+      ],
+      "usage": "active",
+      "note": "Edges: narwhal with kubemetal and beluga. Portable patterns shared both ways, so symmetric and impact flows both ways; not a hard dependency, so it does not count as a consumer edge.",
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "standardizes",
+      "direction": "Source publishes a rule or contract that is expected to influence the target.",
+      "inverse": "standardized-by",
+      "symmetric": false,
+      "transitive": false,
+      "asymmetric": true,
+      "irreflexive": true,
+      "propagates_impact": "forward",
+      "implies_dependency": true,
+      "source_concepts": [
+        "Project"
+      ],
+      "target_concepts": [
+        "Project"
+      ],
+      "usage": "active",
+      "note": "Edges: openforge to ten adopters. A standard change reaches adopters; an adopter does not in turn standardize others, so not transitive.",
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    }
+  ]
+}

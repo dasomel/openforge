@@ -1,0 +1,43 @@
+name: Portfolio evidence freshness
+
+# Detects stale portfolio evidence (acceptance criterion 4 of #203). Policy: docs/portfolio-governance.md.
+#
+# D1: Strict mode lives here, not in ci.yml. Evidence ages with the wall clock, so gating pull requests
+#     on it would turn unrelated PRs red; ci.yml runs the same check with --warn-only (annotations only).
+# D2: Weekly (Monday 03:23 UTC, off the hour) plus manual dispatch. A stale or invalid observation exits 1
+#     so the scheduled run fails and is visible in the Actions tab / failure notifications.
+# D3: Read-only permissions on purpose. Opening an issue or PR on failure needs write permissions, which
+#     is a separate owner decision (follow-up), not something this workflow grants itself.
+on:
+  schedule:
+    - cron: '23 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-freshness
+  cancel-in-progress: false
+
+jobs:
+  freshness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Fail on stale portfolio evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Exit 1 = stale/invalid (fail). Exit 3 = only expiring: annotated by the script, not a failure.
+          rc=0
+          python3 templates/scripts/generate-portfolio.py --check-freshness || rc=$?
+          if [ "$rc" -eq 3 ]; then rc=0; fi
+          exit "$rc"

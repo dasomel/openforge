@@ -63,7 +63,7 @@ jobs:
 
       - name: Build OpenForge
         working-directory: openforge
-        run: cargo build --bin openforge
+        run: cargo build --locked --bin openforge
 
       - name: Assess reference repository evidence
         run: |
@@ -117,14 +117,14 @@ jobs:
           toolchain: stable
 
       - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.26'
           cache-dependency-path: reference/go.sum
 
       - name: Build OpenForge
         working-directory: openforge
-        run: cargo build --bin openforge
+        run: cargo build --locked --bin openforge
 
       - name: Assess trusted execution evidence
         run: |
@@ -188,7 +188,7 @@ jobs:
 
       - name: Build OpenForge
         working-directory: openforge
-        run: cargo build --bin openforge
+        run: cargo build --locked --bin openforge
 
       - name: Enable recorded kubectl replay fixture
         run: |
@@ -257,7 +257,7 @@ jobs:
 
       - name: Build OpenForge
         working-directory: openforge
-        run: cargo build --bin openforge
+        run: cargo build --locked --bin openforge
 
       - name: Enable recorded runtime security fixture
         run: |
@@ -328,7 +328,7 @@ jobs:
 
       - name: Build OpenForge
         working-directory: openforge
-        run: cargo build --bin openforge
+        run: cargo build --locked --bin openforge
 
       - name: Enable recorded runtime resilience fixture
         run: |

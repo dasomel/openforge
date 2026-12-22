@@ -11,6 +11,7 @@ import argparse
 import datetime as dt
 import importlib.util
 import json
+import os
 import re
 import sys
 from collections import Counter, defaultdict
@@ -33,6 +34,9 @@ EXTERNAL_CONTRIBUTIONS_PATH = ROOT / "portfolio" / "external-contributions.json"
 EXTERNAL_CONTRIBUTIONS_CONTRACT = "openforge-external-contributions/v1"
 
 ALLOWED_IMPACT = {"high", "medium", "low"}
+# D1 (issue #203 AC6): an edge states how real it is. Only implemented/tested edges may cite evidence,
+# so a proposed edge can never look implemented (non-goal: do not mark proposed relationships as implemented).
+EVIDENCE_STATUSES = {"implemented", "tested"}
 
 # Architecture groups are defined by canonical project category, not by project ID.
 # This avoids maintaining a second repository inventory inside the renderer: adding a
@@ -224,7 +228,14 @@ def validate_registry(
         elif isinstance(adoption, (int, float)) and not 0 <= adoption <= 100:
             errors.append(f"{project_id}: adoption_percent out of range: {adoption}")
 
+    errors.extend(status_evidence_link_errors(projects_doc))
+
     allowed_types = set(relationships_doc.get("relationship_types", []))
+    allowed_relationship_statuses = set(relationships_doc.get("relationship_statuses", []))
+    if not allowed_relationship_statuses:
+        errors.append("portfolio/relationships.json: relationship_statuses must be non-empty")
+    elif not EVIDENCE_STATUSES <= allowed_relationship_statuses:
+        errors.append("portfolio/relationships.json: relationship_statuses must include implemented and tested")
     relationships = relationships_doc.get("relationships", [])
     if not isinstance(relationships, list):
         errors.append("portfolio/relationships.json: relationships must be an array")
@@ -246,6 +257,15 @@ def validate_registry(
             errors.append(f"relationship[{index}]: unsupported type {relation_type!r}")
         if impact not in ALLOWED_IMPACT:
             errors.append(f"relationship[{index}]: unsupported impact {impact!r}")
+        status = relation.get("status")
+        evidence = relation.get("evidence")
+        if not isinstance(status, str) or status not in allowed_relationship_statuses:
+            errors.append(f"relationship[{index}]: unsupported status {status!r}")
+        elif status in EVIDENCE_STATUSES:
+            if not isinstance(evidence, str) or not evidence.startswith("https://"):
+                errors.append(f"relationship[{index}]: status {status!r} requires https evidence, got {evidence!r}")
+        elif "evidence" in relation:
+            errors.append(f"relationship[{index}]: status {status!r} must not carry evidence")
 
     for standard in relationships_doc.get("standards", []):
         if not isinstance(standard, dict):
@@ -297,6 +317,58 @@ EVIDENCE_FIELDS = ("ci", "security", "runtime")
 VERIFICATION_FIELDS = ("unit", "integration", "runtime", "security")
 
 
+# D-links-1 (issue #203 AC3): a status claim must point at verifiable GitHub evidence. `evidence.commit`
+# must be a 7-40 hex SHA (fmt_revision builds a commit URL from it; the payload example uses 16 hex, so not
+# forced to 40) and `evidence.workflow`, when present, must be an Actions run of the project's own
+# repository: a run from another repo is not evidence for this project. Malformed/mismatched links are
+# errors. A passing class without a run link is only a WARNING (unlinked_evidence_warnings): downstream
+# owns that data and beluga publishes none yet. Escape hatch: promote the warning to an error once every
+# status publishes `evidence.workflow`.
+COMMIT_SHA = re.compile(r"^[0-9a-fA-F]{7,40}$")
+# Host set mirrors status.schema.json and publish-project-status.yml (github.example.com = GHES-style host).
+ACTIONS_RUN_URL = re.compile(r"^https://(?:github\.com|github\.example\.com)/([^/]+/[^/]+)/actions/runs/[0-9]+(/.*)?$")
+
+
+def evidence_link_errors(evidence: Any, repository: str, label: str) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(evidence, dict):
+        return [f"{label}: evidence must be an object"]
+    commit = evidence.get("commit")
+    if not isinstance(commit, str) or not COMMIT_SHA.match(commit):
+        errors.append(f"{label}: evidence.commit must be a 7-40 character hex SHA, got {commit!r}")
+    if "workflow" in evidence:
+        workflow = evidence["workflow"]
+        match = ACTIONS_RUN_URL.match(workflow) if isinstance(workflow, str) else None
+        if not match:
+            errors.append(f"{label}: evidence.workflow must be a https://github.com/<owner>/<repo>/actions/runs/<id> URL, got {workflow!r}")
+        elif match.group(1).lower() != str(repository).lower():
+            errors.append(f"{label}: evidence.workflow repository {match.group(1)!r} does not match project repository {repository!r}")
+    return errors
+
+
+def status_evidence_link_errors(projects_doc: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+    for project in projects_doc.get("projects", []):
+        status = project.get("status")
+        if isinstance(status, dict):
+            errors.extend(evidence_link_errors(status.get("evidence"), project.get("repository", ""), project.get("id", "?")))
+    return errors
+
+
+def unlinked_evidence_warnings(projects_doc: dict[str, Any]) -> list[str]:
+    """Non-fatal: projects claiming a passing evidence class without an `evidence.workflow` run link."""
+    warnings: list[str] = []
+    for project in projects_doc.get("projects", []):
+        status = project.get("status")
+        evidence = status.get("evidence") if isinstance(status, dict) else None
+        if not isinstance(evidence, dict) or evidence.get("workflow"):
+            continue
+        claimed = [field for field in EVIDENCE_FIELDS if evidence.get(field) == "pass"]
+        if claimed:
+            warnings.append(f"{project.get('id', '?')}: passing evidence ({', '.join(claimed)}) has no evidence.workflow run link")
+    return warnings
+
+
 def fmt_revision(project: dict[str, Any]) -> str:
     """Short SHA for the last verified status update, linked to the commit when known."""
     status = project.get("status")
@@ -306,7 +378,12 @@ def fmt_revision(project: dict[str, Any]) -> str:
     evidence = status.get("evidence") if isinstance(status, dict) else None
     commit = evidence.get("commit") if isinstance(evidence, dict) else None
     if commit:
-        return f"[`{revision}`](https://github.com/{project['repository']}/commit/{commit})"
+        cell = f"[`{revision}`](https://github.com/{project['repository']}/commit/{commit})"
+        workflow = evidence.get("workflow")
+        # Only render links that passed validation, so a bad URL never becomes a clickable claim.
+        if isinstance(workflow, str) and ACTIONS_RUN_URL.match(workflow):
+            cell += f" · [run]({workflow})"
+        return cell
     return f"`{revision}`"
 
 
@@ -876,6 +953,20 @@ def render_architecture(projects_doc: dict[str, Any], relationships_doc: dict[st
         "",
         "Relationship edges express engineering influence and integration intent, not necessarily build-time package dependencies.",
         "",
+        "## Relationship status",
+        "",
+        "| Source | Type | Target | Status | Evidence |",
+        "|---|---|---|---|---|",
+    ]
+    for relation in relationships_doc.get("relationships", []):
+        evidence = f"[link]({relation['evidence']})" if relation.get("evidence") else "-"
+        lines.append(
+            f"| {relation['source']} | `{relation['type']}` | {relation['target']} | {relation['status']} | {evidence} |"
+        )
+    lines += [
+        "",
+        "`implemented` and `tested` require evidence; `proposed` and `absent` edges carry none and must not be read as implemented.",
+        "",
     ]
     return "\n".join(lines)
 
@@ -1038,6 +1129,9 @@ def validate_status_payload(
     evidence = payload.get("evidence")
     if not isinstance(evidence, dict) or not evidence.get("commit"):
         errors.append("evidence.commit is required")
+    else:
+        repository = projects[project_id]["repository"] if project_id in projects else payload.get("repository", "")
+        errors.extend(evidence_link_errors(evidence, repository, "status payload"))
     return errors
 
 
@@ -1060,12 +1154,113 @@ def generated_files(
     }
 
 
+# D-freshness-1: evidence is stale once its observation is older than STALE_AFTER_DAYS (one quarter).
+# Reason: no documented refresh cadence exists (docs/portfolio-governance.md, security readiness,
+# publish-project-status.yml are event-driven), so the bound is a policy choice, not a measurement.
+# Cost: a quiet repository must re-publish status/readiness at least quarterly. Escape hatch: pass
+# stale_after_days/warn_days to stale_evidence(); never edit dates to silence a finding.
+# Mirrors the ontology baseline's 14-day expiry warning (crates/openforge-ontology/src/common.rs).
+STALE_AFTER_DAYS = 90
+FRESHNESS_WARN_DAYS = 14
+
+
+def _observation_date(value: Any) -> dt.date:
+    """Parse a date or UTC-offset datetime evidence timestamp to a UTC calendar date."""
+    if not isinstance(value, str) or not value:
+        raise ValueError("missing")
+    if len(value) == 10:
+        return dt.date.fromisoformat(value)
+    parsed = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None:
+        raise ValueError("no UTC offset")
+    return parsed.astimezone(dt.timezone.utc).date()
+
+
+def stale_evidence(
+    projects_doc: dict[str, Any],
+    security_records: list[tuple[str, dict[str, Any]]],
+    today: dt.date,
+    stale_after_days: int = STALE_AFTER_DAYS,
+    warn_days: int = FRESHNESS_WARN_DAYS,
+) -> list[dict[str, Any]]:
+    """Pure freshness check with injected `today` (never reads the wall clock).
+
+    Observations: projects[].status.updated_at and security readiness observed_at. Projects without a
+    status block have no evidence to age. Levels: stale (age > stale_after_days), expiring (within
+    warn_days of going stale), invalid (missing, unparseable, or dated after `today`).
+    """
+    candidates: list[tuple[str, str, Any]] = []
+    for project in projects_doc.get("projects", []):
+        status = project.get("status")
+        if isinstance(status, dict):
+            candidates.append((f"project:{project.get('id')}", "status.updated_at", status.get("updated_at")))
+    for rel, record in security_records:
+        candidates.append((f"security:{rel}", "observed_at", record.get("observed_at")))
+    findings: list[dict[str, Any]] = []
+    for subject, field, value in candidates:
+        finding = {"subject": subject, "field": field, "observed": value, "age_days": None}
+        try:
+            age = (today - _observation_date(value)).days
+        except ValueError as exc:
+            findings.append({**finding, "level": "invalid", "detail": str(exc)})
+            continue
+        finding["age_days"] = age
+        if age < 0:
+            findings.append({**finding, "level": "invalid", "detail": "observed after today"})
+        elif age > stale_after_days:
+            findings.append({**finding, "level": "stale"})
+        elif stale_after_days - age <= warn_days:
+            findings.append({**finding, "level": "expiring"})
+    return findings
+
+
+def freshness_exit_code(findings: list[dict[str, Any]], warn_only: bool = False) -> int:
+    # warn_only downgrades only clock-driven levels; an invalid date is a deterministic
+    # registry defect and fails even in PR CI.
+    levels = {finding["level"] for finding in findings}
+    if "invalid" in levels:
+        return 1
+    if warn_only:
+        return 0
+    if "stale" in levels:
+        return 1
+    return 3 if "expiring" in levels else 0
+
+
+def run_freshness_check(today: dt.date, warn_only: bool) -> int:
+    projects_doc = load_json(PROJECTS_PATH)
+    files = sorted(SECURITY_READINESS_DIR.glob("*.json")) if SECURITY_READINESS_DIR.is_dir() else []
+    records = [(path.relative_to(ROOT).as_posix(), load_json(path)) for path in files]
+    findings = stale_evidence(projects_doc, records, today)
+    annotate = os.environ.get("GITHUB_ACTIONS") == "true"
+    for finding in findings:
+        level = finding["level"]
+        age = "" if finding["age_days"] is None else f" age={finding['age_days']}d"
+        detail = f" ({finding['detail']})" if "detail" in finding else ""
+        line = f"{level.upper()}: {finding['subject']} {finding['field']}={finding['observed']!r}{age}{detail}"
+        print(line)
+        if annotate:
+            failing = level == "invalid" or (level == "stale" and not warn_only)
+            print(f"::{'error' if failing else 'warning'}::{line}")
+    if not findings:
+        print(f"Evidence freshness: PASS (today={today.isoformat()}, stale after {STALE_AFTER_DAYS}d)")
+    return freshness_exit_code(findings, warn_only)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="fail if generated outputs are stale")
     parser.add_argument("--validate-only", action="store_true", help="validate registry without writing outputs")
     parser.add_argument("--validate-status", type=Path, help="validate one project status publication payload")
+    parser.add_argument("--check-freshness", action="store_true", help="age-check status/security evidence (exit 1 stale, 3 expiring only)")
+    parser.add_argument("--today", type=dt.date.fromisoformat, help="override today (YYYY-MM-DD) for --check-freshness")
+    parser.add_argument("--warn-only", action="store_true", help="with --check-freshness: report findings as warnings, always exit 0")
     args = parser.parse_args()
+    if args.check_freshness and (args.check or args.validate_only or args.validate_status):
+        parser.error("--check-freshness cannot be combined with --check, --validate-only or --validate-status")
+
+    if args.check_freshness:
+        return run_freshness_check(args.today or dt.datetime.now(dt.timezone.utc).date(), args.warn_only)
 
     projects_doc = load_json(PROJECTS_PATH)
     relationships_doc = load_json(RELATIONSHIPS_PATH)
@@ -1086,6 +1281,10 @@ def main() -> int:
         for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)
         return 1
+    for warning in unlinked_evidence_warnings(projects_doc):
+        print(f"WARNING: {warning}")
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            print(f"::warning::{warning}")
     if args.validate_only or args.validate_status:
         print("Portfolio registry validation: PASS")
         return 0

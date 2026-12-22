@@ -67,3 +67,33 @@ flowchart TB
 | `security-impact` | changes may alter trust or authorization boundaries |
 
 Relationship edges express engineering influence and integration intent, not necessarily build-time package dependencies.
+
+## Relationship status
+
+| Source | Type | Target | Status | Evidence |
+|---|---|---|---|---|
+| openforge | `standardizes` | narwhal | implemented | [link](https://github.com/dasomel/narwhal/blob/main/.agents/openforge-adoption.md) |
+| openforge | `standardizes` | kubemetal | implemented | [link](https://github.com/dasomel/kubemetal/blob/main/.agents/openforge-adoption.md) |
+| openforge | `standardizes` | beluga | implemented | [link](https://github.com/dasomel/beluga/blob/main/manager/.agents/openforge-adoption.md) |
+| openforge | `standardizes` | kube-ready-box | implemented | [link](https://github.com/dasomel/kube-ready-box/blob/main/.agents/openforge-adoption.md) |
+| openforge | `standardizes` | nfs-quota-agent | implemented | [link](https://github.com/dasomel/nfs-quota-agent/blob/main/.agents/openforge-adoption.md) |
+| openforge | `standardizes` | ldapium | implemented | [link](https://github.com/dasomel/ldapium/blob/main/.agents/openforge-adoption.md) |
+| openforge | `standardizes` | clusterdeck | proposed | - |
+| openforge | `standardizes` | egovframe-launcher | implemented | [link](https://github.com/dasomel/egovframe-launcher/blob/main/.agents/openforge-adoption.md) |
+| openforge | `standardizes` | siqoq | proposed | - |
+| openforge | `standardizes` | dasomel-github-io | proposed | - |
+| narwhal | `reference-implementation` | openforge | proposed | - |
+| kubemetal | `consumes` | kube-ready-box | proposed | - |
+| narwhal | `consumes` | kube-ready-box | proposed | - |
+| kube-ready-box | `provides` | narwhal | proposed | - |
+| kube-ready-box | `provides` | kubemetal | proposed | - |
+| narwhal | `consumes` | nfs-quota-agent | implemented | [link](https://github.com/dasomel/narwhal/blob/main/scripts/cluster/05-nfs-quota-agent.sh) |
+| nfs-quota-agent | `provides` | narwhal | implemented | [link](https://github.com/dasomel/narwhal/blob/main/scripts/cluster/05-nfs-quota-agent.sh) |
+| narwhal | `consumes` | ldapium | proposed | - |
+| ldapium | `provides` | narwhal | proposed | - |
+| narwhal | `shared-contract` | kubemetal | proposed | - |
+| narwhal | `shared-contract` | beluga | proposed | - |
+| clusterdeck | `consumes` | narwhal | proposed | - |
+| dasomel-github-io | `consumes` | openforge | proposed | - |
+
+`implemented` and `tested` require evidence; `proposed` and `absent` edges carry none and must not be read as implemented.

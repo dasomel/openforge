@@ -31,6 +31,7 @@
 - ADR Threshold를 넘는 변경이면 관련 ADR을 연결합니다.
 - Test, Evidence, Migration/Adoption, Documentation 영향을 설명합니다.
 - 사용자 문서의 English/Korean 버전을 동기화합니다.
+- `portfolio/`나 `ontology/`를 바꾸면 `cargo run --locked -q -- ontology export`로 위키를 다시 생성하고 같은 변경에 `wiki/`를 커밋합니다.
 - 기존 Accepted ADR을 Supersede한다면 이를 명시합니다.
 
 ## Review 질문

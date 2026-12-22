@@ -1,0 +1,86 @@
+{
+  "version": "openforge-ontology-known-issues/v1",
+  "issues": [
+    {
+      "id": "vocabulary-leak:beluga->kubemetal:unavailable",
+      "rule": "vocabulary-leak",
+      "subject": "beluga->kubemetal:unavailable",
+      "owner": "dasomel",
+      "reason": "beluga's status payload (mirrored in portfolio/projects.json status.proposed_relationships) uses 'unavailable' in the relationship `type` slot, but it is a capability-availability term (D6). status.schema.json types relationships[].type as a bare string, so nothing rejects it. Fix needs a beluga status payload change that moves it to an availability field; OpenForge does not edit downstream payloads.",
+      "review_by": "2027-03-04",
+      "tracking": "https://github.com/dasomel/openforge/issues/207"
+    },
+    {
+      "id": "vocabulary-leak:beluga->narwhal:peer",
+      "rule": "vocabulary-leak",
+      "subject": "beluga->narwhal:peer",
+      "owner": "dasomel",
+      "reason": "beluga's status payload (mirrored in portfolio/projects.json status.proposed_relationships) uses 'peer' in the relationship `type` slot, but it is a capability-availability term (D6). status.schema.json types relationships[].type as a bare string, so nothing rejects it. Fix needs a beluga status payload change that moves it to an availability field; OpenForge does not edit downstream payloads.",
+      "review_by": "2027-03-04",
+      "tracking": "https://github.com/dasomel/openforge/issues/207"
+    },
+    {
+      "id": "vocabulary-leak:beluga->nfs-quota-agent:not-applicable",
+      "rule": "vocabulary-leak",
+      "subject": "beluga->nfs-quota-agent:not-applicable",
+      "owner": "dasomel",
+      "reason": "beluga's status payload (mirrored in portfolio/projects.json status.proposed_relationships) uses 'not-applicable' in the relationship `type` slot, but it is a capability-availability term (D6). status.schema.json types relationships[].type as a bare string, so nothing rejects it. Fix needs a beluga status payload change that moves it to an availability field; OpenForge does not edit downstream payloads.",
+      "review_by": "2027-03-04",
+      "tracking": "https://github.com/dasomel/openforge/issues/207"
+    },
+    {
+      "id": "ownership-contradiction:beluga->kubemetal:unavailable",
+      "rule": "ownership-contradiction",
+      "subject": "beluga->kubemetal:unavailable",
+      "owner": "dasomel",
+      "reason": "portfolio/capability-ownership.json lists beluga as a consumer of kubemetal's capability (local-edge-ai-runtime) while beluga's own status payload declares 'unavailable' for kubemetal. One of the two registries is wrong; the owner must decide which, then change either the consumer list here or beluga's declaration.",
+      "review_by": "2027-03-04",
+      "tracking": "https://github.com/dasomel/openforge/issues/207"
+    },
+    {
+      "id": "ownership-contradiction:beluga->nfs-quota-agent:not-applicable",
+      "rule": "ownership-contradiction",
+      "subject": "beluga->nfs-quota-agent:not-applicable",
+      "owner": "dasomel",
+      "reason": "portfolio/capability-ownership.json lists beluga as a consumer of nfs-quota-agent's capability (filesystem-quota-enforcement) while beluga's own status payload declares 'not-applicable' for nfs-quota-agent. One of the two registries is wrong; the owner must decide which, then change either the consumer list here or beluga's declaration.",
+      "review_by": "2027-03-04",
+      "tracking": "https://github.com/dasomel/openforge/issues/207"
+    },
+    {
+      "id": "ownership-edge-gap:kube-ready-box->beluga",
+      "rule": "ownership-edge-gap",
+      "subject": "kube-ready-box->beluga",
+      "owner": "dasomel",
+      "reason": "portfolio/capability-ownership.json lists beluga as a consumer of kube-ready-box's capability node-runtime-foundation, but portfolio/relationships.json has no edge of any type between them. Either add a consumes/provides edge pair (as for narwhal) or drop beluga from the consumer list; the owner decides.",
+      "review_by": "2027-03-04",
+      "tracking": "https://github.com/dasomel/openforge/issues/207"
+    },
+    {
+      "id": "ownership-edge-gap:kubemetal->siqoq",
+      "rule": "ownership-edge-gap",
+      "subject": "kubemetal->siqoq",
+      "owner": "dasomel",
+      "reason": "portfolio/capability-ownership.json lists siqoq as a consumer of kubemetal's capability local-edge-ai-runtime, but portfolio/relationships.json has no edge of any type between them. Either add a consumes edge from siqoq to kubemetal or drop siqoq from the consumer list; siqoq is an experiment, so the consumer claim may be aspirational.",
+      "review_by": "2027-03-04",
+      "tracking": "https://github.com/dasomel/openforge/issues/207"
+    },
+    {
+      "id": "ownership-edge-gap:ldapium->beluga",
+      "rule": "ownership-edge-gap",
+      "subject": "ldapium->beluga",
+      "owner": "dasomel",
+      "reason": "portfolio/capability-ownership.json lists beluga as a consumer of ldapium's capability directory-identity-data-plane, but portfolio/relationships.json has no edge of any type between them. Either add a consumes/provides edge pair (as for narwhal) or drop beluga from the consumer list; the owner decides.",
+      "review_by": "2027-03-04",
+      "tracking": "https://github.com/dasomel/openforge/issues/207"
+    },
+    {
+      "id": "ownership-edge-gap:narwhal->kubemetal",
+      "rule": "ownership-edge-gap",
+      "subject": "narwhal->kubemetal",
+      "owner": "dasomel",
+      "reason": "portfolio/capability-ownership.json lists kubemetal as a consumer of narwhal's capability kubernetes-platform-control-plane, but portfolio/relationships.json has only a shared-contract edge (a portable contract, not a dependency) between them. Either add a consumes edge from kubemetal to narwhal or drop kubemetal from the consumer list; the owner decides which registry is right.",
+      "review_by": "2027-03-04",
+      "tracking": "https://github.com/dasomel/openforge/issues/207"
+    }
+  ]
+}

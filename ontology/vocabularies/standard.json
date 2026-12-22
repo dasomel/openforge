@@ -1,0 +1,48 @@
+{
+  "version": "openforge-ontology-vocabulary/v1",
+  "id": "standard",
+  "concept": "Standard",
+  "label": "Standard reference",
+  "definition": "Values of `standard` on capabilities in `projects.json` `status.capabilities`. Decisions (ADRs) are not listed here; they are derived from `docs/adr/` as `<project>:ADR-<NNNN>` (R8, D9).",
+  "terms": [
+    {
+      "id": "openforge/agent-engineering",
+      "definition": "OpenForge agent-engineering standard (docs/agent-engineering.md); referenced by beluga's `policy-compiler` capability.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "openforge/agent-execution-security",
+      "definition": "OpenForge agent execution-security standard (docs/agent-execution-security.md, ADR-0013); referenced by kube-ready-box's `workload-security` capability.",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    },
+    {
+      "id": "openforge/compliance-baseline",
+      "definition": "OpenForge compliance baseline: the Reference Metrics (docs/reference-metrics.md) that the portfolio audit engine (templates/scripts/audit-portfolio.py) scores repositories against; referenced by beluga's `compliance-baseline` capability (bilingual documentation, ADRs, GitHub templates and CI workflows).",
+      "synonyms": [],
+      "broader": [],
+      "related": [],
+      "certification": {
+        "status": "proposed",
+        "by": null,
+        "date": null,
+        "note": null
+      }
+    }
+  ]
+}

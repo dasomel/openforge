@@ -7,13 +7,13 @@
     "portfolio/maintenance.json",
     "portfolio/agent-audit.json"
   ],
-  "updated_at": "2026-11-05",
+  "updated_at": "2026-12-20",
   "portfolio": {
     "standard_metrics": 35,
     "standard_maturity_percent": 96.9,
     "adoption_percent": 61.6,
     "adoption_target_percent": 70.0,
-    "adr_count": 15
+    "adr_count": 16
   },
   "maintenance": {
     "summary": {
@@ -189,15 +189,15 @@
         "operations"
       ],
       "status": {
-        "revision": "00b08708bce934f05fa38e0d85b2f9cb58730b23",
-        "updated_at": "2026-10-22",
+        "revision": "ba8382f3099dffc40847f028303ad2e1ddaf2442",
+        "updated_at": "2026-12-21",
         "milestone": "release",
         "progress_percent": null,
         "capabilities": {},
         "evidence": {
           "ci": "pass",
-          "commit": "00b08708bce934f05fa38e0d85b2f9cb58730b23",
-          "workflow": "https://github.com/dasomel/narwhal/actions/runs/39712292486"
+          "commit": "ba8382f3099dffc40847f028303ad2e1ddaf2442",
+          "workflow": "https://github.com/dasomel/narwhal/actions/runs/50722300144"
         }
       },
       "impact_score": 23,
@@ -267,8 +267,8 @@
         "ui"
       ],
       "status": {
-        "revision": "f148f6d2d878a23f207a8e763888856e25975200",
-        "updated_at": "2026-11-05",
+        "revision": "9def2dd838ea03d7489d2785b021c2eace2b99b6",
+        "updated_at": "2026-12-20",
         "milestone": "openforge-compliance-baseline",
         "progress_percent": 90,
         "capabilities": {
@@ -276,17 +276,17 @@
             "status": "implemented",
             "standard": "openforge/compliance-baseline",
             "verification": {
-              "unit": "not-run",
+              "unit": "pass",
               "integration": "not-run",
               "runtime": "not-applicable",
-              "security": "not-run"
+              "security": "pass"
             }
           },
           "stream-iceberg": {
             "status": "implemented",
-            "standard": "openforge/data-platform",
+            "standard": null,
             "verification": {
-              "unit": "not-run",
+              "unit": "pass",
               "integration": "not-run",
               "runtime": "not-run",
               "security": "not-run"
@@ -294,9 +294,9 @@
           },
           "policy-compiler-seam": {
             "status": "implemented",
-            "standard": "openforge/data-platform",
+            "standard": null,
             "verification": {
-              "unit": "not-run",
+              "unit": "pass",
               "integration": "not-run",
               "runtime": "not-run",
               "security": "not-run"
@@ -306,17 +306,17 @@
             "status": "implemented",
             "standard": "openforge/agent-engineering",
             "verification": {
-              "unit": "not-run",
+              "unit": "pass",
               "integration": "not-run",
               "runtime": "not-run",
-              "security": "not-run"
+              "security": "pass"
             }
           }
         },
         "evidence": {
           "issue": 114,
           "pull_request": null,
-          "commit": "f148f6d2d878a23f207a8e763888856e25975200",
+          "commit": "9def2dd838ea03d7489d2785b021c2eace2b99b6",
           "ci": "pass",
           "security": "pass",
           "runtime": "not-run"
@@ -377,8 +377,8 @@
         "evidence"
       ],
       "status": {
-        "revision": "2b6e00d01cff18ca25bacfc96265a0b6b0f6dae7",
-        "updated_at": "2026-11-01",
+        "revision": "1b7c87bf48b9150f5ff7b5e655436b13984340b0",
+        "updated_at": "2026-12-18",
         "milestone": null,
         "progress_percent": null,
         "capabilities": {
@@ -450,8 +450,8 @@
         },
         "evidence": {
           "ci": "pass",
-          "commit": "2b6e00d01cff18ca25bacfc96265a0b6b0f6dae7",
-          "workflow": "https://github.com/dasomel/kube-ready-box/actions/runs/41333107551"
+          "commit": "1b7c87bf48b9150f5ff7b5e655436b13984340b0",
+          "workflow": "https://github.com/dasomel/kube-ready-box/actions/runs/50329004321"
         }
       },
       "impact_score": 10,
@@ -696,161 +696,193 @@
       "target": "narwhal",
       "type": "standardizes",
       "impact": "high",
-      "scope": "engineering standards and agent execution security"
+      "scope": "engineering standards and agent execution security",
+      "status": "implemented",
+      "evidence": "https://github.com/dasomel/narwhal/blob/main/.agents/openforge-adoption.md"
     },
     {
       "source": "openforge",
       "target": "kubemetal",
       "type": "standardizes",
       "impact": "high",
-      "scope": "engineering standards and agent execution security"
+      "scope": "engineering standards and agent execution security",
+      "status": "implemented",
+      "evidence": "https://github.com/dasomel/kubemetal/blob/main/.agents/openforge-adoption.md"
     },
     {
       "source": "openforge",
       "target": "beluga",
       "type": "standardizes",
       "impact": "medium",
-      "scope": "engineering standards and agent execution security"
+      "scope": "engineering standards and agent execution security",
+      "status": "implemented",
+      "evidence": "https://github.com/dasomel/beluga/blob/main/manager/.agents/openforge-adoption.md"
     },
     {
       "source": "openforge",
       "target": "kube-ready-box",
       "type": "standardizes",
       "impact": "medium",
-      "scope": "engineering standards and enforcement evidence"
+      "scope": "engineering standards and enforcement evidence",
+      "status": "implemented",
+      "evidence": "https://github.com/dasomel/kube-ready-box/blob/main/.agents/openforge-adoption.md"
     },
     {
       "source": "openforge",
       "target": "nfs-quota-agent",
       "type": "standardizes",
       "impact": "medium",
-      "scope": "engineering standards"
+      "scope": "engineering standards",
+      "status": "implemented",
+      "evidence": "https://github.com/dasomel/nfs-quota-agent/blob/main/.agents/openforge-adoption.md"
     },
     {
       "source": "openforge",
       "target": "ldapium",
       "type": "standardizes",
       "impact": "medium",
-      "scope": "engineering standards"
+      "scope": "engineering standards",
+      "status": "implemented",
+      "evidence": "https://github.com/dasomel/ldapium/blob/main/.agents/openforge-adoption.md"
     },
     {
       "source": "openforge",
       "target": "clusterdeck",
       "type": "standardizes",
       "impact": "medium",
-      "scope": "engineering and design-system standards"
+      "scope": "engineering and design-system standards",
+      "status": "proposed"
     },
     {
       "source": "openforge",
       "target": "egovframe-launcher",
       "type": "standardizes",
       "impact": "low",
-      "scope": "developer-tool standards"
+      "scope": "developer-tool standards",
+      "status": "implemented",
+      "evidence": "https://github.com/dasomel/egovframe-launcher/blob/main/.agents/openforge-adoption.md"
     },
     {
       "source": "openforge",
       "target": "siqoq",
       "type": "standardizes",
       "impact": "low",
-      "scope": "engineering and Agent Skills standards"
+      "scope": "engineering and Agent Skills standards",
+      "status": "proposed"
     },
     {
       "source": "openforge",
       "target": "dasomel-github-io",
       "type": "standardizes",
       "impact": "low",
-      "scope": "documentation and presentation"
+      "scope": "documentation and presentation",
+      "status": "proposed"
     },
     {
       "source": "narwhal",
       "target": "openforge",
       "type": "reference-implementation",
       "impact": "high",
-      "scope": "platform, security and agent execution patterns"
+      "scope": "platform, security and agent execution patterns",
+      "status": "proposed"
     },
     {
       "source": "kubemetal",
       "target": "kube-ready-box",
       "type": "consumes",
       "impact": "medium",
-      "scope": "runtime/sandbox capability and enforcement evidence"
+      "scope": "runtime/sandbox capability and enforcement evidence",
+      "status": "proposed"
     },
     {
       "source": "narwhal",
       "target": "kube-ready-box",
       "type": "consumes",
       "impact": "medium",
-      "scope": "runtime/sandbox capability and enforcement evidence"
+      "scope": "runtime/sandbox capability and enforcement evidence",
+      "status": "proposed"
     },
     {
       "source": "kube-ready-box",
       "target": "narwhal",
       "type": "provides",
       "impact": "medium",
-      "scope": "sandbox/runtime enforcement evidence"
+      "scope": "sandbox/runtime enforcement evidence",
+      "status": "proposed"
     },
     {
       "source": "kube-ready-box",
       "target": "kubemetal",
       "type": "provides",
       "impact": "medium",
-      "scope": "sandbox/runtime enforcement evidence"
+      "scope": "sandbox/runtime enforcement evidence",
+      "status": "proposed"
     },
     {
       "source": "narwhal",
       "target": "nfs-quota-agent",
       "type": "consumes",
       "impact": "medium",
-      "scope": "storage quota capability"
+      "scope": "storage quota capability",
+      "status": "implemented",
+      "evidence": "https://github.com/dasomel/narwhal/blob/main/scripts/cluster/05-nfs-quota-agent.sh"
     },
     {
       "source": "nfs-quota-agent",
       "target": "narwhal",
       "type": "provides",
       "impact": "medium",
-      "scope": "storage quota capability"
+      "scope": "storage quota capability",
+      "status": "implemented",
+      "evidence": "https://github.com/dasomel/narwhal/blob/main/scripts/cluster/05-nfs-quota-agent.sh"
     },
     {
       "source": "narwhal",
       "target": "ldapium",
       "type": "consumes",
       "impact": "medium",
-      "scope": "identity/directory capability"
+      "scope": "identity/directory capability",
+      "status": "proposed"
     },
     {
       "source": "ldapium",
       "target": "narwhal",
       "type": "provides",
       "impact": "medium",
-      "scope": "identity/directory capability"
+      "scope": "identity/directory capability",
+      "status": "proposed"
     },
     {
       "source": "narwhal",
       "target": "kubemetal",
       "type": "shared-contract",
       "impact": "medium",
-      "scope": "agent execution and remediation security patterns; exact-invocation approval and recomputable evidence (portal/)"
+      "scope": "agent execution and remediation security patterns; exact-invocation approval and recomputable evidence (portal/)",
+      "status": "proposed"
     },
     {
       "source": "narwhal",
       "target": "beluga",
       "type": "shared-contract",
       "impact": "medium",
-      "scope": "agent execution and operations-agent security patterns"
+      "scope": "agent execution and operations-agent security patterns",
+      "status": "proposed"
     },
     {
       "source": "clusterdeck",
       "target": "narwhal",
       "type": "consumes",
       "impact": "low",
-      "scope": "Kubernetes operations UX patterns"
+      "scope": "Kubernetes operations UX patterns",
+      "status": "proposed"
     },
     {
       "source": "dasomel-github-io",
       "target": "openforge",
       "type": "consumes",
       "impact": "low",
-      "scope": "portfolio documentation and infographic outputs"
+      "scope": "portfolio documentation and infographic outputs",
+      "status": "proposed"
     }
   ],
   "standards": [
@@ -943,7 +975,7 @@
     "repositories": [
       {
         "repository": "dasomel/narwhal",
-        "revision": "1c45aaafc76503d2e99cebb6773df81779ccf479",
+        "revision": "9b9972f69e92e9f7b4f8662d18e30fa93f084509",
         "false_green_findings": [],
         "deterministic_controls": {
           "formatting": true,
@@ -976,7 +1008,7 @@
       },
       {
         "repository": "dasomel/beluga",
-        "revision": "2256da106fe6c00508f89acdac28678fd57c04a9",
+        "revision": "eade250b1fdb599e7bb3620bb2a6dfac6974e1e6",
         "false_green_findings": [
           "agent contract changes have no repository-local CI gate (no-gate-workflow)"
         ],
@@ -1011,7 +1043,7 @@
       },
       {
         "repository": "dasomel/kubemetal",
-        "revision": "44931433ea92ed9a92ea4a01d81d51d131d4a76a",
+        "revision": "d8dba5b06d8ab4233ac5f1cd049a4b435f5503bc",
         "false_green_findings": [
           "agent contract changes have no repository-local CI gate (no-gate-workflow)"
         ],
@@ -1046,7 +1078,7 @@
       },
       {
         "repository": "dasomel/clusterdeck",
-        "revision": "874d193c708fd309516c379d00de8d9633c535a9",
+        "revision": "21770225a5f7b6408320d6688c4ce41051af1b56",
         "false_green_findings": [
           "agent contract changes have no repository-local CI gate (no-gate-workflow)"
         ],
@@ -1054,7 +1086,7 @@
           "formatting": true,
           "lint": true,
           "tests": true,
-          "static-analysis": true,
+          "static-analysis": false,
           "security-policy": true,
           "generated-files": true
         },
@@ -1081,7 +1113,7 @@
       },
       {
         "repository": "dasomel/ldapium",
-        "revision": "0bfe765102f309d43bb22cded35b7d46ad368677",
+        "revision": "f1cd468678ac56feab6579003bed4a947e9f2d31",
         "false_green_findings": [
           "agent contract changes have no repository-local CI gate (no-gate-workflow)"
         ],
@@ -1116,7 +1148,7 @@
       },
       {
         "repository": "dasomel/nfs-quota-agent",
-        "revision": "bfc4ab020c43d7a7f5b5f4ec6c8b8dc190f75528",
+        "revision": "e1548b5b58500cf2da1d8d0cb08b21c7b20e6afb",
         "false_green_findings": [
           "agent contract changes have no repository-local CI gate (no-gate-workflow)"
         ],
@@ -1151,7 +1183,7 @@
       },
       {
         "repository": "dasomel/egovframe-launcher",
-        "revision": "26ad1fb9d06b721e6d9ad106db65665f240671e7",
+        "revision": "284d01399614d1f69a54e4f9f30a4486f64f2460",
         "false_green_findings": [
           "agent contract changes have no repository-local CI gate (no-gate-workflow)"
         ],
@@ -1186,7 +1218,7 @@
       },
       {
         "repository": "dasomel/kube-ready-box",
-        "revision": "a4098a9e11a54d799793da04423de1a601f3494a",
+        "revision": "3e7c428115e3d6f813e3d05c8bd92f57015d6ba1",
         "false_green_findings": [],
         "deterministic_controls": {
           "formatting": true,
@@ -1219,17 +1251,17 @@
       },
       {
         "repository": "dasomel/siqoq",
-        "revision": "fe1804bb1d10ddb8f971f08230c8b39cfbabd6ae",
+        "revision": "6edac62df012295891e2d2ef18ea042d50c2baa0",
         "false_green_findings": [
           "agent contract changes have no repository-local CI gate (no-gate-workflow)"
         ],
         "deterministic_controls": {
-          "formatting": false,
+          "formatting": true,
           "lint": true,
           "tests": true,
           "static-analysis": false,
           "security-policy": false,
-          "generated-files": false
+          "generated-files": true
         },
         "agent_skills": {
           "canonical_count": 1,
@@ -1352,7 +1384,7 @@
       {
         "repository": "dasomel/narwhal",
         "revision": "626ed66fd365a2e7104e94cbfe4bbaecad262212",
-        "observed_at": "2026-11-04T22:15:41Z",
+        "observed_at": "2026-11-25T00:21:24Z",
         "overall": "fail",
         "signal_counts": {
           "total": 6,
@@ -1372,10 +1404,10 @@
         },
         "scorecard": {
           "status": "partial",
-          "score": 5.0,
-          "tool_version": "v5.6.0",
-          "observed_at": "2026-11-04T22:15:41Z",
-          "commit": "e91fc6b0ba9020acc7733f9e0966032b62d09952"
+          "score": 6.5,
+          "tool_version": "v5.7.0",
+          "observed_at": "2026-11-25T00:21:24Z",
+          "commit": "acbd2bcd34345c946ff6ae2ef7d29bd2021a62e5"
         },
         "evidence": {
           "record": "portfolio/security-readiness/narwhal.json",

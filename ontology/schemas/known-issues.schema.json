@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dasomel/openforge/ontology/schemas/known-issues.schema.json",
+  "title": "OpenForge Ontology Known-Issue Baseline",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "issues"],
+  "properties": {
+    "version": {"const": "openforge-ontology-known-issues/v1"},
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "rule", "subject", "owner", "reason", "review_by"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "rule": {"type": "string", "minLength": 1},
+          "subject": {"type": "string", "minLength": 1},
+          "owner": {"type": "string", "minLength": 1},
+          "reason": {"type": "string", "minLength": 1},
+          "review_by": {"type": "string", "format": "date"},
+          "tracking": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}
