@@ -138,6 +138,8 @@ Maintainer 또는 허용된 Automation이 Merge
 
 Downstream Workflow가 OpenForge `main`을 직접 수정하지 않습니다.
 
+`publish-project-status.yml`과 `refresh-agent-audit.yml`은 프로젝트별(또는 Audit Refresh별)로 열린 자동화 PR을 하나로 유지합니다. 이후 실행은 가장 최신 PR을 Fast-forward Commit과 새 본문으로 갱신하고, 열린 PR이 없거나 Branch에 Bot이 만들지 않은 Commit이 있으면 새 PR을 엽니다. 따라서 누군가 "Update branch"를 누르거나 Commit을 추가하면 다음 실행은 새 PR을 엽니다. 제안은 `main`에서 다시 만들기 때문에 이전 제안의 병합되지 않은 내용은 이어받지 않으며, 더 오래된 실행은 열린 PR에 더 새로운 실행이 남긴 Commit을 덮어쓰지 않습니다(PR 본문만 바꾼 실행이나 PR이 이미 닫히거나 병합된 실행은 기억하지 않습니다). Force-push, PR 자동 종료(기존 중복 PR은 열린 채로 남음), Branch 삭제는 하지 않습니다.
+
 ## Evidence Class
 
 - Unit / Stub / Mock
