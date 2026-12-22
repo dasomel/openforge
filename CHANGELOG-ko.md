@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- pstack(MIT, Lauren Tan)을 정리한 영/한 Engineering Judgment 가이드(아홉 가지 원칙, 증거 보강, Orchestrator 가이드) 추가. 강제되지 않으며 측정된 효과는 아직 없음
 - `publish-project-status.yml`과 `refresh-agent-audit.yml`이 실행마다 새 PR을 만들지 않고 열린 자동화 PR을 갱신 (`scripts/publish-automation-pr.py`, Fast-forward만 사용하며 Bot이 아닌 Commit이 있는 PR은 그대로 둠). 이전 SHA를 고정한 호출자는 고정 값을 올릴 때까지 기존 동작 유지 (#203).
 - Skill catalog: `verified`/`stable` 항목은 `--verify-remote`와 online `skill-install.py` plan/install/update/snapshot에서 유효한 evidence 내용(`audit-agent-skills.py` 규칙)이 있어야 함. CI는 모든 `main` push와 catalog, 스키마, validator, auditor를 바꾸는 pull request에서 `--verify-remote`를 실행. offline snapshot 설치는 이 catalog 리뷰에 의존하며 그 사실을 출력(#167)
 - `scripts/ontology/certify_terms.py` 추가: 유지보수자가 검토한 온톨로지 항목을 certified로 표시할 때 실행(`--by` 필수, 예약 관계 유형 보류 목록, `--expect` 개수 확인, `--dry-run`), 커밋은 하지 않음. 레지스트리 테스트는 모든 항목이 proposed로 남기를 요구하지 않고, 누가·언제를 적은 certified 항목을 허용
