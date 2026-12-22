@@ -4,6 +4,7 @@ import importlib.util
 import io
 import json
 import os
+import shutil
 import tarfile
 import tempfile
 import unittest
@@ -634,6 +635,61 @@ class EvidenceGate(Base):
         self.assertEqual(rc, 1)
         self.assertIn("evidence", err)
         self.assertFalse(out.exists())
+
+
+class EvidenceTrustRecord(Base):
+    def snapshot(self, *extra, **kwargs):
+        out = self.tmp / "snap"
+        rc, stdout, err = self.run_cli("snapshot", "--id", ID, "--out", str(out), *extra, **kwargs)
+        self.assertEqual(rc, 0, stdout + err)
+        return out, err
+
+    def reason(self):
+        return self.lock()["skills"]["demo-task"]["trust_reason"]
+
+    def test_allow_untrusted_snapshot_warns_that_nothing_is_recorded(self):
+        self.write_catalog(make_entry(FILES_A, COMMIT_A))
+        _, err = self.snapshot("--allow-untrusted", fetcher=Fake(evidence=NAME_ONLY))
+        for needle in ("WARNING", ID, "SKILL-VERIFICATION-FRESH", "snapshot does not record"):
+            self.assertIn(needle, err)
+
+    def test_allow_untrusted_snapshot_warns_for_a_draft_too(self):
+        self.write_catalog(make_entry(FILES_A, COMMIT_A, maturity="draft"))
+        _, err = self.snapshot("--allow-untrusted")
+        self.assertIn("WARNING", err)
+        self.assertIn("maturity draft", err)
+
+    def test_good_snapshot_does_not_warn(self):
+        self.write_catalog(make_entry(FILES_A, COMMIT_A))
+        self.assertNotIn("WARNING", self.snapshot("--allow-untrusted")[1])
+
+    def test_fetched_text_cannot_add_output_lines(self):
+        self.write_catalog(make_entry(FILES_A, COMMIT_A))
+        fetcher = Fake(evidence=RuntimeError("boom\n::error::forged"))
+        _, warning = self.snapshot("--allow-untrusted", fetcher=fetcher)
+        _, _, refused = self.run_cli("install", "--id", ID, "--yes", fetcher=fetcher)
+        for text in (warning, refused):
+            self.assertIn("forged", text)
+            self.assertNotIn("\n::error::", text)
+
+    def test_trust_reason_says_whether_evidence_was_checked(self):
+        self.install_a()
+        self.assertIn("evidence checked at the pinned commit", self.reason())
+        out, _ = self.snapshot()
+        shutil.rmtree(self.target / ".agents")
+        rc, stdout, err = self.run_cli("install", "--id", ID, "--yes", "--from-snapshot", str(out), fetcher=Raising())
+        self.assertEqual(rc, 0, stdout + err)
+        self.assertIn("evidence not re-checked (offline snapshot)", self.reason())
+        self.assertNotIn("evidence checked at the pinned commit", self.reason())
+        self.assertIs(self.lock()["skills"]["demo-task"]["trusted"], True)
+
+    def test_existing_lock_with_the_old_reason_still_verifies(self):
+        self.install_a()
+        lock = self.lock()
+        lock["skills"]["demo-task"]["trust_reason"] = "maturity and evidence present"
+        (self.target / ".agents/skills.lock.json").write_text(json.dumps(lock))
+        self.assertEqual(lock["schema_version"], "openforge-skill-lock/v1")
+        self.assertEqual(self.run_cli("verify")[0], 0)
 
 
 class Ac007Snapshot(Base):

@@ -1,6 +1,8 @@
+import contextlib
 import copy
 import hashlib
 import importlib.util
+import io
 import json
 import subprocess
 import sys
@@ -259,6 +261,27 @@ class RemoteVerificationTests(unittest.TestCase):
                                           {"command": "./" + "y" * 5000, "status": "pass"}])
         with mock.patch.object(Path, "is_file", side_effect=AssertionError("local lookup")):
             self.assertEqual(validator.evidence_errors(raw, "demo-task", "1", "verified"), [])
+
+
+    def test_evidence_error_list_is_capped(self):
+        raw = record(deterministicChecks=["x"] * 500)
+        errors = validator.evidence_errors(raw, "demo-task", "1", "verified")
+        self.assertEqual(len(errors), 11)
+        self.assertEqual(errors[-1], "and 490 more evidence error(s)")
+
+    def test_remote_data_cannot_start_a_line_or_a_workflow_command(self):
+        forged = "boom\n::error::forged\r::warning::x\u2028y\x1b[2J ##[error]legacy"
+        err = io.StringIO()
+        with mock.patch.object(validator, "GhFetcher", lambda: FakeFetcher(error=forged)), \
+                mock.patch.object(sys, "argv", ["validate", "--verify-remote"]), contextlib.redirect_stderr(err):
+            self.assertEqual(validator.main(), 1)
+        lines = err.getvalue().split("\n")[:-1]
+        self.assertEqual(len(lines), 2, lines)  # one per real catalog entry
+        for line in lines:
+            self.assertTrue(line.startswith("ERROR: "), line)
+            self.assertIn("forged", line)
+            for unsafe in ("\r", "\u2028", "\x1b", "##["):
+                self.assertNotIn(unsafe, line)
 
 
 class RealCatalogTests(unittest.TestCase):

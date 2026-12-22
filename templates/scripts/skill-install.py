@@ -57,13 +57,8 @@ class Refused(Exception):
 
 
 # Output may carry fetched text (e.g. SKILL.md allowed-tools) into the disclosure the operator
-# reads before --yes. Escape C0/C1 controls (keeping \n and \t), DEL, and bidi overrides so
-# fetched bytes cannot rewrite, hide or reorder what the terminal shows.
-_UNSAFE_OUTPUT = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]")
-
-
-def safe_text(text: str) -> str:
-    return _UNSAFE_OUTPUT.sub(lambda m: f"\\x{ord(m.group()):02x}" if ord(m.group()) < 0x100 else f"\\u{ord(m.group()):04x}", text)
+# reads before --yes, so it is escaped.
+safe_text = V.safe_text
 
 
 def say(text: str = "") -> None:
@@ -122,7 +117,7 @@ def check_evidence(source: "Source", entry: dict, trusted: bool, reason: str, al
     if source.trees is not None:
         # A snapshot carries no evidence; the pin is immutable and the local catalog's review is the gate.
         say("Evidence content was not re-checked offline; trust relies on the review of the local catalog.")
-        return trusted, reason
+        return trusted, f"{reason}; evidence not re-checked (offline snapshot)"
     try:
         raw = source.fetcher.read_file(entry["repository"], entry["commit"], entry["evidence"])
         problems = ["evidence not found at the pinned commit"] if raw is None else \
@@ -130,8 +125,8 @@ def check_evidence(source: "Source", entry: dict, trusted: bool, reason: str, al
     except Exception as exc:  # fetcher output is untrusted; any failure leaves the evidence unverified
         problems = [f"evidence fetch failed: {exc}"]
     if not problems:
-        return trusted, reason
-    problem = "; ".join(problems)
+        return trusted, f"{reason}; evidence checked at the pinned commit"
+    problem = V.one_line("; ".join(problems))
     if not allow_untrusted:
         raise Refused(f"{entry['id']}: not trusted ({problem}); --allow-untrusted installs it recorded as trusted: false")
     return False, problem
@@ -582,7 +577,10 @@ def cmd_snapshot(args, fetcher, out) -> int:
     for skill_id in args.id:
         entry = find_entry(doc, skill_id)
         trusted, reason = gate(entry, args.allow_untrusted)
-        check_evidence(source, entry, trusted, reason, args.allow_untrusted)
+        trusted, reason = check_evidence(source, entry, trusted, reason, args.allow_untrusted)
+        if not trusted:
+            print(V.one_line(f"WARNING: {entry['id']}: not trusted ({reason}); the snapshot does not record this, "
+                             "and an offline install decides trust from the local catalog alone"), file=sys.stderr)
         entries.append(entry)
     entries.sort(key=lambda e: e["id"])
     dest = Path(args.out)
@@ -817,7 +815,7 @@ def build_parser() -> argparse.ArgumentParser:
         elif name != "verify":
             p.add_argument("--id", required=True, help="catalog id, <repo>/<skill>")
         if untrusted:
-            p.add_argument("--allow-untrusted", action="store_true", help="allow a skill that fails the trusted evaluation; recorded as trusted: false (never overrides revocation)")
+            p.add_argument("--allow-untrusted", action="store_true", help="allow a skill that fails the trusted evaluation; install/update record trusted: false, snapshot only warns (never overrides revocation)")
         if snapshot:
             p.add_argument("--from-snapshot", metavar="PATH", help="read only from this snapshot directory or .tar (offline, fails closed)")
         return p

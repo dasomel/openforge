@@ -32,12 +32,25 @@ TRUSTED_MATURITY = {"verified", "stable"}
 SHA40 = re.compile(r"[0-9a-f]{40}")
 EVIDENCE_NAME = re.compile(r"\.agents/skill-evals/([a-z0-9]+(?:-[a-z0-9]+)*)\.json")
 MAX_EVIDENCE_BYTES = 1 << 20
+MAX_EVIDENCE_ERRORS = 10
+# C0/C1 controls (keeping \n and \t), DEL, line/paragraph separators and bidi overrides.
+_UNSAFE_OUTPUT = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]")
 
 # The evidence content rule lives in the auditor; its dataclasses need the module in sys.modules.
 _spec = importlib.util.spec_from_file_location("openforge_audit_agent_skills", Path(__file__).resolve().parent / "audit-agent-skills.py")
 AUDIT = importlib.util.module_from_spec(_spec)
 sys.modules[_spec.name] = AUDIT
 _spec.loader.exec_module(AUDIT)
+
+
+def safe_text(text: str) -> str:
+    """Escape bytes that could rewrite, hide or reorder what a terminal shows."""
+    return _UNSAFE_OUTPUT.sub(lambda m: f"\\x{ord(m.group()):02x}" if ord(m.group()) < 0x100 else f"\\u{ord(m.group()):04x}", text)
+
+
+def one_line(text: str) -> str:
+    """For messages carrying fetched text: no new line, and no `##[` (GitHub runners match it mid-line)."""
+    return safe_text(text).replace("\n", "\\n").replace("##[", "#\\x23[")
 
 
 def load_json(path: Path) -> object:
@@ -219,6 +232,8 @@ def evidence_errors(raw: bytes, skill: str, version: str, maturity: str) -> list
             return []
         findings = AUDIT.evidence_record_findings(record, "evidence", skill, version, maturity, None)
         errors = [f"evidence {f.code}: {f.message}" for f in findings if f.severity == "error"]
+        if len(errors) > MAX_EVIDENCE_ERRORS:
+            errors[MAX_EVIDENCE_ERRORS:] = [f"and {len(errors) - MAX_EVIDENCE_ERRORS} more evidence error(s)"]
         if errors:
             return errors
         # The auditor stringifies references and commands (null passes as "None"); remote input must be typed.
@@ -278,7 +293,7 @@ def main() -> int:
     except (ValueError, KeyError) as exc:
         errors = [str(exc)]
     if errors:
-        print("\n".join(f"ERROR: {args.path}: {error}" for error in errors), file=sys.stderr)
+        print("\n".join(one_line(f"ERROR: {args.path}: {error}") for error in errors), file=sys.stderr)
         return 1
     digest_state = "digests verified remotely" if args.verify_remote else "digests not checked offline"
     for entry in doc["entries"]:
