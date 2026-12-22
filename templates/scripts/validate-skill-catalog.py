@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import importlib.util
 import json
 import re
 import subprocess
@@ -30,6 +31,26 @@ DEFAULT_PATH = ROOT / "portfolio" / "skill-catalog.json"
 TRUSTED_MATURITY = {"verified", "stable"}
 SHA40 = re.compile(r"[0-9a-f]{40}")
 EVIDENCE_NAME = re.compile(r"\.agents/skill-evals/([a-z0-9]+(?:-[a-z0-9]+)*)\.json")
+MAX_EVIDENCE_BYTES = 1 << 20
+MAX_EVIDENCE_ERRORS = 10
+# C0/C1 controls (keeping \n and \t), DEL, line/paragraph separators and bidi overrides.
+_UNSAFE_OUTPUT = re.compile("[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]")
+
+# The evidence content rule lives in the auditor; its dataclasses need the module in sys.modules.
+_spec = importlib.util.spec_from_file_location("openforge_audit_agent_skills", Path(__file__).resolve().parent / "audit-agent-skills.py")
+AUDIT = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = AUDIT
+_spec.loader.exec_module(AUDIT)
+
+
+def safe_text(text: str) -> str:
+    """Escape bytes that could rewrite, hide or reorder what a terminal shows."""
+    return _UNSAFE_OUTPUT.sub(lambda m: f"\\x{ord(m.group()):02x}" if ord(m.group()) < 0x100 else f"\\u{ord(m.group()):04x}", text)
+
+
+def one_line(text: str) -> str:
+    """For messages carrying fetched text: no new line, and no `##[` (GitHub runners match it mid-line)."""
+    return safe_text(text).replace("\n", "\\n").replace("##[", "#\\x23[")
 
 
 def load_json(path: Path) -> object:
@@ -196,6 +217,35 @@ def validate(doc: object) -> list[str]:
     return errors or check_semantics(doc)
 
 
+def evidence_errors(raw: bytes, skill: str, version: str, maturity: str) -> list[str]:
+    """Why these untrusted evidence bytes cannot back the entry (empty list: they can).
+
+    verified/stable must satisfy the auditor's rule; other maturities only have to name the skill.
+    """
+    if len(raw) > MAX_EVIDENCE_BYTES:
+        return [f"evidence record exceeds {MAX_EVIDENCE_BYTES} bytes"]
+    try:
+        record = json.loads(raw.decode("utf-8"))
+        if not isinstance(record, dict) or record.get("skill") != skill:
+            return ["evidence record does not name this skill"]
+        if maturity not in TRUSTED_MATURITY:
+            return []
+        findings = AUDIT.evidence_record_findings(record, "evidence", skill, version, maturity, None)
+        errors = [f"evidence {f.code}: {f.message}" for f in findings if f.severity == "error"]
+        if len(errors) > MAX_EVIDENCE_ERRORS:
+            errors[MAX_EVIDENCE_ERRORS:] = [f"and {len(errors) - MAX_EVIDENCE_ERRORS} more evidence error(s)"]
+        if errors:
+            return errors
+        # The auditor stringifies references and commands (null passes as "None"); remote input must be typed.
+        references = record["happyPath"]["evidence"] + record["edgeCase"]["evidence"]
+        references += [check["command"] for check in record["deterministicChecks"]]
+        if not all(isinstance(item, str) and item.strip() for item in references):
+            return ["evidence references and commands must be non-empty strings"]
+    except (ValueError, RecursionError) as exc:  # bad UTF-8/JSON, huge integers, hostile nesting
+        return [f"evidence record is unreadable: {type(exc).__name__}"]
+    return []
+
+
 def verify_remote(doc: dict, fetcher: object) -> list[str]:
     """Fail closed: any fetch error, missing file, digest mismatch or unreadable evidence is an error."""
     errors: list[str] = []
@@ -216,9 +266,9 @@ def verify_remote(doc: dict, fetcher: object) -> list[str]:
                 if raw is None:
                     errors.append(f"{where}: evidence {entry['evidence']} not found at the pinned commit")
                 else:
-                    record = json.loads(raw)
-                    if not isinstance(record, dict) or record.get("skill") != directory.rsplit("/", 1)[1]:
-                        errors.append(f"{where}: evidence record does not name this skill")
+                    maturity = "revoked" if entry.get("revoked") else entry["maturity"]  # revoked: name check only
+                    problems = evidence_errors(raw, directory.rsplit("/", 1)[1], entry["version"], maturity)
+                    errors.extend(f"{where}: {problem}" for problem in problems)
         except (ValueError, KeyError, OSError) as exc:  # json.JSONDecodeError is a ValueError
             errors.append(f"{where}: {exc}")
     return errors
@@ -243,7 +293,7 @@ def main() -> int:
     except (ValueError, KeyError) as exc:
         errors = [str(exc)]
     if errors:
-        print("\n".join(f"ERROR: {args.path}: {error}" for error in errors), file=sys.stderr)
+        print("\n".join(one_line(f"ERROR: {args.path}: {error}") for error in errors), file=sys.stderr)
         return 1
     digest_state = "digests verified remotely" if args.verify_remote else "digests not checked offline"
     for entry in doc["entries"]:
