@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- 보안: `publish-project-status.yml`이 `OPENFORGE_STATUS_TOKEN`을 third-party 빌드 코드에 노출하지 않음. `cargo`는 Token 없는 `build` 작업에서 실행하고, 별도 `publish` 작업이 게시 대상 경로에만 Patch를 적용하며 Token은 마지막 Step에만 전달. Input·Secret·Permission은 그대로이며, 이전 SHA를 고정한 호출자는 고정 값을 올릴 때까지 노출 상태 유지 (#203).
 - pstack(MIT, Lauren Tan)을 정리한 영/한 Engineering Judgment 가이드(아홉 가지 원칙, 증거 보강, Orchestrator 가이드) 추가. 강제되지 않으며 측정된 효과는 아직 없음
 - `publish-project-status.yml`과 `refresh-agent-audit.yml`이 실행마다 새 PR을 만들지 않고 열린 자동화 PR을 갱신 (`scripts/publish-automation-pr.py`, Fast-forward만 사용하며 Bot이 아닌 Commit이 있는 PR은 그대로 둠). 이전 SHA를 고정한 호출자는 고정 값을 올릴 때까지 기존 동작 유지 (#203).
 - Skill catalog: `verified`/`stable` 항목은 `--verify-remote`와 online `skill-install.py` plan/install/update/snapshot에서 유효한 evidence 내용(`audit-agent-skills.py` 규칙)이 있어야 함. CI는 모든 `main` push와 catalog, 스키마, validator, auditor를 바꾸는 pull request에서 `--verify-remote`를 실행. offline snapshot 설치는 이 catalog 리뷰에 의존하며 그 사실을 출력(#167)

@@ -144,6 +144,8 @@ A downstream workflow should not silently rewrite `main` in OpenForge.
 
 `publish-project-status.yml` and `refresh-agent-audit.yml` keep one open automation PR per project (or per audit refresh): a later run updates the newest one with a fast-forward commit and a new body, and opens a new PR when none is open or the branch carries commits not made by the bot. After someone clicks "Update branch" or adds a commit, the next run therefore opens a new PR. The proposal is rebuilt from `main`, so unmerged content from earlier proposals is not carried over, and an older run does not replace a newer run's commit on an open PR (a run that changed only the PR body, or whose PR is no longer open, is not remembered). They never force-push, close PRs (existing duplicates stay open) or delete branches.
 
+`publish-project-status.yml` keeps `OPENFORGE_STATUS_TOKEN` away from third-party build code (#203). The `build` job, which runs `cargo`, has no token and hands over only a patch and the PR body as a one-day artifact. The `publish` job runs no `cargo`, checks out the same OpenForge commit (which must be on `main`), accepts the patch only for `portfolio/projects.json`, `portfolio/dashboard.json`, the three generated `docs/portfolio-*.md` files and `wiki/` (regular non-executable files, no dot names), and gives the token to its last step alone. The artifact's content is still produced by unprivileged code, so review the status PR before merging.
+
 ## Evidence classes
 
 Portfolio state distinguishes the same evidence classes used by OpenForge engineering standards:
