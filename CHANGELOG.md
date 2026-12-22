@@ -4,6 +4,7 @@ All notable changes to the project will be documented here.
 
 ## [Unreleased]
 
+- Add bilingual, non-enforced Engineering Judgment guidance (nine principles, evidence additions, orchestrator guidance) distilled from pstack (MIT, Lauren Tan), with no measured effect yet.
 - `publish-project-status.yml` and `refresh-agent-audit.yml` update the open automation PR instead of opening a new one on every run (`scripts/publish-automation-pr.py`, fast-forward only; PRs with non-bot commits are left alone). Callers pinned to an older SHA keep the old behaviour until they bump the pin (#203).
 - Skill catalog: a `verified`/`stable` entry now needs valid evidence content (the `audit-agent-skills.py` rule) in `--verify-remote` and in online `skill-install.py` plan/install/update/snapshot; CI runs `--verify-remote` on every push to `main` and on pull requests that change the catalog, its schema, the validator or the auditor. Offline snapshot installs rely on that catalog review and say so (#167).
 - Add `scripts/ontology/certify_terms.py`: a maintainer runs it to mark reviewed ontology entries certified (`--by` required, hold list for the reserved relationship types, `--expect` count guard, `--dry-run`); it never commits. The registry tests now accept certified entries that name who and when, instead of requiring every entry to stay proposed.
