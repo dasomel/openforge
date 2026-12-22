@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 - `publish-project-status.yml`과 `refresh-agent-audit.yml`이 실행마다 새 PR을 만들지 않고 열린 자동화 PR을 갱신 (`scripts/publish-automation-pr.py`, Fast-forward만 사용하며 Bot이 아닌 Commit이 있는 PR은 그대로 둠). 이전 SHA를 고정한 호출자는 고정 값을 올릴 때까지 기존 동작 유지 (#203).
+- Skill catalog: `verified`/`stable` 항목은 `--verify-remote`와 online `skill-install.py` plan/install/update/snapshot에서 유효한 evidence 내용(`audit-agent-skills.py` 규칙)이 있어야 함. CI는 모든 `main` push와 catalog, 스키마, validator, auditor를 바꾸는 pull request에서 `--verify-remote`를 실행. offline snapshot 설치는 이 catalog 리뷰에 의존하며 그 사실을 출력(#167)
 - `scripts/ontology/certify_terms.py` 추가: 유지보수자가 검토한 온톨로지 항목을 certified로 표시할 때 실행(`--by` 필수, 예약 관계 유형 보류 목록, `--expect` 개수 확인, `--dry-run`), 커밋은 하지 않음. 레지스트리 테스트는 모든 항목이 proposed로 남기를 요구하지 않고, 누가·언제를 적은 certified 항목을 허용
 - `AGENTS.md`(`CLAUDE.md`가 가져옴)가 포트폴리오 질문에는 `wiki/index.md`를 먼저 읽고, 사실 블록은 손으로 고치지 말고 JSON과 `ontology export`로 바꾸도록 안내
 - `scripts/ontology/check_wiki_freshness.py` 추가: 위키 설명·사실 블록의 날짜를 first-parent git 기록에서 가져와, 초안 설명이 14일 넘게 기다리거나, 검토된 설명 뒤에 사실이 바뀌거나, 검토된 설명이 180일 동안 그대로이면 경고함(D45). `portfolio-validation` CI 작업이 전체 기록을 받아 warn-only로 실행

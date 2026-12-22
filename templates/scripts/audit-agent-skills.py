@@ -339,6 +339,23 @@ def validate_verification_evidence(
         findings.append(Finding("error", "SKILL-VERIFICATION-JSON", rel, f"Invalid verification evidence: {error}"))
         return findings
 
+    return evidence_record_findings(evidence, rel, skill_name, skill_version, maturity, root)
+
+
+def evidence_record_findings(
+    evidence: dict,
+    rel: str,
+    skill_name: str,
+    skill_version: Optional[str],
+    maturity: str,
+    root: Optional[Path],
+) -> List[Finding]:
+    """Content rules for a parsed evidence record (also used by validate-skill-catalog.py).
+
+    root=None means there is no checkout: deterministicChecks commands are not resolved, so an
+    untrusted record never causes a local filesystem lookup.
+    """
+    findings: List[Finding] = []
     if evidence.get("schemaVersion") != VERIFICATION_SCHEMA:
         findings.append(
             Finding(
@@ -452,7 +469,7 @@ def validate_verification_evidence(
                         f"deterministicChecks[{index}] requires command and an explicit passing status.",
                     )
                 )
-            elif resolve_verification_command(root, command) is False:
+            elif root is not None and resolve_verification_command(root, command) is False:
                 findings.append(
                     Finding(
                         "warn",
