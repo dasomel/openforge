@@ -57,6 +57,7 @@
         "pull_request": {"type": ["integer", "null"]},
         "commit": {"type": "string", "minLength": 7},
         "ci": {"enum": ["pass", "fail", "partial", "not-run"]},
+        "workflow": {"type": "string", "pattern": "^https://(github\\.com|github\\.example\\.com)/[^/]+/[^/]+/actions/runs/[0-9]+(/.*)?$"},
         "security": {"enum": ["pass", "fail", "partial", "not-run", "not-applicable"]},
         "runtime": {"enum": ["pass", "fail", "partial", "not-run", "not-applicable"]}
       }

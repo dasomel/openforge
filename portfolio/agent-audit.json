@@ -109,7 +109,7 @@
         "duplicated_or_obsolete_prompt_rules": "review-required",
         "architecture_boundary_guidance": "review-required"
       },
-      "revision": "14b6790ba3383a593088165904abee9de3f9c172"
+      "revision": "9b9972f69e92e9f7b4f8662d18e30fa93f084509"
     },
     {
       "schemaVersion": "openforge-agent-audit/v1",
@@ -195,7 +195,7 @@
         "duplicated_or_obsolete_prompt_rules": "review-required",
         "architecture_boundary_guidance": "review-required"
       },
-      "revision": "6da261f22d24d0d436b76f3ada8354708c2c9ec3"
+      "revision": "eade250b1fdb599e7bb3620bb2a6dfac6974e1e6"
     },
     {
       "schemaVersion": "openforge-agent-audit/v1",
@@ -277,7 +277,7 @@
         "duplicated_or_obsolete_prompt_rules": "review-required",
         "architecture_boundary_guidance": "review-required"
       },
-      "revision": "b6541c9ff6caf862cd1c3eae1caa0ae85b9555c2"
+      "revision": "d8dba5b06d8ab4233ac5f1cd049a4b435f5503bc"
     },
     {
       "schemaVersion": "openforge-agent-audit/v1",
@@ -296,13 +296,15 @@
           "make verify"
         ],
         "build": [
-          "make build",
-          "npm run build"
+          "cargo build",
+          "make build"
         ],
         "test": [
+          "cargo test",
           "make test"
         ],
         "lint": [
+          "cargo clippy --all-targets --all-features",
           "make lint"
         ]
       },
@@ -310,7 +312,7 @@
         "formatting": true,
         "lint": true,
         "tests": true,
-        "static-analysis": true,
+        "static-analysis": false,
         "security-policy": true,
         "generated-files": true
       },
@@ -357,7 +359,7 @@
         "duplicated_or_obsolete_prompt_rules": "review-required",
         "architecture_boundary_guidance": "review-required"
       },
-      "revision": "993c07af8f435df4fa4723314703a9cad340838b"
+      "revision": "21770225a5f7b6408320d6688c4ce41051af1b56"
     },
     {
       "schemaVersion": "openforge-agent-audit/v1",
@@ -431,7 +433,7 @@
         "duplicated_or_obsolete_prompt_rules": "review-required",
         "architecture_boundary_guidance": "review-required"
       },
-      "revision": "4b068e0b3debe7b4968389a3ce312111dc50474c"
+      "revision": "f1cd468678ac56feab6579003bed4a947e9f2d31"
     },
     {
       "schemaVersion": "openforge-agent-audit/v1",
@@ -515,7 +517,7 @@
         "duplicated_or_obsolete_prompt_rules": "review-required",
         "architecture_boundary_guidance": "review-required"
       },
-      "revision": "6476cd23c49a42ea3369325beaa092c209aa37a3"
+      "revision": "e1548b5b58500cf2da1d8d0cb08b21c7b20e6afb"
     },
     {
       "schemaVersion": "openforge-agent-audit/v1",
@@ -594,7 +596,7 @@
         "duplicated_or_obsolete_prompt_rules": "review-required",
         "architecture_boundary_guidance": "review-required"
       },
-      "revision": "bcb9905253b39776362a0f44421174d862b199f0"
+      "revision": "284d01399614d1f69a54e4f9f30a4486f64f2460"
     },
     {
       "schemaVersion": "openforge-agent-audit/v1",
@@ -742,7 +744,7 @@
         "duplicated_or_obsolete_prompt_rules": "review-required",
         "architecture_boundary_guidance": "review-required"
       },
-      "revision": "4f2b3cdb55220dea9608f54829f8ce332e8f98a0"
+      "revision": "3e7c428115e3d6f813e3d05c8bd92f57015d6ba1"
     },
     {
       "schemaVersion": "openforge-agent-audit/v1",
@@ -822,7 +824,7 @@
         "duplicated_or_obsolete_prompt_rules": "review-required",
         "architecture_boundary_guidance": "review-required"
       },
-      "revision": "ce73e0ab2aebd0470dea1e8ce4f07c0a495f020c"
+      "revision": "6edac62df012295891e2d2ef18ea042d50c2baa0"
     }
   ]
 }

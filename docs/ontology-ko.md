@@ -22,8 +22,8 @@ English: [ontology.md](ontology.md)
 | `ontology/relations.json` | 관계 유형별 의미(방향, 역방향, 영향) |
 | `ontology/known-issues.json` | 현재 허용된 위반의 베이스라인 |
 | `ontology/schemas/*.schema.json` | 네 가지 파일 종류의 공개 계약 |
-| `crates/openforge-ontology/src/` | 엔진: 검증기, 그래프 검사, 영향 질의. `common.rs`에 스키마 해석기, 매핑 리더, 베이스라인 |
-| `crates/openforge-ontology/tests/` | 테스트(`rules.rs`, `mutations.rs`, `registry.rs`, `cli.rs`). 기대값은 요구사항에서 손으로 도출 |
+| `crates/openforge-ontology/src/` | 엔진: 검증기, 그래프 검사, 영향 질의, 위키 내보내기(`wiki.rs`). `common.rs`에 스키마 해석기, 매핑 리더, 베이스라인 |
+| `crates/openforge-ontology/tests/` | 테스트(`rules.rs`, `mutations.rs`, `registry.rs`, `cli.rs`, `wiki.rs`). 기대값은 요구사항에서 손으로 도출 |
 
 엔진은 루트 `openforge` 크레이트에 의존하지 않습니다. 레지스트리 파일은 개념 매핑에 선언된 경로로만, `--source-root`(기본값: 현재 디렉터리) 기준으로 읽습니다.
 
@@ -34,7 +34,7 @@ English: [ontology.md](ontology.md)
 | Project | 포트폴리오의 저장소 | `projects.json` `id`, `repository` |
 | Capability | 소유자가 하나인 프로젝트 간 능력 | `capability-ownership.json` |
 | CapabilityAvailability | `peer`, `unavailable`, `not-applicable`. 관계 유형이 아님 | beluga `status.proposed_relationships[].type` |
-| Domain | 자유 형식 주제 태그 | `projects.json` `domains[]` |
+| Domain | 통제 어휘에 있는 주제 태그 | `projects.json` `domains[]` |
 | Role | 프로젝트가 맡는 역할 | `projects.json` `role` |
 | PortfolioArchetype | 포트폴리오 분류 | `projects.json` `archetype` |
 | DesignArchetype | DESIGN.md의 제품 UI 아키타입 | `templates/portfolio.example.yml` `archetype`, `audit-portfolio.py`의 `VALID_ARCHETYPES` |
@@ -75,9 +75,9 @@ English: [ontology.md](ontology.md)
 | `reference-implementation` | source의 경험이 target 표준의 재사용 규칙이 됨 | `has-reference-implementation` | target(forward) | 아니오 | 아니오 | 아니오 | active |
 | `shared-contract` | 강한 의존 없이 이식 가능한 계약을 공유 | `shared-contract` | 양쪽 | 예 | 아니오 | 아니오 | active |
 | `depends-on` | 빌드/런타임의 강한 의존 | `required-by` | source(reverse) | 아니오 | 예 | 예 | reserved |
-| `implements` | source가 target이 정의한 것을 구현 | `implemented-by` | source(reverse) | 아니오 | 아니오 | 예 | reserved |
+| `implements` | source가 target이 공개한 계약을 따르고 직접 구현함 | `implemented-by` | source(reverse) | 아니오 | 아니오 | 예 | reserved |
 | `security-impact` | source 변경이 target의 신뢰 경계를 바꿀 수 있음 | `security-impacted-by` | target(forward) | 아니오 | 아니오 | 아니오 | reserved |
-| `control-surface` | source가 target의 제어 화면 | `controlled-via` | source(reverse) | 아니오 | 아니오 | 예 | reserved |
+| `control-surface` | source가 사람이 target의 상태를 보거나 바꾸는 UI, CLI, 콘솔 | `controlled-via` | source(reverse) | 아니오 | 아니오 | 예 | reserved |
 
 의미는 23개 간선의 `scope` 문구에 근거합니다. 예를 들어 `provides`와 `consumes`는 같은 관계를 양 끝에서 본 것이므로(`narwhal consumes ldapium`과 `ldapium provides narwhal`은 모두 "ldapium의 capability를 narwhal이 사용") 영향은 항상 제공자에서 소비자로 흐릅니다. `propagates_impact`는 `none|forward|reverse|both`입니다. `transitive`는 해당 유형의 간선 뒤로 영향 경로가 이어질 수 있는지를 정합니다(D22).
 
@@ -99,6 +99,34 @@ English: [ontology.md](ontology.md)
 ## 영향 질의
 
 `openforge ontology impact narwhal [--min-impact low|medium|high]`는 `narwhal`의 변경이 영향 전파 간선을 선언된 방향으로 따라 도달하는 프로젝트를 나열합니다. 각 행은 경로와 그 강도, 즉 경로에서 가장 약한 간선의 영향을 보여줍니다. 사슬은 가장 약한 고리만큼만 강하기 때문입니다(D21). `--min-impact`(기본 `low`, 모든 간선)보다 약한 간선은 건너뛰므로 더 약한 간선을 포함한 경로는 제외됩니다. 간선 뒤로 경로가 이어지려면 그 유형이 `transitive`여야 하며, 비전이 간선은 마지막 홉으로만 나타날 수 있습니다(D22). 프로젝트는 한 번만, 강도가 가장 높고 그다음 홉 수가 가장 적은 유효 경로로 보고하며, 행은 강도, 홉 수, 이름 순입니다. 알 수 없는 프로젝트는 종료 코드 2입니다. ownership 쌍은 영향 값이 없어 참여하지 않습니다.
+
+## 위키 내보내기
+
+`openforge ontology export [--out <dir>] [--check]`는 포트폴리오 위키를 씁니다. 에이전트나 사람이 JSON 파일 대신 읽는 Markdown 페이지입니다(D43). `--out` 기본값은 `<source-root>/wiki`입니다. 프로젝트(`projects/`), capability(`capabilities/`), 관계 유형(`relations/`), 개념(`concepts/`)마다 한 페이지씩 만들고, 전체 목록과 한 줄 요약, 인증 수를 담은 `index.md`를 더합니다.
+
+각 페이지에는 YAML 머리말(`id`, `kind`, 개념과 관계 유형의 `certification`, 생성에 쓴 `sources`)과 두 블록이 있습니다.
+
+- **사실**(`<!-- BEGIN facts ... -->`와 `<!-- END facts -->` 사이): 레지스트리, `graph`(`via`와 `premises`를 가진 선언 간선과 파생 간선), `impact`(CLI와 같은 사슬 표기의 영향받는 프로젝트)에서 생성합니다. 손으로 고치지 않으며 다음 내보내기가 덮어씁니다.
+- **설명**(`<!-- BEGIN narrative -->`와 `<!-- END narrative -->` 사이): 사람이 쓴 글과 LLM 초안. `export`는 기존 페이지에서 그대로 복사하므로(줄 끝 공백만 제거) 다음 내보내기가 지우지 않습니다. 설명 표식이 정확히 한 쌍이 아닌 페이지는 사용할 수 없는 입력입니다(종료 코드 2).
+
+사실 블록에는 날짜, 커밋 해시, 자주 바뀌는 레지스트리 필드(`status`, `adoption_percent`)를 넣지 않습니다. 그래서 페이지는 온톨로지, 간선, 소유 관계, 또는 안정적인 프로젝트 필드(이름, 저장소, 범주, 아키타입, 역할, 개발 상태, 도메인)가 바뀔 때만 바뀝니다. `--check`는 아무것도 쓰지 않고, 바뀔 페이지가 있으면 목록과 함께 종료 코드 1을 냅니다. 네 페이지 디렉터리 안에서 대응 항목이 없는 `.md` 파일은 stale로 보고하며(두 모드 모두 종료 코드 1) 지우지 않습니다. `--out` 아래 그 밖의 파일(README 등)은 건드리지 않습니다. 평범한 파일 이름(`[A-Za-z0-9._-]`, `.`로 시작하지 않음)이 될 수 없는 id는 사용할 수 없는 입력입니다. 종료 코드: 0 기록 또는 최신, 1 차이 또는 stale 페이지, 2 사용할 수 없는 입력(`ontology-inconsistent` 중단 포함).
+
+생성된 위키는 [`wiki/`](../wiki/README-ko.md)에 커밋하며, `AGENTS.md`(`CLAUDE.md`가 가져옴)는 에이전트가 포트폴리오 질문에 `wiki/index.md`를 먼저 읽도록 안내합니다. CI(`rust-quality`)가 `ontology graph` 다음에 `ontology export --check`를 실행하므로, `portfolio/`나 `ontology/`를 바꾸는 변경은 같은 변경에서 위키를 다시 생성해야 합니다. 자동 상태 PR은 `publish-project-status.yml`이 이 일을 합니다. `development_status`가 바뀌면 프로젝트 페이지와 `index.md`가 바뀌기 때문입니다.
+
+[온톨로지 리서치 워크플로](ontology-research-ko.md)가 프로젝트 페이지의 설명 초안을 쓸 수 있습니다(D44). 초안은 `> **Draft (proposed):**` 줄로 시작하고 draft Pull Request로 올라옵니다. 검토자가 근거와 대조한 뒤 그 줄을 지웁니다. 다음 실행은 비었거나, 내보내기 기본 문구만 있거나, 아직 초안 줄로 시작하는 블록만 바꾸므로 검토된 글은 덮어쓰지 않습니다.
+
+### 위키 최신성
+
+`scripts/ontology/check_wiki_freshness.py`는 사람이 봐야 할 설명 블록을 경고합니다(D45). 사실 블록에는 날짜가 없으므로, 각 블록을 마지막으로 바꾼 first-parent 커밋의 날짜를 씁니다. 머지된 Pull Request는 머지된 날로 세고, 커밋하지 않은 변경은 오늘로 셉니다. 줄 끝 공백만 바뀐 것은 변경으로 세지 않습니다.
+
+| 설명 블록 | 경고 |
+|---|---|
+| 초안 줄로 시작 | 14일(`--draft-max-age-days`)이 넘도록 바뀌지 않음: 초안이 검토를 기다림 |
+| 검토된 글(초안 줄 없음) | 사실 블록이 설명보다 나중 커밋에서 바뀜: 바뀐 사실에 비춰 설명을 다시 읽어야 함 |
+| 검토된 글(초안 줄 없음) | 180일(`--review-max-age-days`)이 넘도록 바뀌지 않음: 다시 읽어야 함 |
+| 비었거나 내보내기 기본 문구 | 없음. 요약에서 개수만 셈 |
+
+설명 블록 안을 조금이라도 고치면 그 블록의 경고가 사라집니다. 글이 여전히 맞으면 `Reviewed 2026-12-17.` 같은 마지막 줄을 갱신합니다. 리서치 워크플로가 새 초안을 쓰면 초안 기간도 다시 셉니다. `check-version-matrix.py`처럼 파일만 읽고(여기서는 git 기록도 읽음), `--now YYYY-MM-DD`를 받으며, 할 일이 없으면 0, 경고만 있으면 3, 사용할 수 없는 입력이면 1로 끝납니다. 사용할 수 없는 입력은 사실 블록과 설명 블록이 정확히 하나씩이 아닌 페이지나 shallow clone입니다. `portfolio-validation` CI 작업이 전체 기록을 받아 `--warn-only`로 실행하므로, 결과는 annotation일 뿐 Pull Request를 실패시키지 않습니다.
 
 ## 관계 공리
 
@@ -163,6 +191,7 @@ inverse가 자기 자신인데 `symmetric`이 아닌 유형은 경고(`self-inve
 | Maintainer | `http://xmlns.com/foaf/0.1/Agent`, `http://www.w3.org/ns/prov#Agent` | broader |
 | Decision, LegacyEvidence, SecurityFinding | `http://www.w3.org/ns/prov#Entity` | broader |
 | Standard | `http://purl.org/dc/terms/Standard` | close |
+| SecuritySignal | `http://www.w3.org/ns/earl#TestResult` | close |
 
 ## 영향과 출처 표기
 
@@ -178,6 +207,15 @@ inverse가 자기 자신인데 `symmetric`이 아닌 유형은 경고(`self-inve
 ## 인증
 
 모든 개념과 용어는 `certification: {status, by, date, note}`를 가집니다. 모두 `proposed`와 `by: null`로 시작합니다. 유지보수자만 검토된 풀 리퀘스트에서 `certified`로 바꿀 수 있으며, AI 작업은 어떤 것도 certified로 표시하지 않습니다. 검증기는 상태별 개수를 보고하고 `proposed`로는 실패하지 않습니다. 다만 `by`와 `date` 없는 `certified`는 실패합니다. 여기서 인증은 소프트웨어 검증이 아니라 의미 검토를 뜻합니다.
+
+`scripts/ontology/certify_terms.py`는 항목을 검토한 유지보수자 대신 입력만 해 주며, 커밋이나 풀 리퀘스트는 만들지 않습니다. `--by <login>`이 필수이고(기본값 없음, 봇·AI 이름은 거부), `--date`(기본 오늘)를 받습니다. 보류 목록(예약 관계 유형 4개, `relations.json`과 `relationship-type` 어휘에 각각)과 `--hold SOURCE/ID`로 준 항목은 `proposed`로 두고, 이미 인증된 항목은 건너뛰며, 대상 개수가 `--expect`(기본 147, 2026-12 검토 목록)와 같을 때만 씁니다. `--dry-run`은 목록만 출력합니다. 실행 뒤 `cargo run --locked -q -- ontology export`를 돌리고 풀 리퀘스트를 엽니다.
+
+```sh
+python3 scripts/ontology/certify_terms.py --by <login> --dry-run
+python3 scripts/ontology/certify_terms.py --by <login>
+cargo run --locked -q -- ontology export
+cargo run --locked -q -- ontology validate
+```
 
 ## 용어 추가 방법
 
@@ -205,12 +243,13 @@ inverse가 자기 자신인데 `symmetric`이 아닌 유형은 경고(`self-inve
 
 ## 엔진
 
-Rust가 유일한 온톨로지 엔진입니다. 라이브러리 `crates/openforge-ontology`와 CLI 그룹 `openforge ontology validate|graph|impact <project> [--min-impact low|medium|high]`입니다(D37). 파일만 읽습니다(네트워크 없음).
+Rust가 유일한 온톨로지 엔진입니다. 라이브러리 `crates/openforge-ontology`와 CLI 그룹 `openforge ontology validate|graph|impact <project> [--min-impact low|medium|high]|export [--out <dir>] [--check]`입니다(D37, D43). 파일만 읽습니다(네트워크 없음). `export`는 위키 페이지도 씁니다.
 
 ```bash
 cargo run -q -- ontology validate --today 2026-12-04 --format json
 cargo run -q -- ontology graph
 cargo run -q -- ontology impact narwhal --min-impact medium
+cargo run -q -- ontology export --check
 ```
 
 플래그: `--source-root`(기본값: 현재 디렉터리), `--today YYYY-MM-DD`, `--format text|json`, `--ontology-dir`(기본값 `<source-root>/ontology`, D34). 종료 코드: 0 = 통과 또는 질의 응답, 1 = 위반, 2 = 사용법 오류 또는 사용할 수 없는 입력(`impact`에서 `ontology-inconsistent`로 멈추는 경우 포함). JSON 출력은 결정적입니다. 키는 정렬되고 목록은 엔진이 정렬합니다(D38). CI는 `rust-quality` 작업에서 clippy 뒤, `cargo test` 앞에 `validate`와 `graph`를 실행합니다(D41).
@@ -263,9 +302,12 @@ cargo run -q -- ontology impact narwhal --min-impact medium
 | D40 | `python-set` 매핑 종류는 최소 리더(약 35줄)를 유지: 최상위 `NAME = {...}`, `[...]`, `(...)`의 평범한 문자열 리터럴과 `#` 주석. 그 외는 오류. `templates/scripts/audit-portfolio.py`의 `VALID_ARCHETYPES`를 읽으며 이 파일은 Python으로 남음 | 매핑은 온톨로지와 감사 스크립트 사이의 parity 검사임. 의존성 트리에 Python 파서가 없음 | 그 파일에 새 리터럴 형태(f-string, 계산된 멤버)가 생기면 리더 확장이 필요하며 크게 실패함 | 집합을 데이터 파일로 이동 |
 | D41 | CI는 `rust-quality` 작업(이미 빌드함)에서 clippy 뒤, `cargo test` 앞에 `cargo run -q -- ontology validate`와 `ontology graph`를 실행. `portfolio-validation` 작업은 Python 전용으로 유지 | 작업당 툴체인 하나, 빌드 공유 | 온톨로지 검사가 fmt와 clippy를 기다림 | 단계를 별도 작업으로 이동 |
 | D42 | D36의 중첩 제한은 `serde_json`의 재귀 제한(128단계). 더 깊은 입력은 로드 오류(`recursion limit exceeded`), `schema` 발견, 종료 코드 1. D36의 256 제한을 대체 | 파서가 라이브러리 것임. 중첩 `[` 5000개도 스택을 넘치게 하지 못함(테스트가 검증) | 유효한 온톨로지 데이터는 몇 단계만 중첩됨. 128을 넘는 정당한 입력은 거부됨 | 필요 없음 |
+| D43 | `openforge ontology export`가 포트폴리오 위키(기본 `wiki/`)를 씀. 프로젝트, capability, 관계 유형, 개념마다 Markdown 페이지 하나와 `index.md`. 각 페이지는 생성되는 사실 블록과 `export`가 그대로 복사하는 설명 블록으로 나뉨. 사실에는 날짜, 커밋 해시, 자주 바뀌는 레지스트리 필드를 넣지 않음. `--check`는 쓰지 않고 차이가 있으면 종료 코드 1. stale 페이지는 보고만 하고 지우지 않음 | 에이전트와 사람이 JSON 파일 대신 작은 페이지 몇 개만 읽음. 엔진이 사실의 유일한 출처로 남고 LLM이나 사람은 설명만 쓰므로 생성된 사실과 검토된 글이 서로를 덮어쓰지 않음. 결정적 출력이라 CI 차이 검사가 가능 | CI가 검사하게 되면 레지스트리나 온톨로지를 바꾼 변경에서 위키도 다시 생성해야 함. stale 페이지는 손으로 지워야 함 | 사실 블록을 없애고 페이지를 손으로 쓰는 문서로 유지 |
+| D44 | 온톨로지 리서치 워크플로가 요청 시(`propose_wiki`) 프로젝트 설명 초안을 씀. `scripts/ontology/wiki_narrative.py`는 비었거나, 기본 문구만 있거나, 아직 초안인 설명 블록에만 초안을 쓰고, 모델·저장소·커밋을 밝힌 `Draft (proposed)` 줄로 표시함. API Key가 없는 별도 작업이 `ontology export --check` 뒤 draft Pull Request를 엶 | 빈 페이지 대신 검토할 첫 초안이 생김. 표시 줄이 검토 전 모델 글과 검토된 글을 나누므로 다시 실행해도 검토자의 작업을 지우지 않고 초안만 갱신함. 쓰기 작업은 API Key를 갖지 않고, 사실은 계속 생성됨 | 검토자가 초안 줄을 지워야 하며, 지우지 않으면 다음 실행이 수정을 덮어씀. 실행마다 API 사용료가 듦 | `propose_wiki`를 쓰지 않음. 설명 블록은 쓰인 그대로 남음 |
+| D45 | `scripts/ontology/check_wiki_freshness.py`는 초안 설명이 14일 넘게 그대로이거나, 검토된 설명이 마지막 사실 변경보다 오래됐거나, 180일 넘게 그대로이면 경고함. 날짜는 first-parent git 기록에서 가져오고, CI는 warn-only로 실행함 | 사실 블록에 날짜를 넣지 않으면서도(D43) 어떤 글이 낡았을 수 있는지 알 수 있음. 초안이 검토된 것처럼 오래 남지 않음. 저장된 날짜가 아닌 커밋 순서를 쓰므로 관리할 값이 없고 어긋나지 않음 | CI가 전체 기록을 받아야 함. 여전히 맞는 설명도 경고를 없애려면 검토 줄 같은 작은 수정이 필요함 | 옵션으로 기준을 늘리거나 CI 단계를 뺌 |
 
 ## 로드맵 (Phase 2와 공리 작업 구현됨, Phase 3-4는 아직 구현되지 않음)
 
 - **Phase 2: 유형 있는 관계 그래프.** 구현됨: 위의 관계 의미, 그래프 검사, 영향 질의 참고.
 - **Phase 3: 증거와 계보.** 구체적인 질문이 정해질 때만 시작합니다. 보류된 설계: 이중 시간 모델과 후보 용어 흐름(보류된 설계 참조).
-- **Phase 4: AI/MCP 의미 질의.** 소비자가 생길 때만 시작합니다.
+- **Phase 4: AI/MCP 의미 질의.** 소비자가 생길 때만 시작합니다. 첫 소비자는 위키입니다. `export`(D43)가 에이전트가 읽을 생성 페이지를 만듭니다. 그 이상의 질의는 시작하지 않았습니다.

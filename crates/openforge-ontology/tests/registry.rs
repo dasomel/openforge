@@ -73,8 +73,35 @@ fn real_registry_counts_per_rule_and_inventory() {
     assert!(!text.contains("ownership-edge-gap")); // graph entries are not stale for the validator
 }
 
+/// D10: only a maintainer certifies, in a reviewed pull request (`scripts/ontology/certify_terms.py`
+/// does the typing). A proposed entry names nobody; a certified one names who and when.
+fn assert_certification(cert: &Json, id: &str) {
+    match cert["status"].as_str() {
+        Some("proposed") => {
+            assert!(cert["by"].is_null(), "{id}: proposed with `by`");
+            assert!(cert["date"].is_null(), "{id}: proposed with `date`");
+        }
+        Some("certified") => {
+            let by = cert["by"].as_str().unwrap_or_default();
+            assert!(!by.trim().is_empty(), "{id}: certified without `by`");
+            let date = cert["date"].as_str().unwrap_or_default();
+            let digits = |r: std::ops::Range<usize>| date[r].bytes().all(|b| b.is_ascii_digit());
+            assert!(
+                date.len() == 10
+                    && &date[4..5] == "-"
+                    && &date[7..8] == "-"
+                    && digits(0..4)
+                    && digits(5..7)
+                    && digits(8..10),
+                "{id}: certified without a YYYY-MM-DD `date`"
+            );
+        }
+        other => panic!("{id}: unexpected certification status {other:?}"),
+    }
+}
+
 #[test]
-fn everything_is_proposed_and_unattributed() {
+fn certification_is_proposed_or_attributed() {
     let mut items: Vec<Json> = read("ontology/concepts.json").list("concepts").to_vec();
     items.extend(read("ontology/relations.json").list("relations").to_vec());
     for entry in fs::read_dir(repo().join("ontology/vocabularies"))
@@ -85,9 +112,7 @@ fn everything_is_proposed_and_unattributed() {
         items.extend(doc.list("terms").to_vec());
     }
     for item in items {
-        let cert = &item["certification"];
-        assert_eq!(cert["status"], "proposed", "{}", item.s("id"));
-        assert!(cert["by"].is_null(), "{}", item.s("id"));
+        assert_certification(&item["certification"], item.s("id"));
     }
 }
 
@@ -161,6 +186,10 @@ fn every_alignment_is_defensible_and_proposed() {
         ),
         ("SecurityFinding".to_string(), vec![prov("broader")]),
         (
+            "SecuritySignal".to_string(),
+            vec![t("earl", "http://www.w3.org/ns/earl#TestResult", "close")],
+        ),
+        (
             "Standard".to_string(),
             vec![t("dcterms", "http://purl.org/dc/terms/Standard", "close")],
         ),
@@ -197,11 +226,7 @@ fn relations_cover_every_type_with_the_required_semantics() {
     assert_eq!(ids(&symmetric), strings(&["shared-contract"]));
     for r in relations {
         let id = r.s("id");
-        assert_eq!(
-            r["certification"],
-            json!({"status": "proposed", "by": null, "date": null, "note": null}),
-            "{id}"
-        );
+        assert_certification(&r["certification"], id);
         assert!(
             !r.s("direction").is_empty() && !r.s("inverse").is_empty(),
             "{id}"

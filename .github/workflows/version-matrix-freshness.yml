@@ -1,0 +1,42 @@
+name: Version matrix freshness
+
+# Flags upgrade work that is due across the portfolio. Policy and procedure: docs/upgrade-system.md.
+#
+# D1: Strict mode lives here, not in ci.yml. EOL dates move with the wall clock, so gating pull requests
+#     on them would turn unrelated PRs red; ci.yml runs the same check with --warn-only.
+# D2: Weekly (Monday 03:41 UTC, off the hour) plus manual dispatch. Exit 1 = a pinned version is past
+#     upstream EOL or the matrix is invalid (fail). Exit 3 = warnings only: annotated, not a failure.
+# D3: Read-only permissions on purpose. Opening issues or PRs needs write permissions, which is a
+#     separate owner decision, not something this workflow grants itself.
+on:
+  schedule:
+    - cron: '41 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: version-matrix-freshness
+  cancel-in-progress: false
+
+jobs:
+  version-matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Fail on versions past upstream EOL
+        shell: bash
+        run: |
+          set -euo pipefail
+          rc=0
+          python3 templates/scripts/check-version-matrix.py || rc=$?
+          if [ "$rc" -eq 3 ]; then rc=0; fi
+          exit "$rc"

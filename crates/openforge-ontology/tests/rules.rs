@@ -466,14 +466,30 @@ fn decision_unresolved_ignores_korean_twins_and_trusts_downstream() {
         ["decision-unresolved:openforge:ADR-0099"]
     );
     let decisions = &result["summary"]["decisions"];
-    assert_eq!(decisions["openforge_adrs"], 16); // 15 existing English ADRs + 0098
+    // Derived from the workspace copy, not a literal: adding a real ADR must not break this test.
+    let english_adrs = fs::read_dir(&adr)
+        .unwrap()
+        .filter_map(|entry| entry.unwrap().file_name().into_string().ok())
+        .filter(|name| {
+            name.len() > 5
+                && name.as_bytes()[..4].iter().all(u8::is_ascii_digit)
+                && name.ends_with(".md")
+                && !name.ends_with("-ko.md")
+        })
+        .count();
+    assert_eq!(decisions["openforge_adrs"], english_adrs as u64); // existing English ADRs + 0098
     assert_eq!(decisions["unverified_external"], 1);
 }
 
 #[test]
 fn certification_needs_attribution_when_certified() {
     let ws = Workspace::new();
+    // Start from an all-proposed fixture so the test holds once the real concepts are certified.
     ws.edit("ontology/concepts.json", |d| {
+        for c in d["concepts"].as_array_mut().unwrap() {
+            c["certification"] =
+                json!({"status": "proposed", "by": null, "date": null, "note": null});
+        }
         d["concepts"][0]["certification"]["status"] = json!("certified")
     });
     assert_eq!(new_keys(&ws.validate()).len(), 1);

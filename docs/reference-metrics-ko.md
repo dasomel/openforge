@@ -15,13 +15,13 @@ OpenForge는 표준을 정의하지만, 새로운 저장소에 표준을 적용�
 | Documentation | 영문 README | 1 | 대부분의 성숙 저장소 | `README.md` |
 | Documentation | 한글 README | 1 | 현재 dasomel OSS 방향 | `README-ko.md` |
 | Documentation | 언어별 문서 쌍 | 적용 문서 100% | English canonical + `-ko.md` | CI/문서 감사 |
-| Documentation | Architecture 문서 | 1 | Narwhal / Narwhal Portal | `docs/architecture*.md` |
+| Documentation | Architecture 문서 | 1 | ClusterDeck / nfs-quota-agent | `docs/architecture*.md` |
 | Documentation | Development guide | 1 | 주요 활성 저장소 | `docs/development*.md` |
 | Documentation | Release guide | 1 | 릴리스 중심 저장소 | `RELEASING*.md` |
 | Documentation | Version inventory | 플랫폼 프로젝트는 1 | Narwhal 사례 | `VERSIONS.md` |
 | Documentation | Lessons / mistakes log | 권장 | Narwhal / KubeMetal 사례 | `lessons-log*.md` / `mistakes-log*.md` |
 | Documentation | Freshness snapshot | 1 | 선택 도입: 현재 상태 claim을 `main`에 바인딩 | 날짜가 있는 `main` snapshot의 `docs/IMPLEMENTATION-STATUS.md` |
-| Architecture | ADR 체계 | 1 | OpenForge / Narwhal Portal 사례 | `docs/adr/` |
+| Architecture | ADR 체계 | 1 | OpenForge / KubeMetal 사례 | `docs/adr/` |
 | Architecture | Decision Management Standard | 여러 프로젝트 공통 표준 저장소 권장 | OpenForge | `docs/decision-management*.md` |
 | Architecture | ADR 영/한 쌍 | 사용자 대상 ADR 100% | OpenForge | ADR CI validation |
 | Architecture | Decision Map / Traceability | Standards Repository 권장 | OpenForge | `docs/decision-map*.md` |
@@ -52,9 +52,9 @@ OpenForge는 표준을 정의하지만, 새로운 저장소에 표준을 적용�
 | Release | Release workflow | 권장 | KubeMetal / 활성 프로젝트 | `.github/workflows/` |
 | Release | Artifact 검증 | 권장 | Supply-chain 표준 | digest/SBOM/provenance |
 | Configuration | `.env.example` | 환경변수가 있으면 필수 | ldapium 사례 | `.env.example` |
-| Localization | UI i18n | UI 프로젝트는 필수 | Beluga Manager 방향 | locale resources |
-| Localization | `en-US` | 1 | Beluga Manager 표준 | locale resources |
-| Localization | `ko-KR` | 1 | Beluga Manager 표준 | locale resources |
+| Localization | UI i18n | UI 프로젝트는 필수 | dasomel.github.io 사례 | locale resources |
+| Localization | `en-US` | 1 | OpenForge i18n 표준 | locale resources |
+| Localization | `ko-KR` | 1 | OpenForge i18n 표준 | locale resources |
 
 ## 3. 점수 계산
 
@@ -82,12 +82,12 @@ OpenForge는 표준을 정의하지만, 새로운 저장소에 표준을 적용�
 
 - `openforge` — Cross-project ADR Governance, 영/한 Decision History, CI Validation, Standard/Template Traceability
 - `narwhal` — 플랫폼 아키텍처, 버전, lessons, AI 지침, release/deployment 문서
-- `narwhal-portal` — ADR, roadmap, design system, AI 지침
 - `nfs-quota-agent` — 영/한 문서 및 개발/release 관행
 - `kube-ready-box` — 영/한 README 및 AI/skill 지침
 - `kubemetal` — Makefile, release workflow, mistakes log, AI 지침
 - `ldapium` — security/release, `.env.example`, PR 표준, Scorecard 계열 supply-chain 검사
-- `beluga-manager` — 영/한 문서, unified domain/API architecture, i18n-first UI 정책
+- `clusterdeck` — 전용 architecture 문서와 ADR 기록
+- `dasomel.github.io` — UI locale resource와 ADR 기록
 
 ## 5. 사용 방법
 

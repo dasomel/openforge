@@ -110,6 +110,7 @@ jobs:
           python3 - <<'PY'
           import json
           import os
+          import re
           from datetime import datetime, timezone
           from pathlib import Path
 
@@ -130,6 +131,9 @@ jobs:
           workflow_url = os.environ.get('WORKFLOW_URL_OVERRIDE', '').strip() or os.environ['CALLER_RUN_URL']
           if not revision:
               raise SystemExit('verified revision must not be empty')
+          # evidence.commit must be a hex commit SHA (generate-portfolio.py rejects tags/refs); fail before publishing.
+          if not re.fullmatch(r'[0-9a-fA-F]{7,40}', revision):
+              raise SystemExit('revision must be a 7-40 character hex commit SHA, not a tag or ref')
           if not workflow_url.startswith(('https://github.com/', 'https://github.example.com/')):
               raise SystemExit('evidence workflow URL must be a GitHub HTTPS URL')
 
@@ -189,41 +193,21 @@ jobs:
           python3 templates/scripts/generate-portfolio.py
           python3 templates/scripts/generate-portfolio.py --check
 
-      - name: Create status branch and push
-        id: push
-        env:
-          GH_TOKEN: ${{ secrets.OPENFORGE_STATUS_TOKEN }}
-          PROJECT: ${{ inputs.project }}
+      # A development_status change alters the project's wiki page and index.md, and
+      # ci.yml runs `ontology export --check`, so the status PR regenerates the wiki too.
+      - uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249 # stable
+        with:
+          toolchain: stable
+
+      - name: Regenerate portfolio wiki
         working-directory: openforge
         shell: bash
-        run: |
-          set -euo pipefail
-          branch="portfolio-status/${PROJECT}-${GITHUB_RUN_ID}"
-          git config user.name "openforge-status-bot"
-          git config user.email "openforge-status-bot@users.noreply.github.com"
-          git checkout -b "$branch"
-          rm .project-status.json
-          git add \
-            portfolio/projects.json \
-            portfolio/dashboard.json \
-            docs/portfolio-dashboard.md \
-            docs/portfolio-architecture.md \
-            docs/portfolio-impact.md
-          if git diff --cached --quiet; then
-            echo "No portfolio state change to publish"
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          git commit -m "chore(portfolio): update ${PROJECT} development status"
-          git push origin "$branch"
-          echo "changed=true" >> "$GITHUB_OUTPUT"
-          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+        run: cargo run --locked -q -- ontology export
 
-      - name: Open reviewable portfolio status PR
-        if: steps.push.outputs.changed == 'true'
+      # One open PR per project: an existing automation PR is updated in place (#203).
+      - name: Publish reviewable portfolio status PR
         env:
           GH_TOKEN: ${{ secrets.OPENFORGE_STATUS_TOKEN }}
-          BRANCH: ${{ steps.push.outputs.branch }}
           PROJECT: ${{ inputs.project }}
           REVISION: ${{ steps.payload.outputs.revision }}
           EVIDENCE_WORKFLOW_URL: ${{ steps.payload.outputs.evidence_workflow_url }}
@@ -232,16 +216,25 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          git config user.name "openforge-status-bot"
+          git config user.email "openforge-status-bot@users.noreply.github.com"
           {
             printf "Automated portfolio status proposal from \`%s\` at verified revision \`%s\`.\n\n" "$SOURCE_REPOSITORY" "$REVISION"
             printf "Verification evidence: %s\n\n" "$EVIDENCE_WORKFLOW_URL"
             printf "OpenForge CI independently validates registry integrity and generated-output freshness; merge remains the official portfolio state transition.\n\n"
             cat .status-report.md
           } > .pr-body.md
-          gh pr create \
+          python3 scripts/publish-automation-pr.py \
             --repo dasomel/openforge \
-            --base main \
-            --head "$BRANCH" \
+            --prefix "portfolio-status/${PROJECT}" \
+            --suffix "$GITHUB_RUN_ID" \
             --title "chore(portfolio): update ${PROJECT} development status" \
-            --body-file .pr-body.md
-          rm -f .pr-body.md .status-report.md
+            --message "chore(portfolio): update ${PROJECT} development status" \
+            --body-file .pr-body.md \
+            -- \
+            portfolio/projects.json \
+            portfolio/dashboard.json \
+            docs/portfolio-dashboard.md \
+            docs/portfolio-architecture.md \
+            docs/portfolio-impact.md \
+            wiki

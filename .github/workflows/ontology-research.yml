@@ -9,7 +9,14 @@ on:
         type: choice
         default: "1"
         options: ["1", "5", "8", "13"]
+      propose_wiki:
+        description: Draft wiki narratives for the analyzed projects and open a draft PR
+        required: false
+        type: boolean
+        default: false
 
+# The research job only reads. The propose-wiki job raises its own permissions and never
+# sees the Anthropic key: it works from the uploaded drafts, not from the model.
 permissions:
   contents: read
 
@@ -20,7 +27,7 @@ concurrency:
 jobs:
   research:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - name: Checkout OpenForge
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,22 +40,111 @@ jobs:
           python-version: "3.12"
 
       - name: Validate research runner syntax
-        run: python3 -m py_compile scripts/ontology/research.py
+        run: python3 -m py_compile scripts/ontology/research.py scripts/ontology/wiki_narrative.py
 
       - name: Run read-only ontology research
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           MAX_REPOS: ${{ inputs.max_repos }}
+          PROPOSE_WIKI: ${{ inputs.propose_wiki }}
         run: |
+          set -euo pipefail
+          extra=()
+          if [ "$PROPOSE_WIKI" = "true" ]; then
+            extra+=(--wiki-drafts)
+          fi
           python3 scripts/ontology/research.py \
             --max-repos "$MAX_REPOS" \
-            --output-dir artifacts/ontology-research
+            --output-dir artifacts/ontology-research \
+            "${extra[@]}"
 
       - name: Upload research report
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: openforge-ontology-research-${{ github.run_number }}
           path: artifacts/ontology-research/
           if-no-files-found: warn
           retention-days: 14
+
+  propose-wiki:
+    needs: research
+    if: ${{ inputs.propose_wiki }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout OpenForge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Download research report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: openforge-ontology-research-${{ github.run_number }}
+          path: ${{ runner.temp }}/ontology-research
+
+      - name: Apply narrative drafts
+        env:
+          DRAFTS_DIR: ${{ runner.temp }}/ontology-research/wiki-drafts
+        run: |
+          set -euo pipefail
+          if [ ! -d "$DRAFTS_DIR" ]; then
+            echo '::notice::The research run produced no wiki drafts.'
+            exit 0
+          fi
+          python3 scripts/ontology/wiki_narrative.py --wiki-dir wiki --drafts-dir "$DRAFTS_DIR"
+
+      # Before anything builds or runs repository code: applying drafts may only rewrite
+      # existing wiki/projects/*.md pages.
+      - name: Check only project pages changed
+        run: python3 scripts/ontology/wiki_narrative.py --check-changes
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249 # stable
+        with:
+          toolchain: stable
+
+      - name: Check generated facts are untouched
+        run: cargo run --locked -q -- ontology export --check
+
+      - name: Open draft wiki PR
+        env:
+          # D1: a PR opened with github.token does not trigger CI. OPENFORGE_STATUS_TOKEN is the
+          # narrowly scoped push+PR token the other refresh workflows use; without it, fall back to
+          # github.token and expect to close/reopen the PR to start CI.
+          GH_TOKEN: ${{ secrets.OPENFORGE_STATUS_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          changed=$(git status --porcelain)
+          if [ -z "$changed" ]; then
+            echo 'No narrative changed: every analyzed page already has reviewed text.'
+            exit 0
+          fi
+          # Again after the build: still only narrative blocks of project pages.
+          python3 scripts/ontology/wiki_narrative.py --check-changes
+
+          branch="ontology-wiki/narratives-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git switch -c "$branch"
+          git add wiki/projects
+          git commit -m 'docs(wiki): propose project narratives from ontology research'
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"
+
+          body="Narrative drafts written by the ontology research workflow (run ${GITHUB_RUN_ID}). Each block starts with a \`Draft (proposed)\` line. Check every claim against the evidence paths, edit what is wrong, and delete the draft line before merging. Generated facts are unchanged (\`openforge ontology export --check\` passed)."
+          if gh pr create \
+            --draft \
+            --base main \
+            --head "$branch" \
+            --title 'docs(wiki): propose project narratives' \
+            --body "$body"; then
+            exit 0
+          fi
+
+          compare_url="https://github.com/${GITHUB_REPOSITORY}/compare/main...${branch}?expand=1"
+          echo "::warning::Could not open the pull request; the branch was pushed. Open it from ${compare_url}"

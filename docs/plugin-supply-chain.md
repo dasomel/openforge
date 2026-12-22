@@ -151,4 +151,4 @@ Reference implementations SHOULD reject at least these cases:
 
 ## Relationship to the core standard
 
-This standard extends [`supply-chain.md`](supply-chain.md) for repositories that consume executable plugins or AI agent skills. General dependency governance, cooling, provenance, rollback, and offline requirements remain authoritative there.
+This standard extends [`supply-chain.md`](supply-chain.md) for repositories that consume executable plugins or AI agent skills. General dependency governance, cooling, provenance, rollback, and offline requirements remain authoritative there. The controlled install, update, rollback, verify and offline-snapshot path for catalog-pinned skills (digest-verified, revocation-aware, human-approved updates) is described in [`skill-distribution.md`](skill-distribution.md).

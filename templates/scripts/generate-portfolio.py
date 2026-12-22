@@ -228,6 +228,8 @@ def validate_registry(
         elif isinstance(adoption, (int, float)) and not 0 <= adoption <= 100:
             errors.append(f"{project_id}: adoption_percent out of range: {adoption}")
 
+    errors.extend(status_evidence_link_errors(projects_doc))
+
     allowed_types = set(relationships_doc.get("relationship_types", []))
     allowed_relationship_statuses = set(relationships_doc.get("relationship_statuses", []))
     if not allowed_relationship_statuses:
@@ -315,6 +317,58 @@ EVIDENCE_FIELDS = ("ci", "security", "runtime")
 VERIFICATION_FIELDS = ("unit", "integration", "runtime", "security")
 
 
+# D-links-1 (issue #203 AC3): a status claim must point at verifiable GitHub evidence. `evidence.commit`
+# must be a 7-40 hex SHA (fmt_revision builds a commit URL from it; the payload example uses 16 hex, so not
+# forced to 40) and `evidence.workflow`, when present, must be an Actions run of the project's own
+# repository: a run from another repo is not evidence for this project. Malformed/mismatched links are
+# errors. A passing class without a run link is only a WARNING (unlinked_evidence_warnings): downstream
+# owns that data and beluga publishes none yet. Escape hatch: promote the warning to an error once every
+# status publishes `evidence.workflow`.
+COMMIT_SHA = re.compile(r"^[0-9a-fA-F]{7,40}$")
+# Host set mirrors status.schema.json and publish-project-status.yml (github.example.com = GHES-style host).
+ACTIONS_RUN_URL = re.compile(r"^https://(?:github\.com|github\.example\.com)/([^/]+/[^/]+)/actions/runs/[0-9]+(/.*)?$")
+
+
+def evidence_link_errors(evidence: Any, repository: str, label: str) -> list[str]:
+    errors: list[str] = []
+    if not isinstance(evidence, dict):
+        return [f"{label}: evidence must be an object"]
+    commit = evidence.get("commit")
+    if not isinstance(commit, str) or not COMMIT_SHA.match(commit):
+        errors.append(f"{label}: evidence.commit must be a 7-40 character hex SHA, got {commit!r}")
+    if "workflow" in evidence:
+        workflow = evidence["workflow"]
+        match = ACTIONS_RUN_URL.match(workflow) if isinstance(workflow, str) else None
+        if not match:
+            errors.append(f"{label}: evidence.workflow must be a https://github.com/<owner>/<repo>/actions/runs/<id> URL, got {workflow!r}")
+        elif match.group(1).lower() != str(repository).lower():
+            errors.append(f"{label}: evidence.workflow repository {match.group(1)!r} does not match project repository {repository!r}")
+    return errors
+
+
+def status_evidence_link_errors(projects_doc: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+    for project in projects_doc.get("projects", []):
+        status = project.get("status")
+        if isinstance(status, dict):
+            errors.extend(evidence_link_errors(status.get("evidence"), project.get("repository", ""), project.get("id", "?")))
+    return errors
+
+
+def unlinked_evidence_warnings(projects_doc: dict[str, Any]) -> list[str]:
+    """Non-fatal: projects claiming a passing evidence class without an `evidence.workflow` run link."""
+    warnings: list[str] = []
+    for project in projects_doc.get("projects", []):
+        status = project.get("status")
+        evidence = status.get("evidence") if isinstance(status, dict) else None
+        if not isinstance(evidence, dict) or evidence.get("workflow"):
+            continue
+        claimed = [field for field in EVIDENCE_FIELDS if evidence.get(field) == "pass"]
+        if claimed:
+            warnings.append(f"{project.get('id', '?')}: passing evidence ({', '.join(claimed)}) has no evidence.workflow run link")
+    return warnings
+
+
 def fmt_revision(project: dict[str, Any]) -> str:
     """Short SHA for the last verified status update, linked to the commit when known."""
     status = project.get("status")
@@ -324,7 +378,12 @@ def fmt_revision(project: dict[str, Any]) -> str:
     evidence = status.get("evidence") if isinstance(status, dict) else None
     commit = evidence.get("commit") if isinstance(evidence, dict) else None
     if commit:
-        return f"[`{revision}`](https://github.com/{project['repository']}/commit/{commit})"
+        cell = f"[`{revision}`](https://github.com/{project['repository']}/commit/{commit})"
+        workflow = evidence.get("workflow")
+        # Only render links that passed validation, so a bad URL never becomes a clickable claim.
+        if isinstance(workflow, str) and ACTIONS_RUN_URL.match(workflow):
+            cell += f" · [run]({workflow})"
+        return cell
     return f"`{revision}`"
 
 
@@ -1070,6 +1129,9 @@ def validate_status_payload(
     evidence = payload.get("evidence")
     if not isinstance(evidence, dict) or not evidence.get("commit"):
         errors.append("evidence.commit is required")
+    else:
+        repository = projects[project_id]["repository"] if project_id in projects else payload.get("repository", "")
+        errors.extend(evidence_link_errors(evidence, repository, "status payload"))
     return errors
 
 
@@ -1219,6 +1281,10 @@ def main() -> int:
         for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)
         return 1
+    for warning in unlinked_evidence_warnings(projects_doc):
+        print(f"WARNING: {warning}")
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            print(f"::warning::{warning}")
     if args.validate_only or args.validate_status:
         print("Portfolio registry validation: PASS")
         return 0

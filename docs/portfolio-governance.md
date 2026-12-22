@@ -142,6 +142,8 @@ maintainer/allowed automation merges
 
 A downstream workflow should not silently rewrite `main` in OpenForge.
 
+`publish-project-status.yml` and `refresh-agent-audit.yml` keep one open automation PR per project (or per audit refresh): a later run updates the newest one with a fast-forward commit and a new body, and opens a new PR when none is open or the branch carries commits not made by the bot. After someone clicks "Update branch" or adds a commit, the next run therefore opens a new PR. The proposal is rebuilt from `main`, so unmerged content from earlier proposals is not carried over, and an older run does not replace a newer run's commit on an open PR (a run that changed only the PR body, or whose PR is no longer open, is not remembered). They never force-push, close PRs (existing duplicates stay open) or delete branches.
+
 ## Evidence classes
 
 Portfolio state distinguishes the same evidence classes used by OpenForge engineering standards:
@@ -154,6 +156,20 @@ Portfolio state distinguishes the same evidence classes used by OpenForge engine
 - build/package
 
 A lower-level evidence class must not be presented as proof of a higher-level runtime property.
+
+### Status claim links
+
+Each status claim maps to verifiable GitHub evidence, and `generate-portfolio.py` validates the mapping.
+
+| Claim | Link | Source |
+| --- | --- | --- |
+| Verified revision | commit URL | `status.revision` rendered against `status.evidence.commit` |
+| ci / security / runtime result | Actions run URL | `status.evidence.workflow` |
+
+- `evidence.commit` must be a 7-40 character hex SHA (error).
+- `evidence.workflow`, when present, must be a `https://github.com/<owner>/<repo>/actions/runs/<id>` URL and its `<owner>/<repo>` must equal the project's `repository` case-insensitively; a run from another repository is not evidence for this project (error). The same rules apply to `--validate-status` payloads.
+- A passing `ci`, `security`, or `runtime` value without `evidence.workflow` prints a `WARNING:` line (and a `::warning::` annotation under GitHub Actions) but does not fail validation: the data is downstream-owned and not every project publishes a run link yet. Promote it to an error once all do.
+- The dashboard shows the run next to the commit link as `[run](...)`.
 
 ## Relationship and impact model
 
@@ -198,6 +214,24 @@ ADR-0013 / Agent Execution Security
 ```
 
 OpenForge may identify the blast radius, but it does not automatically mark downstream implementation complete. Each affected repository must perform its own implementation/verification and publish the result back.
+
+## Schema and vocabulary reference
+
+Each controlled vocabulary has one source of truth; this table lists the values and links to the section that defines their meaning ([Lifecycle](#lifecycle), [Evidence classes](#evidence-classes), [Relationship and impact model](#relationship-and-impact-model), [Relationship status](#relationship-status), [Evidence freshness](#evidence-freshness)). `tests/test_portfolio_vocabulary_docs.py` reads the values from the sources and fails if either language of this document omits one.
+
+| Vocabulary | Values | Defined in |
+| --- | --- | --- |
+| `development.status`, project `development_status` | `planned`, `designing`, `implementing`, `verifying`, `implemented`, `adopted`, `active`, `maintenance`, `blocked`, `deprecated` | `portfolio/status.schema.json`, `portfolio/milestones.json` `allowed_statuses` |
+| `capabilities.*.status` | `planned`, `designing`, `implementing`, `verifying`, `implemented`, `adopted`, `blocked`, `deprecated` | `portfolio/status.schema.json` |
+| `evidence.ci` | `pass`, `fail`, `partial`, `not-run` | `portfolio/status.schema.json` |
+| `evidence.security`, `evidence.runtime`, `capabilities.*.verification.*` | `pass`, `fail`, `partial`, `not-run`, `not-applicable` | `portfolio/status.schema.json` |
+| `capabilities.*.verification` keys | `unit`, `integration`, `runtime`, `security` | `VERIFICATION_FIELDS` in `templates/scripts/generate-portfolio.py` |
+| `relationship_types` | `standardizes`, `reference-implementation`, `implements`, `depends-on`, `consumes`, `provides`, `shared-contract`, `security-impact`, `control-surface` | `portfolio/relationships.json` |
+| `relationship_statuses` | `implemented`, `tested`, `proposed`, `absent` | `portfolio/relationships.json` |
+| impact | `high`, `medium`, `low` | `ALLOWED_IMPACT` in `templates/scripts/generate-portfolio.py` |
+| freshness level | `stale`, `expiring`, `invalid` | `stale_evidence()` in `templates/scripts/generate-portfolio.py` |
+
+`active` is a project-level development state accepted by the schema and the registry; it is not a capability status. A fresh observation produces no freshness finding, so `fresh` is not a level the generator emits. The full machine-readable contract is `portfolio/status.schema.json`.
 
 ## Dashboard generation
 

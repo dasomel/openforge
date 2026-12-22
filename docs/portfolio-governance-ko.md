@@ -138,6 +138,8 @@ Maintainer 또는 허용된 Automation이 Merge
 
 Downstream Workflow가 OpenForge `main`을 직접 수정하지 않습니다.
 
+`publish-project-status.yml`과 `refresh-agent-audit.yml`은 프로젝트별(또는 Audit Refresh별)로 열린 자동화 PR을 하나로 유지합니다. 이후 실행은 가장 최신 PR을 Fast-forward Commit과 새 본문으로 갱신하고, 열린 PR이 없거나 Branch에 Bot이 만들지 않은 Commit이 있으면 새 PR을 엽니다. 따라서 누군가 "Update branch"를 누르거나 Commit을 추가하면 다음 실행은 새 PR을 엽니다. 제안은 `main`에서 다시 만들기 때문에 이전 제안의 병합되지 않은 내용은 이어받지 않으며, 더 오래된 실행은 열린 PR에 더 새로운 실행이 남긴 Commit을 덮어쓰지 않습니다(PR 본문만 바꾼 실행이나 PR이 이미 닫히거나 병합된 실행은 기억하지 않습니다). Force-push, PR 자동 종료(기존 중복 PR은 열린 채로 남음), Branch 삭제는 하지 않습니다.
+
 ## Evidence Class
 
 - Unit / Stub / Mock
@@ -148,6 +150,20 @@ Downstream Workflow가 OpenForge `main`을 직접 수정하지 않습니다.
 - Build / Package
 
 낮은 Evidence Class가 높은 Runtime Property를 증명한다고 표현하지 않습니다.
+
+### Status Claim 링크
+
+각 Status Claim은 검증 가능한 GitHub Evidence에 연결되며, `generate-portfolio.py`가 이 매핑을 검증합니다.
+
+| Claim | 링크 | 출처 |
+| --- | --- | --- |
+| 검증된 Revision | Commit URL | `status.revision`을 `status.evidence.commit`에 연결해 렌더링 |
+| ci / security / runtime 결과 | Actions Run URL | `status.evidence.workflow` |
+
+- `evidence.commit`은 7-40자 16진수 SHA여야 합니다 (오류).
+- `evidence.workflow`가 있으면 `https://github.com/<owner>/<repo>/actions/runs/<id>` URL이어야 하고 `<owner>/<repo>`가 프로젝트 `repository`와 (대소문자 무시) 같아야 합니다. 다른 저장소의 Run은 이 프로젝트의 Evidence가 아닙니다 (오류). `--validate-status` Payload에도 같은 규칙이 적용됩니다.
+- `ci`, `security`, `runtime`이 pass인데 `evidence.workflow`가 없으면 `WARNING:` 줄(GitHub Actions에서는 `::warning::` Annotation)을 출력하지만 검증은 실패하지 않습니다. 데이터는 Downstream 소유이며 모든 프로젝트가 Run 링크를 게시하는 것은 아니기 때문입니다. 모두 게시하면 오류로 승격합니다.
+- 대시보드는 Commit 링크 옆에 `[run](...)`으로 Run을 표시합니다.
 
 ## Relationship / Impact Model
 
@@ -188,6 +204,24 @@ ADR-0013 / Agent Execution Security
 ```
 
 OpenForge는 Blast Radius를 식별하지만 Downstream Implementation Complete를 자동 판정하지 않습니다. 각 Repository가 구현/검증 후 다시 Status PR을 게시합니다.
+
+## 스키마 및 어휘 레퍼런스
+
+통제 어휘마다 Source of Truth는 하나이며, 이 표는 값과 의미를 정의한 섹션([Lifecycle](#lifecycle), [Evidence Class](#evidence-class), [Relationship / Impact Model](#relationship--impact-model), [Relationship Status](#relationship-status), [Evidence 최신성(Freshness)](#evidence-최신성freshness))을 연결합니다. `tests/test_portfolio_vocabulary_docs.py`가 원본에서 값을 읽어, 이 문서의 어느 언어 판이든 값이 빠지면 실패합니다.
+
+| 어휘 | 값 | 정의 위치 |
+| --- | --- | --- |
+| `development.status`, 프로젝트 `development_status` | `planned`, `designing`, `implementing`, `verifying`, `implemented`, `adopted`, `active`, `maintenance`, `blocked`, `deprecated` | `portfolio/status.schema.json`, `portfolio/milestones.json` `allowed_statuses` |
+| `capabilities.*.status` | `planned`, `designing`, `implementing`, `verifying`, `implemented`, `adopted`, `blocked`, `deprecated` | `portfolio/status.schema.json` |
+| `evidence.ci` | `pass`, `fail`, `partial`, `not-run` | `portfolio/status.schema.json` |
+| `evidence.security`, `evidence.runtime`, `capabilities.*.verification.*` | `pass`, `fail`, `partial`, `not-run`, `not-applicable` | `portfolio/status.schema.json` |
+| `capabilities.*.verification` 키 | `unit`, `integration`, `runtime`, `security` | `VERIFICATION_FIELDS` in `templates/scripts/generate-portfolio.py` |
+| `relationship_types` | `standardizes`, `reference-implementation`, `implements`, `depends-on`, `consumes`, `provides`, `shared-contract`, `security-impact`, `control-surface` | `portfolio/relationships.json` |
+| `relationship_statuses` | `implemented`, `tested`, `proposed`, `absent` | `portfolio/relationships.json` |
+| impact | `high`, `medium`, `low` | `ALLOWED_IMPACT` in `templates/scripts/generate-portfolio.py` |
+| freshness level | `stale`, `expiring`, `invalid` | `stale_evidence()` in `templates/scripts/generate-portfolio.py` |
+
+`active`는 스키마와 registry가 허용하는 프로젝트 수준 개발 상태이며 capability status가 아닙니다. 최신 관측은 freshness finding을 만들지 않으므로 `fresh`는 generator가 내보내는 level이 아닙니다. 전체 기계 판독 계약은 `portfolio/status.schema.json`입니다.
 
 ## Dashboard Tooling
 

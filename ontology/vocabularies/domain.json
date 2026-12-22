@@ -3,7 +3,7 @@
   "id": "domain",
   "concept": "Domain",
   "label": "Domain",
-  "definition": "Free-form topic tags carried by `projects.json` `domains[]`. Synonym, broader and related links are suggestions only; the registry is not rewritten (D3).",
+  "definition": "Topic tags carried by `projects.json` `domains[]`; a value outside this vocabulary fails as `unknown-term`. Synonym, broader and related links are suggestions only; the registry is not rewritten (D3). A term is never `related` to its own broader term.",
   "terms": [
     {
       "id": "admin",
@@ -27,8 +27,6 @@
       "synonyms": [],
       "broader": [],
       "related": [
-        "ai-agent",
-        "operations-agent",
         "remediation"
       ],
       "certification": {
@@ -266,9 +264,7 @@
       "definition": "Authentication and directory-backed identity services (ldapium).",
       "synonyms": [],
       "broader": [],
-      "related": [
-        "ldap"
-      ],
+      "related": [],
       "certification": {
         "status": "proposed",
         "by": null,
@@ -572,9 +568,7 @@
       "definition": "Persistent data storage including network filesystems (nfs-quota-agent).",
       "synonyms": [],
       "broader": [],
-      "related": [
-        "quota"
-      ],
+      "related": [],
       "certification": {
         "status": "proposed",
         "by": null,
