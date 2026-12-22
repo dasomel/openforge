@@ -77,7 +77,7 @@ class PlanBranchProtectionTest(unittest.TestCase):
             self.assertNotIn(f"? {name}", result.stdout)
 
     def test_substring_match_never_enforces_unobserved_contexts(self):
-        result = self.run_script(["repository-check (ubuntu)"])
+        result = self.run_script(["repository-check (ubuntu)", "rust-quality (ubuntu)"])
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("BLOCKED", result.stdout)
         self.assertIsNone(self.payload)
