@@ -484,7 +484,12 @@ fn decision_unresolved_ignores_korean_twins_and_trusts_downstream() {
 #[test]
 fn certification_needs_attribution_when_certified() {
     let ws = Workspace::new();
+    // Start from an all-proposed fixture so the test holds once the real concepts are certified.
     ws.edit("ontology/concepts.json", |d| {
+        for c in d["concepts"].as_array_mut().unwrap() {
+            c["certification"] =
+                json!({"status": "proposed", "by": null, "date": null, "note": null});
+        }
         d["concepts"][0]["certification"]["status"] = json!("certified")
     });
     assert_eq!(new_keys(&ws.validate()).len(), 1);
