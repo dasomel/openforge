@@ -319,6 +319,7 @@ jobs:
           fi
           git apply --cached --whitespace=nowarn "$patch"
           git diff --cached --raw --no-renames -z HEAD | python3 -I -c '
+          import re
           import sys
 
           FILES = {
@@ -332,10 +333,10 @@ jobs:
           for meta, path in zip(fields[::2], fields[1::2]):
               old, new = meta.lstrip(b":").split()[:2]
               parts = path.split(b"/")
-              # Under wiki/ only Markdown pages: no dot names (.gitattributes and friends change how
-              # git behaves) and no agent instruction files.
-              wiki = parts[0] == b"wiki" and len(parts) > 1 and path.endswith(b".md") and not any(
-                  p.startswith(b".") or p.lower() in (b"claude.md", b"agents.md") for p in parts)
+              # Under wiki/ only Markdown pages with plain ASCII names, so no dot names
+              # (.gitattributes, CLAUDE.local.md) and no agent instruction files.
+              wiki = re.fullmatch(rb"wiki/(?:[A-Za-z0-9-]+/)*[A-Za-z0-9-]+\.md", path) and not any(
+                  p.lower() in (b"claude.md", b"agents.md", b"gemini.md", b"skill.md") for p in parts)
               if not (path in FILES or wiki) or {old, new} - {b"000000", b"100644"}:
                   sys.exit(f"::error::patch may not change {path!r} (mode {old!r} -> {new!r})")
           '
@@ -365,9 +366,11 @@ jobs:
           revision = env['REVISION_OVERRIDE'].strip() or env['CALLER_REVISION']
           url = env['WORKFLOW_URL_OVERRIDE'].strip() or env['CALLER_RUN_URL']
           report = Path(env['ARTIFACT_DIR'], 'report.md').read_bytes().decode('utf-8', 'replace')
+          # Control characters vanish when rendered and could hide a reference from the rules below.
+          report = re.sub(r'[\x00-\x08\x0b-\x1f\x7f]', '', report)
           # No raw HTML or entities, which could spell "@" or "#" once rendered.
           report = report.replace('&', '&amp;').replace('<', '&lt;')
-          report = re.sub(r'(?i)(@|#(?=\d)|\bGH-(?=\d)|/(?:issues|pull)/(?=\d))', '\\1\u200b', report)
+          report = re.sub(r'(?i)(@|#(?=\d)|GH-(?=\d)|/(?=\d))', '\\1\u200b', report)
           body = (
               f"Automated portfolio status proposal from `{env['SOURCE_REPOSITORY']}` "
               f"at verified revision `{revision}`.\n\n"

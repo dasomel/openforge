@@ -71,14 +71,10 @@ class StructureTests(unittest.TestCase):
         self.assertIn("    needs: build\n", self.jobs["publish"])
 
     def test_only_the_final_publish_step_gets_the_token(self):
-        # One reference in the whole file, so none at workflow, job or earlier-step level.
-        text = WORKFLOW.read_text(encoding="utf-8")
-        self.assertEqual(1, text.count("secrets."))
-        self.assertNotIn("secrets[", text)
-        self.assertNotRegex(text, r"secrets:\s*inherit")
-        # Also catches forms such as toJSON(secrets).
-        self.assertEqual(["${{ secrets.OPENFORGE_STATUS_TOKEN }}"],
-                         re.findall(r"\$\{\{[^}]*\bsecrets\b[^}]*\}\}", text))
+        # The declaration under workflow_call and the single use: nothing else may name the
+        # secrets context, in any case or form (inherit, secrets[...], toJSON, format).
+        text = code(WORKFLOW.read_text(encoding="utf-8"))
+        self.assertEqual(2, len(re.findall(r"(?i)\bsecrets\b", text)))
         last = steps(self.jobs["publish"])[-1]
         self.assertIn("          GH_TOKEN: ${{ secrets.OPENFORGE_STATUS_TOKEN }}\n", last)
 
@@ -255,18 +251,26 @@ class RunBlockTests(unittest.TestCase):
     def test_new_and_deleted_wiki_pages_are_applied(self):
         def change(work):
             (work / "wiki/projects/kube.md").unlink()
-            (work / "wiki/projects/new page.md").write_text("new\n")
+            (work / "wiki/projects/new-page.md").write_text("new\n")
 
         work, result = self.apply(self.package(change))
         self.assert_ok(result)
         self.assertFalse((work / "wiki/projects/kube.md").exists())
-        self.assertEqual("new\n", (work / "wiki/projects/new page.md").read_text())
+        self.assertEqual("new\n", (work / "wiki/projects/new-page.md").read_text())
+
+    def test_every_tracked_wiki_page_is_publishable(self):
+        # `ontology export` accepts ids the publish job rejects ("_", "."): catch that in CI.
+        pages = self.git(ROOT, "ls-files", "wiki").splitlines()
+        self.assertGreater(len(pages), 1)
+        patch = "".join(self.new_file(f"wiki/new/{name[len('wiki/'):]}") for name in pages)
+        work, result = self.apply(self.artifact(patch))
+        self.assert_ok(result)
 
     def artifact(self, patch):
         path = self.tmp / f"artifact{self.count}"
         self.count += 1
         path.mkdir()
-        (path / "status.patch").write_text(patch)
+        (path / "status.patch").write_text(patch, encoding="utf-8")
         (path / "report.md").write_text("report\n")
         return path
 
@@ -288,6 +292,8 @@ class RunBlockTests(unittest.TestCase):
             "wiki/.gitattributes", "wiki/.git/config", "wikiX/a.md", "README.md",
             "wiki/a.txt", "wiki/run.sh", "wiki/a.md/evil.py", "wiki/noext", "wiki/CLAUDE.md",
             "wiki/AGENTS.md", "wiki/projects/claude.MD", "wiki/Agents.md", "wiki/CLAUDE.md/x.md",
+            "wiki/CLAUDE.local.md", "wiki/AGENTS.override.md", "wiki/AGENT\u017f.md", "wiki/GEMINI.md",
+            "wiki/projects/Skill.md", "wiki/a_b.md",
         ):
             with self.subTest(name=name):
                 self.assert_rejected(self.artifact(allowed + self.new_file(name)))
@@ -365,12 +371,17 @@ class RunBlockTests(unittest.TestCase):
         report = ("@dasomel @org/team &#64;x &commat;y <!-- -->\n"
                   "Closes #1, fixes dasomel/openforge#2, resolve: GH-3, "
                   "fixed https://github.com/dasomel/openforge/issues/4 "
-                  "close https://github.com/dasomel/openforge/pull/5 clos**es** &num;6 &#35;7 \\#8\n")
+                  "close https://github.com/dasomel/openforge/pull/5 clos**es** &num;6 &#35;7 \\#8\n"
+                  "Closes _GH-203_ https://github.com/dasomel/openforge/discussions/203 "
+                  "[x](https://github.com/dasomel/openforge/issues\\/203)\n"
+                  "@\x00dasomel #\x019 GH\x1f-10 /\x7f11 a\rb\tc\n")
         result, body = self.body_for(report)
         self.assert_ok(result)
         untrusted = body.split("official portfolio state transition.\n\n", 1)[1]
         self.assertNotRegex(untrusted, r"@[A-Za-z0-9]")
-        self.assertNotRegex(untrusted, r"(?i)(#|GH-|/issues/|/pull/)\d")
+        self.assertNotRegex(untrusted, r"(?i)(#|GH-|/)\d")
+        self.assertNotRegex(untrusted, r"[\x00-\x08\x0b-\x1f\x7f]")
+        self.assertIn("ab\tc\n", untrusted)
         self.assertNotIn("<", untrusted)
         self.assertNotRegex(untrusted, r"&(?!amp;|lt;)")
 
