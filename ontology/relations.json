@@ -28,7 +28,7 @@
     },
     {
       "id": "control-surface",
-      "direction": "Source is an operational or user control surface for the target.",
+      "direction": "Source is a user interface, CLI or operator console through which people inspect or change the target's state.",
       "inverse": "controlled-via",
       "symmetric": false,
       "transitive": false,
@@ -43,7 +43,7 @@
         "Project"
       ],
       "usage": "reserved",
-      "note": "Reserved, unused in the registry. A change in the controlled project (target) can break its surface (source).",
+      "note": "Reserved, unused in the registry. A change in the controlled project (target) can break its surface (source). No matching relation in SPDX 3, CycloneDX or Backstage; it is a narrower kind of `consumes` for a project whose purpose is operating the target. SPDX 3 `configures` differs: its source is configuration data applied to the target, not a tool that people use.",
       "certification": {
         "status": "proposed",
         "by": null,
@@ -68,7 +68,7 @@
         "Project"
       ],
       "usage": "reserved",
-      "note": "Reserved, unused in the registry. A hard dependency is changed from the target side. `transitive` here only lets an impact path continue past this edge (D22); it is not an OWL transitive-property claim that the relation itself chains.",
+      "note": "Reserved, unused in the registry. A hard dependency is changed from the target side. `transitive` here only lets an impact path continue past this edge (D22); it is not an OWL transitive-property claim that the relation itself chains. Same meaning and direction as SPDX 3 `dependsOn`, CycloneDX `dependsOn` and Backstage `dependsOn`.",
       "certification": {
         "status": "proposed",
         "by": null,
@@ -78,7 +78,7 @@
     },
     {
       "id": "implements",
-      "direction": "Source implements a standard or capability that the target defines.",
+      "direction": "Source conforms to a specification, interface or capability contract that the target project publishes, and builds its own implementation of it instead of calling the target.",
       "inverse": "implemented-by",
       "symmetric": false,
       "transitive": false,
@@ -93,7 +93,7 @@
         "Project"
       ],
       "usage": "reserved",
-      "note": "Reserved, unused in the registry. The standard's owner (target) changes what the implementer (source) must do.",
+      "note": "Reserved, unused in the registry. The contract owner (target) changes what the implementer (source) must do. Same direction as SPDX 3 `hasSpecification`, CycloneDX `provides` and DCMI `conformsTo`, except that the target is the project that publishes the contract, not the contract document. Differs from `consumes` (the source calls the target's capability) and from `standardizes` (the publisher's expectation, with no conformance claim).",
       "certification": {
         "status": "proposed",
         "by": null,
@@ -168,7 +168,7 @@
         "Project"
       ],
       "usage": "reserved",
-      "note": "Reserved, unused in the registry. A trust-boundary change flows from source to target.",
+      "note": "Reserved, unused in the registry. A trust-boundary change flows from source to target. No matching outside relation. SPDX 3 `affects` differs: it links a vulnerability to the elements it affects and is limited to VEX assessments, while this links two projects across a trust or authorization boundary.",
       "certification": {
         "status": "proposed",
         "by": null,

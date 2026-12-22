@@ -24,7 +24,7 @@ sources:
 - Usage: reserved
 - Certification: proposed
 
-Reserved, unused in the registry. A trust-boundary change flows from source to target.
+Reserved, unused in the registry. A trust-boundary change flows from source to target. No matching outside relation. SPDX 3 `affects` differs: it links a vulnerability to the elements it affects and is limited to VEX assessments, while this links two projects across a trust or authorization boundary.
 
 ### Edges
 

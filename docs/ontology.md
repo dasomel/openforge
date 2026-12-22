@@ -75,9 +75,9 @@ A mapping is `{source, path, meaning}` plus optional fields that turn it into a 
 | `reference-implementation` | source's experience feeds a reusable rule of the target standard | `has-reference-implementation` | target (forward) | no | no | no | active |
 | `shared-contract` | portable contract shared without a hard dependency | `shared-contract` | both | yes | no | no | active |
 | `depends-on` | hard build or runtime dependency | `required-by` | source (reverse) | no | yes | yes | reserved |
-| `implements` | source implements what the target defines | `implemented-by` | source (reverse) | no | no | yes | reserved |
+| `implements` | source conforms to a contract the target publishes and builds its own implementation | `implemented-by` | source (reverse) | no | no | yes | reserved |
 | `security-impact` | source change may alter a trust boundary of the target | `security-impacted-by` | target (forward) | no | no | no | reserved |
-| `control-surface` | source is a control surface for the target | `controlled-via` | source (reverse) | no | no | yes | reserved |
+| `control-surface` | source is the UI, CLI or console people use to inspect or change the target | `controlled-via` | source (reverse) | no | no | yes | reserved |
 
 The semantics are grounded in the `scope` text of the 23 edges. For example, `provides` and `consumes` are the same relation seen from both ends (`narwhal consumes ldapium` and `ldapium provides narwhal` both mean "ldapium capability, narwhal uses it"), so impact always flows from provider to consumer. `propagates_impact` is `none|forward|reverse|both`. `transitive` decides whether an impact path may continue past an edge of that type (D22).
 
@@ -207,6 +207,15 @@ Not implemented; recorded so a later change can start from them.
 ## Certification
 
 Every concept and term has `certification: {status, by, date, note}`. Everything starts as `proposed` with `by: null`. Only a maintainer moves an entry to `certified`, in a reviewed pull request; no AI lane marks anything certified. The validator reports counts per status and never fails on `proposed`; it does fail on `certified` without `by` and `date`. Certification here means semantic review, not software verification.
+
+`scripts/ontology/certify_terms.py` does the typing for a maintainer who has reviewed the entries; it never commits or opens a pull request. It needs `--by <login>` (no default; bot and AI names are refused), takes `--date` (default today), keeps the hold list (the four reserved relationship types, in `relations.json` and the `relationship-type` vocabulary) and any `--hold SOURCE/ID` proposed, skips entries already certified, and writes nothing unless the count equals `--expect` (default 147, the 2026-12 review list). `--dry-run` prints the list. Afterwards run `cargo run --locked -q -- ontology export` and open the pull request:
+
+```sh
+python3 scripts/ontology/certify_terms.py --by <login> --dry-run
+python3 scripts/ontology/certify_terms.py --by <login>
+cargo run --locked -q -- ontology export
+cargo run --locked -q -- ontology validate
+```
 
 ## How to add a term
 

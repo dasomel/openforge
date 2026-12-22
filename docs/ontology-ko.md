@@ -75,9 +75,9 @@ English: [ontology.md](ontology.md)
 | `reference-implementation` | source의 경험이 target 표준의 재사용 규칙이 됨 | `has-reference-implementation` | target(forward) | 아니오 | 아니오 | 아니오 | active |
 | `shared-contract` | 강한 의존 없이 이식 가능한 계약을 공유 | `shared-contract` | 양쪽 | 예 | 아니오 | 아니오 | active |
 | `depends-on` | 빌드/런타임의 강한 의존 | `required-by` | source(reverse) | 아니오 | 예 | 예 | reserved |
-| `implements` | source가 target이 정의한 것을 구현 | `implemented-by` | source(reverse) | 아니오 | 아니오 | 예 | reserved |
+| `implements` | source가 target이 공개한 계약을 따르고 직접 구현함 | `implemented-by` | source(reverse) | 아니오 | 아니오 | 예 | reserved |
 | `security-impact` | source 변경이 target의 신뢰 경계를 바꿀 수 있음 | `security-impacted-by` | target(forward) | 아니오 | 아니오 | 아니오 | reserved |
-| `control-surface` | source가 target의 제어 화면 | `controlled-via` | source(reverse) | 아니오 | 아니오 | 예 | reserved |
+| `control-surface` | source가 사람이 target의 상태를 보거나 바꾸는 UI, CLI, 콘솔 | `controlled-via` | source(reverse) | 아니오 | 아니오 | 예 | reserved |
 
 의미는 23개 간선의 `scope` 문구에 근거합니다. 예를 들어 `provides`와 `consumes`는 같은 관계를 양 끝에서 본 것이므로(`narwhal consumes ldapium`과 `ldapium provides narwhal`은 모두 "ldapium의 capability를 narwhal이 사용") 영향은 항상 제공자에서 소비자로 흐릅니다. `propagates_impact`는 `none|forward|reverse|both`입니다. `transitive`는 해당 유형의 간선 뒤로 영향 경로가 이어질 수 있는지를 정합니다(D22).
 
@@ -207,6 +207,15 @@ inverse가 자기 자신인데 `symmetric`이 아닌 유형은 경고(`self-inve
 ## 인증
 
 모든 개념과 용어는 `certification: {status, by, date, note}`를 가집니다. 모두 `proposed`와 `by: null`로 시작합니다. 유지보수자만 검토된 풀 리퀘스트에서 `certified`로 바꿀 수 있으며, AI 작업은 어떤 것도 certified로 표시하지 않습니다. 검증기는 상태별 개수를 보고하고 `proposed`로는 실패하지 않습니다. 다만 `by`와 `date` 없는 `certified`는 실패합니다. 여기서 인증은 소프트웨어 검증이 아니라 의미 검토를 뜻합니다.
+
+`scripts/ontology/certify_terms.py`는 항목을 검토한 유지보수자 대신 입력만 해 주며, 커밋이나 풀 리퀘스트는 만들지 않습니다. `--by <login>`이 필수이고(기본값 없음, 봇·AI 이름은 거부), `--date`(기본 오늘)를 받습니다. 보류 목록(예약 관계 유형 4개, `relations.json`과 `relationship-type` 어휘에 각각)과 `--hold SOURCE/ID`로 준 항목은 `proposed`로 두고, 이미 인증된 항목은 건너뛰며, 대상 개수가 `--expect`(기본 147, 2026-12 검토 목록)와 같을 때만 씁니다. `--dry-run`은 목록만 출력합니다. 실행 뒤 `cargo run --locked -q -- ontology export`를 돌리고 풀 리퀘스트를 엽니다.
+
+```sh
+python3 scripts/ontology/certify_terms.py --by <login> --dry-run
+python3 scripts/ontology/certify_terms.py --by <login>
+cargo run --locked -q -- ontology export
+cargo run --locked -q -- ontology validate
+```
 
 ## 용어 추가 방법
 

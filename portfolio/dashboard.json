@@ -7,7 +7,7 @@
     "portfolio/maintenance.json",
     "portfolio/agent-audit.json"
   ],
-  "updated_at": "2026-12-18",
+  "updated_at": "2026-12-20",
   "portfolio": {
     "standard_metrics": 35,
     "standard_maturity_percent": 96.9,
@@ -189,15 +189,15 @@
         "operations"
       ],
       "status": {
-        "revision": "c9ea9ec5f3ce2170bb6b3b698fc82c5ec3857c7e",
-        "updated_at": "2026-11-14",
+        "revision": "ba8382f3099dffc40847f028303ad2e1ddaf2442",
+        "updated_at": "2026-12-21",
         "milestone": "release",
         "progress_percent": null,
         "capabilities": {},
         "evidence": {
           "ci": "pass",
-          "commit": "c9ea9ec5f3ce2170bb6b3b698fc82c5ec3857c7e",
-          "workflow": "https://github.com/dasomel/narwhal/actions/runs/43552669035"
+          "commit": "ba8382f3099dffc40847f028303ad2e1ddaf2442",
+          "workflow": "https://github.com/dasomel/narwhal/actions/runs/50722300144"
         }
       },
       "impact_score": 23,
@@ -267,8 +267,8 @@
         "ui"
       ],
       "status": {
-        "revision": "f148f6d2d878a23f207a8e763888856e25975200",
-        "updated_at": "2026-11-05",
+        "revision": "9def2dd838ea03d7489d2785b021c2eace2b99b6",
+        "updated_at": "2026-12-20",
         "milestone": "openforge-compliance-baseline",
         "progress_percent": 90,
         "capabilities": {
@@ -276,17 +276,17 @@
             "status": "implemented",
             "standard": "openforge/compliance-baseline",
             "verification": {
-              "unit": "not-run",
+              "unit": "pass",
               "integration": "not-run",
               "runtime": "not-applicable",
-              "security": "not-run"
+              "security": "pass"
             }
           },
           "stream-iceberg": {
             "status": "implemented",
-            "standard": "openforge/data-platform",
+            "standard": null,
             "verification": {
-              "unit": "not-run",
+              "unit": "pass",
               "integration": "not-run",
               "runtime": "not-run",
               "security": "not-run"
@@ -294,9 +294,9 @@
           },
           "policy-compiler-seam": {
             "status": "implemented",
-            "standard": "openforge/data-platform",
+            "standard": null,
             "verification": {
-              "unit": "not-run",
+              "unit": "pass",
               "integration": "not-run",
               "runtime": "not-run",
               "security": "not-run"
@@ -306,17 +306,17 @@
             "status": "implemented",
             "standard": "openforge/agent-engineering",
             "verification": {
-              "unit": "not-run",
+              "unit": "pass",
               "integration": "not-run",
               "runtime": "not-run",
-              "security": "not-run"
+              "security": "pass"
             }
           }
         },
         "evidence": {
           "issue": 114,
           "pull_request": null,
-          "commit": "f148f6d2d878a23f207a8e763888856e25975200",
+          "commit": "9def2dd838ea03d7489d2785b021c2eace2b99b6",
           "ci": "pass",
           "security": "pass",
           "runtime": "not-run"
