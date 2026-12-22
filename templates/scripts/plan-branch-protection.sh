@@ -55,6 +55,14 @@ standard_requested=(
   "markdown"
 )
 
+# Gates only some repositories define: enforced when observed, never reported as missing.
+# A separate list keeps the plan output sensible for downstream repositories without them.
+conditional_requested=(
+  "rust-quality"
+  "portfolio-validation"
+  "agent-contract"
+)
+
 echo ""
 echo "Detected CI Check Contexts on '$branch':"
 if [[ -z "$detected_checks" ]]; then
@@ -80,10 +88,14 @@ for req in "${standard_requested[@]}"; do
   fi
 done
 
-# If only legacy single-job repository-check is present, adjust plan
-if [[ ${#ready_contexts[@]} -eq 0 ]] && echo "$detected_checks" | grep -q "repository-check"; then
-  ready_contexts=("repository-check" "markdown")
-fi
+for req in "${conditional_requested[@]}"; do
+  if echo "$detected_checks" | grep -qx "$req"; then
+    echo "  ✓ $req (Active)"
+    ready_contexts+=("$req")
+  else
+    echo "  - $req (not observed; not required)"
+  fi
+done
 
 echo ""
 echo "======================================================================"
@@ -103,24 +115,47 @@ if [[ "$apply" == true ]]; then
     exit 1
   fi
 
+  # The PUT replaces the required-check list, so read what is already required and keep it.
+  # Only "Branch not protected" means there is nothing to keep; a plain 404 can be a
+  # permission problem.
+  read_error=$(mktemp)
+  if ! existing=$(gh api "repos/$repo/branches/$branch/protection" 2>"$read_error"); then
+    if grep -q "Branch not protected (HTTP 404)" "$read_error"; then
+      existing='{}'
+    else
+      cat "$read_error" >&2
+      rm -f "$read_error"
+      echo "Error: could not read existing branch protection; nothing was changed." >&2
+      exit 1
+    fi
+  fi
+  rm -f "$read_error"
+
   echo "Applying branch protection to $repo @ $branch..."
 
-  # Build JSON payload
+  # Build JSON payload. `checks` (not `contexts`) keeps each existing check's app binding;
+  # a null app_id means any app, which the API spells -1.
   contexts_json=$(printf '%s\n' "${ready_contexts[@]}" | jq -R . | jq -s .)
-  payload=$(jq -n --argjson ctx "$contexts_json" '{
-    required_status_checks: {
-      strict: true,
-      contexts: $ctx
-    },
-    enforce_admins: false,
-    required_pull_request_reviews: null,
-    restrictions: null
-  }')
+  payload=$(jq -n --argjson ctx "$contexts_json" --argjson existing "$existing" '
+    ($existing.required_status_checks // {}) as $current
+    | [($current.checks // [])[] | {context, app_id: (.app_id // -1)}] as $checks
+    | ($checks + [(($current.contexts // []) - [$checks[].context])[] | {context: .}]) as $kept
+    | {
+        required_status_checks: {
+          strict: true,
+          checks: ($kept + [($ctx - [$kept[].context])[] | {context: .}])
+        },
+        enforce_admins: false,
+        required_pull_request_reviews: null,
+        restrictions: null
+      }')
+  echo "Required checks after apply: $(jq -r '[.required_status_checks.checks[].context] | join(" ")' <<< "$payload")"
 
   gh api -X PUT "repos/$repo/branches/$branch/protection" --input - <<< "$payload"
   echo "✅ Branch protection applied successfully."
 else
   echo ""
+  echo "--apply also keeps any check already required on the branch."
   echo "Dry-run plan complete. To apply these settings to GitHub, run:"
   echo "  $0 $repo $branch --apply"
 fi

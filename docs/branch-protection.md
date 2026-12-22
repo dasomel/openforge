@@ -20,6 +20,7 @@ main
  ├─ Repository Baseline Check (Required files, license, editorconfig)
  ├─ ADR Validation (Bilingual pairs, index registration, status/date)
  ├─ Supply-Chain Baseline (Policy-as-code, immutable action pins)
+ ├─ Repository-Specific Gates (Rust quality, portfolio validation, agent contract, where present)
  └─ Project Test & Build (Deterministic unit/integration test, compilation)
        ↓
  Required before merge
@@ -34,6 +35,9 @@ main
 | `adr-validation` | `.github/workflows/ci.yml` (`adr-validation`) | Enforces ADR pair consistency, status, date, and index synchronization | Critical for ADR repos |
 | `supply-chain` | `.github/workflows/ci.yml` (`supply-chain`) | Enforces dependency intake policy, immutable action SHA pins | Critical |
 | `compliance-tests` | `.github/workflows/ci.yml` (`compliance-tests`) | Unit tests and smoke tests for the compliance engine | Critical |
+| `rust-quality` | `.github/workflows/ci.yml` (`rust-quality`) | Rustfmt, Clippy, tests, release build, ontology validation, committed-wiki check | Critical for Rust repos |
+| `portfolio-validation` | `.github/workflows/ci.yml` (`portfolio-validation`) | Portfolio registry, generated outputs and governance evidence | Critical for `openforge` |
+| `agent-contract` | `.github/workflows/ci.yml` (`agent-contract`) | Agent instruction and skill contract (strict audit) | High |
 | `test` / `build` | Project-specific CI workflows | Unit tests, static analysis, artifact build validation | Critical |
 
 ## 3. Governance Models by Project Tier
@@ -59,6 +63,10 @@ In alignment with [ADR-0003 (Risk-Based OSS Security Governance)](adr/0003-risk-
 ## 4. Verification and Enforcement via `gh` CLI
 
 OpenForge provides planning and verification scripts (`templates/scripts/plan-branch-protection.sh`, `check-branch-protection.sh`) to audit and safely apply branch protection status via the GitHub CLI:
+
+The planner enforces only check names observed on the branch's latest commit. `rust-quality`, `portfolio-validation` and `agent-contract` apply only to repositories that run them.
+
+`--apply` keeps every check already required on the branch and adds the planned ones; it stops without changes if the existing protection cannot be read. It does not preserve other protection settings: the update sets strict status checks, turns admin enforcement off, removes pull request review requirements and push restrictions, and leaves unspecified options at GitHub defaults. Review those settings before applying to an already protected branch.
 
 ```bash
 # Dry-run plan: inspect active check runs and verify readiness
