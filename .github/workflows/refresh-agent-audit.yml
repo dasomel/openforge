@@ -68,28 +68,29 @@ jobs:
           GH_TOKEN: ${{ secrets.OPENFORGE_STATUS_TOKEN || github.token }}
         run: |
           set -euo pipefail
-          if git diff --quiet -- portfolio/agent-audit.json docs/agent-audit-matrix.md docs/agent-audit-matrix-ko.md portfolio/dashboard.json docs/portfolio-dashboard.md; then
-            echo 'Agent audit matrix is current.'
-            exit 0
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          body='Automated revision-bound refresh of the OpenForge Agent Engineering portfolio audit, including canonical Agent Skills maturity/evidence status. Review false-green findings and judgment fields before merging.'
+          printf '%s\n' "$body" > "${RUNNER_TEMP}/pr-body.md"
+
+          # An open refresh PR is updated in place (#203). Exit 3 means a new branch was pushed
+          # but PR creation failed, which is what the fallback issue below handles.
+          status=0
+          PUSH_REMOTE="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+          python3 scripts/publish-automation-pr.py \
+            --repo "$GITHUB_REPOSITORY" \
+            --prefix agent-audit/refresh \
+            --suffix "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --title 'chore(agent): refresh portfolio audit matrix' \
+            --message 'chore(agent): refresh portfolio audit matrix' \
+            --body-file "${RUNNER_TEMP}/pr-body.md" \
+            -- portfolio/agent-audit.json docs/agent-audit-matrix.md docs/agent-audit-matrix-ko.md portfolio/dashboard.json docs/portfolio-dashboard.md \
+            || status=$?
+          if [ "$status" -ne 3 ]; then
+            exit "$status"
           fi
 
           branch="agent-audit/refresh-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          git config user.name github-actions[bot]
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git switch -c "$branch"
-          git add portfolio/agent-audit.json docs/agent-audit-matrix.md docs/agent-audit-matrix-ko.md portfolio/dashboard.json docs/portfolio-dashboard.md
-          git commit -m 'chore(agent): refresh portfolio audit matrix'
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$branch"
-
-          body='Automated revision-bound refresh of the OpenForge Agent Engineering portfolio audit, including canonical Agent Skills maturity/evidence status. Review false-green findings and judgment fields before merging.'
-          if gh pr create \
-            --base main \
-            --head "$branch" \
-            --title 'chore(agent): refresh portfolio audit matrix' \
-            --body "$body"; then
-            exit 0
-          fi
-
           echo '::warning::GitHub Actions is not permitted to create pull requests; the review branch was pushed successfully.'
           compare_url="https://github.com/${GITHUB_REPOSITORY}/compare/main...${branch}?expand=1"
           issue_body="The agent-audit refresh completed and pushed \`${branch}\`, but the repository currently blocks GitHub Actions from creating pull requests.\n\nOpen the review PR from: ${compare_url}\n\nWorkflow run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
