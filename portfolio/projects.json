@@ -1,6 +1,6 @@
 {
   "version": "openforge-portfolio/v1",
-  "updated_at": "2026-12-20",
+  "updated_at": "2026-12-22",
   "portfolio": {
     "standard_metrics": 35,
     "standard_maturity_percent": 96.9,
@@ -339,15 +339,15 @@
         "ui"
       ],
       "status": {
-        "revision": "874d193c708fd309516c379d00de8d9633c535a9",
-        "updated_at": "2026-11-04",
+        "revision": "5f26e91306aff795537c8ad028bcb8891b0039c0",
+        "updated_at": "2026-12-22",
         "milestone": null,
         "progress_percent": null,
         "capabilities": {},
         "evidence": {
           "ci": "pass",
-          "commit": "874d193c708fd309516c379d00de8d9633c535a9",
-          "workflow": "https://github.com/dasomel/clusterdeck/actions/runs/41843982521"
+          "commit": "5f26e91306aff795537c8ad028bcb8891b0039c0",
+          "workflow": "https://github.com/dasomel/clusterdeck/actions/runs/51201794231"
         }
       }
     },
