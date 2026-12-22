@@ -6,6 +6,7 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "templates/scripts/validate-skill-catalog.py"
@@ -19,7 +20,59 @@ spec.loader.exec_module(validator)
 SKILL_MD = b"---\nname: demo-task\n---\n# Demo\n"
 SCRIPT_SH = b"#!/bin/sh\necho hi\n"
 FILES = {"SKILL.md": (False, SKILL_MD), "scripts/run.sh": (True, SCRIPT_SH)}
-EVIDENCE = json.dumps({"skill": "demo-task"}).encode()
+EVIDENCE_RECORD = {
+    "schemaVersion": "openforge-agent-skill-verification/v1",
+    "skill": "demo-task",
+    "skillVersion": "1",
+    "freshSession": True,
+    "agentRuntime": "test-runtime",
+    "happyPath": {"status": "pass", "evidence": ["test:happy"]},
+    "edgeCase": {"status": "pass", "evidence": ["test:edge"]},
+    "deterministicChecks": [{"command": "make test", "status": "pass"}],
+    "unverified": [],
+    "verifiedAt": "2026-12-08",
+}
+EVIDENCE = json.dumps(EVIDENCE_RECORD).encode()
+
+
+def record(**overrides):
+    return json.dumps({**EVIDENCE_RECORD, **overrides}).encode()
+
+
+def bad_evidence():
+    """Evidence that must never back a verified/stable entry, by case name."""
+    without = lambda key: json.dumps({k: v for k, v in EVIDENCE_RECORD.items() if k != key}).encode()
+    cases = {f"no-{key}": without(key) for key in EVIDENCE_RECORD if key != "unverified"}
+    cases.update({
+        "name-only": b'{"skill": "demo-task"}',
+        "missing-file": None,
+        "not-json": b"not json",
+        "not-utf8": b"\xff\xfe{}",
+        "utf16": EVIDENCE.decode().encode("utf-16"),
+        "array": b"[]",
+        "null": b"null",
+        "deep-nesting": b"[" * 100000 + b"]" * 100000,
+        "huge-int": b'{"skillVersion": ' + b"9" * 100000 + b"}",
+        "oversized": record(padding="x" * (1 << 20)),
+        "stale-version": record(skillVersion="2"),
+        "bad-date": record(verifiedAt="yesterday"),
+        "future-date": record(verifiedAt="9999-01-01"),
+        "not-fresh": record(freshSession=False),
+        "fresh-as-string": record(freshSession="true"),
+        "runtime-not-string": record(agentRuntime=["x"]),
+        "happy-failed": record(happyPath={"status": "fail", "evidence": ["a"]}),
+        "edge-failed": record(edgeCase={"status": ["pass"], "evidence": ["a"]}),
+        "edge-not-object": record(edgeCase="pass"),
+        "edge-no-evidence": record(edgeCase={"status": "pass", "evidence": []}),
+        "edge-evidence-null-item": record(edgeCase={"status": "pass", "evidence": [None]}),
+        "happy-evidence-blank-item": record(happyPath={"status": "pass", "evidence": ["  "]}),
+        "checks-empty": record(deterministicChecks=[]),
+        "check-not-object": record(deterministicChecks=["make test"]),
+        "check-command-null": record(deterministicChecks=[{"command": None, "status": "pass"}]),
+        "check-command-object": record(deterministicChecks=[{"command": {"a": 1}, "status": "pass"}]),
+        "unverified-not-array": record(unverified="none"),
+    })
+    return cases
 
 
 def sha(data):
@@ -185,6 +238,27 @@ class RemoteVerificationTests(unittest.TestCase):
         self.assertTrue(any("not found" in e for e in self.verify(FakeFetcher(evidence=None))))
         self.assertTrue(any("does not name" in e for e in self.verify(FakeFetcher(evidence=b'{"skill": "other"}'))))
         self.assertTrue(self.verify(FakeFetcher(evidence=b"not json")))
+
+
+    def test_trusted_maturity_needs_full_evidence(self):
+        for maturity in ("verified", "stable"):
+            for name, raw in bad_evidence().items():
+                with self.subTest(maturity=maturity, case=name):
+                    errors = self.verify(FakeFetcher(evidence=raw), good_entry(maturity=maturity))
+                    self.assertTrue(errors, name)
+
+    def test_other_maturities_and_revoked_keep_the_name_only_rule(self):
+        name_only = FakeFetcher(evidence=b'{"skill": "demo-task"}')
+        revoked = {"reason": "x", "date": "2026-12-08", "approver": "dasomel"}
+        for entry in (good_entry(maturity="draft"), good_entry(maturity="deprecated"), good_entry(revoked=revoked)):
+            with self.subTest(entry["maturity"], revoked=bool(entry.get("revoked"))):
+                self.assertEqual(self.verify(name_only, entry), [])
+
+    def test_evidence_commands_are_never_resolved_on_the_local_filesystem(self):
+        raw = record(deterministicChecks=[{"command": "make -C /dev " + "x" * 5000, "status": "pass"},
+                                          {"command": "./" + "y" * 5000, "status": "pass"}])
+        with mock.patch.object(Path, "is_file", side_effect=AssertionError("local lookup")):
+            self.assertEqual(validator.evidence_errors(raw, "demo-task", "1", "verified"), [])
 
 
 class RealCatalogTests(unittest.TestCase):

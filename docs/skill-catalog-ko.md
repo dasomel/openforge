@@ -19,6 +19,6 @@ Catalog와 validator는 항목과 검증 결과만 보고합니다. 어떤 필�
 ## 검증
 
 - Offline(기본값, CI가 실행, 네트워크 없음): 스키마 형태, 40자 hex pin, 중복 또는 불일치 id, evidence 없는 `verified`/`stable`, 참고용 평가. `python3 templates/scripts/validate-skill-catalog.py`
-- Remote(선택, `gh`와 네트워크 필요): `--verify-remote`는 pin된 commit에서 각 skill을 다시 가져와 두 digest를 재계산하고 evidence 파일이 존재하며 해당 skill을 가리키는지 확인합니다. 불일치나 fetch 실패는 fail closed입니다.
+- Remote(선택, `gh`와 네트워크 필요): `--verify-remote`는 pin된 commit에서 각 skill을 다시 가져와 두 digest를 재계산하고 evidence 파일이 존재하며 해당 skill을 가리키는지 확인합니다. Revoke되지 않은 `verified`/`stable` 항목의 evidence는 `audit-agent-skills.py`의 내용 규칙(스키마 버전, 일치하는 `skillVersion`, `freshSession: true`, runtime, 참조를 갖춘 통과 상태의 happy path와 edge/failure case, 통과한 deterministic check, `verifiedAt`)도 통과해야 하고, 참조와 명령은 비어 있지 않은 문자열이어야 하며, 1 MiB 이하여야 합니다. 명령은 해석하거나 실행하지 않습니다. 불일치, 유효하지 않은 evidence, fetch 실패는 fail closed입니다.
 
-평가값 `trusted`는 maturity가 `verified` 또는 `stable`이고, evidence가 있고, revoke되지 않았을 때만 true입니다. Digest 일치(remote 검사가 확인)나 pin된 commit에서 evidence 파일의 스키마 유효성(아직 검사하지 않음)은 보증하지 않습니다. 참고 정보로만 취급하며 승인 근거로 쓰지 않습니다.
+평가값 `trusted`는 maturity가 `verified` 또는 `stable`이고, evidence가 있고, revoke되지 않았을 때만 true입니다. Digest 일치나 pin된 commit에서 evidence 파일의 유효성은 보증하지 않습니다(둘 다 remote 검사가 확인합니다). 참고 정보로만 취급하며 승인 근거로 쓰지 않습니다.

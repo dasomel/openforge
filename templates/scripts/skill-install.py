@@ -11,7 +11,8 @@ bytes before anything is written. Writes are confined to `<target>/.agents/skill
 
 Exit codes: 0 ok; 1 refused, failed, or `verify` found findings; 2 usage error, or `update` waiting
 for `--approve-commit`. The permission disclosure is informational heuristics, not a safety verdict.
-Digest and schema rules are imported from validate-skill-catalog.py (keep both scripts together).
+Digest, schema and evidence rules come from validate-skill-catalog.py, which loads audit-agent-skills.py
+(keep the three scripts together).
 """
 
 from __future__ import annotations
@@ -112,6 +113,27 @@ def gate(entry: dict, allow_untrusted: bool) -> tuple[bool, str]:
     if not trusted and not allow_untrusted:
         raise Refused(f"{entry['id']}: not trusted ({reason}); --allow-untrusted installs it recorded as trusted: false")
     return trusted, reason
+
+
+def check_evidence(source: "Source", entry: dict, trusted: bool, reason: str, allow_untrusted: bool) -> tuple[bool, str]:
+    """A passing gate() is only the catalog's claim: trusted needs the evidence at the pinned commit too."""
+    if not trusted:
+        return trusted, reason
+    if source.trees is not None:
+        problem = "evidence cannot be checked from a snapshot (the format does not carry it)"
+    else:
+        try:
+            raw = source.fetcher.read_file(entry["repository"], entry["commit"], entry["evidence"])
+            problems = ["evidence not found at the pinned commit"] if raw is None else \
+                V.evidence_errors(raw, skill_name(entry), entry["version"], entry["maturity"])
+        except Exception as exc:  # fetcher output is untrusted; any failure leaves the evidence unverified
+            problems = [f"evidence fetch failed: {exc}"]
+        if not problems:
+            return trusted, reason
+        problem = "; ".join(problems)
+    if not allow_untrusted:
+        raise Refused(f"{entry['id']}: not trusted ({problem}); --allow-untrusted installs it recorded as trusted: false")
+    return False, problem
 
 
 # ---------------------------------------------------------------- file trees
@@ -553,11 +575,13 @@ def read_snapshot(path: Path) -> tuple[dict, dict[str, dict]]:
 
 
 def cmd_snapshot(args, fetcher, out) -> int:
-    doc = load_catalog(args)
+    source = Source(args, fetcher, out)
+    doc = source.catalog
     entries = []
     for skill_id in args.id:
         entry = find_entry(doc, skill_id)
-        gate(entry, args.allow_untrusted)
+        trusted, reason = gate(entry, args.allow_untrusted)
+        check_evidence(source, entry, trusted, reason, args.allow_untrusted)
         entries.append(entry)
     entries.sort(key=lambda e: e["id"])
     dest = Path(args.out)
@@ -636,6 +660,7 @@ def cmd_plan(args, fetcher, out) -> int:
     paths.check()
     if paths.taken(skill_name(entry)) and skill_name(entry) not in read_lock(paths.lock)["skills"]:
         raise Refused(f"{paths.skills / skill_name(entry)} exists and is not recorded in the lock; refusing to overwrite")
+    trusted, reason = check_evidence(source, entry, trusted, reason, args.allow_untrusted)
     print_plan(entry, source.files(entry), trusted, reason)
     say("Plan only: nothing was written.")
     return 0
@@ -653,6 +678,7 @@ def cmd_install(args, fetcher, out) -> int:
     if paths.taken(name):
         raise Refused(f"{paths.skills / name} exists and is not recorded in the lock; refusing to overwrite a source-owned skill")
     files = source.files(entry)
+    trusted, reason = check_evidence(source, entry, trusted, reason, args.allow_untrusted)
     print_plan(entry, files, trusted, reason)
     confirm(args)
     paths.clean_stale()
@@ -689,6 +715,7 @@ def cmd_update(args, fetcher, out) -> int:
         say(f"{entry['id']} is already at the catalog commit {entry['commit'][:12]}; nothing to do.")
         return 0
     files = source.files(entry)
+    trusted, reason = check_evidence(source, entry, trusted, reason, args.allow_untrusted)
     say(f"Update {entry['id']}: {rec['commit']} -> {entry['commit']}")
     say(f"  tree_sha256: {rec['tree_sha256']} -> {entry['tree_sha256']}")
     say("File changes:")

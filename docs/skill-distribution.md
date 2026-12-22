@@ -2,7 +2,7 @@
 
 English | [한국어](skill-distribution-ko.md)
 
-`templates/scripts/skill-install.py` installs, updates, rolls back, and verifies skills pinned in the [Skill Catalog](skill-catalog.md) inside one target repository. It implements Phase 2 of [ADR-0016](adr/0016-agent-skill-registry.md) (D4) as a Class D change (D6). It is a maintainer-run CLI: nothing calls it automatically, no CI job runs it with write access, and merging it installs nothing anywhere. Python 3 standard library only; the default fetcher uses `gh` for read endpoints of `repository@commit`. It imports the digest and schema rules from `validate-skill-catalog.py`, so copy both scripts (and `schemas/skill-catalog-v1.schema.json` at the path the validator expects) together.
+`templates/scripts/skill-install.py` installs, updates, rolls back, and verifies skills pinned in the [Skill Catalog](skill-catalog.md) inside one target repository. It implements Phase 2 of [ADR-0016](adr/0016-agent-skill-registry.md) (D4) as a Class D change (D6). It is a maintainer-run CLI: nothing calls it automatically, no CI job runs it with write access, and merging it installs nothing anywhere. Python 3 standard library only; the default fetcher uses `gh` for read endpoints of `repository@commit`. It imports the digest, schema and evidence rules from `validate-skill-catalog.py`, which loads `audit-agent-skills.py`, so copy the three scripts (and `schemas/skill-catalog-v1.schema.json` at the path the validator expects) together.
 
 ## Trust model
 
@@ -29,7 +29,8 @@ Options: `--allow-untrusted` (plan, install, update, snapshot), `--from-snapshot
 ### Trust gate
 
 - A revoked entry is always refused for install, update, snapshot and rollback; there is no override.
-- An entry failing the informational evaluation (maturity `draft`/`deprecated`, no evidence) is refused unless `--allow-untrusted`; the lock then records `trusted: false` with the reason and `verify` keeps reporting `UNTRUSTED`. `trusted: true` is recorded only when the evaluation passes and the digests matched at fetch. Nothing in the tool upgrades a record to trusted, and `verify` recomputes trust from the catalog rather than believing the lock.
+- An entry failing the informational evaluation (maturity `draft`/`deprecated`, no evidence) is refused unless `--allow-untrusted`; the lock then records `trusted: false` with the reason and `verify` keeps reporting `UNTRUSTED`. `trusted: true` is recorded only when the evaluation passes, the digests matched at fetch, and the evidence at the pinned commit passes the [remote evidence check](skill-catalog.md#validation). Nothing in the tool upgrades a record to trusted, and `verify` recomputes trust from the catalog rather than believing the lock.
+- `plan`, `install`, `update` and `snapshot` read that evidence. If it is missing, invalid or unreadable they refuse, unless `--allow-untrusted` (which records `trusted: false`). A snapshot does not carry evidence, so `plan`, `install` and `update` with `--from-snapshot` cannot establish trust: they need `--allow-untrusted` and record `trusted: false`. `rollback` and `verify` do not re-read evidence; they rely on the decision recorded at install time, and records written before this check were not evidence-checked.
 - Update is never implicit and the revocation granularity is the catalog entry (`id`): a revoked entry blocks every commit of that id.
 
 ### Permission disclosure

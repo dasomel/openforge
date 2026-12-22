@@ -30,6 +30,15 @@ FILES_A = {"SKILL.md": (False, SKILL_A), "scripts/run.sh": (True, RUN_SH)}
 FILES_B = {"SKILL.md": (False, SKILL_B), "scripts/run.sh": (False, RUN_SH), "notes/extra.md": (False, b"extra\n")}
 COMMIT_A, COMMIT_B = "a" * 40, "b" * 40
 ID = "demo/demo-task"
+NAME_ONLY = b'{"skill": "demo-task"}'
+EVIDENCE = json.dumps({
+    "schemaVersion": "openforge-agent-skill-verification/v1", "skill": "demo-task", "skillVersion": "1",
+    "freshSession": True, "agentRuntime": "test-runtime",
+    "happyPath": {"status": "pass", "evidence": ["test:happy"]},
+    "edgeCase": {"status": "pass", "evidence": ["test:edge"]},
+    "deterministicChecks": [{"command": "make test", "status": "pass"}],
+    "verifiedAt": "2026-12-08",
+}).encode()
 GOLDEN_TREE_A = "c1ca432067b8bc99a2387dc37a0a86a67a78c4345f84e3148acd750d80bea4be"
 
 
@@ -61,7 +70,8 @@ REVOKED = {"reason": "malicious update", "date": "2026-12-08", "approver": "daso
 class Fake:
     """Injected fetcher: serves files by commit, never touches the network."""
 
-    def __init__(self, by_commit=None, error=None):
+    def __init__(self, by_commit=None, error=None, evidence=EVIDENCE):
+        self.evidence = evidence
         self.by_commit = by_commit if by_commit is not None else {COMMIT_A: FILES_A, COMMIT_B: FILES_B}
         self.error = error
         self.calls = 0
@@ -73,7 +83,9 @@ class Fake:
         return dict(self.by_commit[commit])
 
     def read_file(self, repository, commit, path):
-        raise AssertionError("installer must not read evidence over the network")
+        if isinstance(self.evidence, Exception):
+            raise self.evidence
+        return self.evidence
 
 
 class Raising(Fake):
@@ -576,6 +588,65 @@ class VerifyTests(Base):
         self.assertEqual(self.run_cli("verify")[0], 0)
 
 
+class EvidenceGate(Base):
+    BAD = {"name-only": NAME_ONLY, "missing": None, "not-json": b"{", "fetch-error": RuntimeError("boom")}
+
+    def test_plan_and_install_refuse_bad_evidence(self):
+        for maturity in ("verified", "stable"):
+            self.write_catalog(make_entry(FILES_A, COMMIT_A, maturity=maturity))
+            for name, raw in self.BAD.items():
+                for command in (["plan", "--id", ID], ["install", "--id", ID, "--yes"]):
+                    with self.subTest(maturity=maturity, case=name, command=command[0]):
+                        before = state(self.target)
+                        rc, out, err = self.run_cli(*command, fetcher=Fake(evidence=raw))
+                        self.assertEqual(rc, 1, out)
+                        self.assertIn("evidence", err)
+                        self.assertEqual(state(self.target), before)
+
+    def test_allow_untrusted_records_trusted_false(self):
+        for name, raw in self.BAD.items():
+            with self.subTest(name):
+                target = self.tmp / name
+                target.mkdir()
+                self.write_catalog(make_entry(FILES_A, COMMIT_A))
+                rc, out, err = self.run_cli("install", "--id", ID, "--yes", "--allow-untrusted", fetcher=Fake(evidence=raw), target=target)
+                self.assertEqual(rc, 0, out + err)
+                rec = json.loads((target / ".agents/skills.lock.json").read_text())["skills"]["demo-task"]
+                self.assertIs(rec["trusted"], False)
+                self.assertIn("evidence", rec["trust_reason"])
+
+    def test_update_refuses_bad_evidence_and_allow_untrusted_records_false(self):
+        self.install_a()
+        self.write_catalog(make_entry(FILES_B, COMMIT_B))
+        before = state(self.target)
+        args = ["update", "--id", ID, "--approve-commit", COMMIT_B]
+        rc, out, err = self.run_cli(*args, fetcher=Fake(evidence=NAME_ONLY))
+        self.assertEqual(rc, 1, out)
+        self.assertIn("evidence", err)
+        self.assertEqual(state(self.target), before)
+        self.assertEqual(self.run_cli(*args, "--allow-untrusted", fetcher=Fake(evidence=NAME_ONLY))[0], 0)
+        self.assertIs(self.lock()["skills"]["demo-task"]["trusted"], False)
+
+    def test_snapshot_creation_refuses_bad_evidence(self):
+        self.write_catalog(make_entry(FILES_A, COMMIT_A))
+        out = self.tmp / "snap"
+        rc, _, err = self.run_cli("snapshot", "--id", ID, "--out", str(out), fetcher=Fake(evidence=NAME_ONLY))
+        self.assertEqual(rc, 1)
+        self.assertIn("evidence", err)
+        self.assertFalse(out.exists())
+
+    def test_snapshot_is_never_installed_as_trusted(self):
+        self.write_catalog(make_entry(FILES_A, COMMIT_A))
+        snap = self.tmp / "snap"
+        self.assertEqual(self.run_cli("snapshot", "--id", ID, "--out", str(snap))[0], 0)
+        for command in (["plan", "--id", ID], ["install", "--id", ID, "--yes"]):
+            before = state(self.target)
+            rc, out, err = self.run_cli(*command, "--from-snapshot", str(snap), fetcher=Raising())
+            self.assertEqual(rc, 1, out)
+            self.assertIn("evidence", err)
+            self.assertEqual(state(self.target), before)
+
+
 class Ac007Snapshot(Base):
     def make_snapshot(self, as_tar=False, ids=(ID,), fetcher=None):
         self.write_catalog(make_entry(FILES_A, COMMIT_A))
@@ -594,13 +665,14 @@ class Ac007Snapshot(Base):
                 snap = self.make_snapshot(as_tar)
                 target = self.tmp / f"t{as_tar}"
                 target.mkdir()
-                rc, out, err = self.run_cli("install", "--id", ID, "--yes", "--from-snapshot", str(snap), fetcher=Raising(), target=target)
+                rc, out, err = self.run_cli("install", "--id", ID, "--yes", "--from-snapshot", str(snap), "--allow-untrusted", fetcher=Raising(), target=target)
                 self.assertEqual(rc, 0, out + err)
                 base = target / ".agents/skills/demo-task"
                 tree = {str(p.relative_to(base)): (bool(p.stat().st_mode & 0o111), p.read_bytes()) for p in base.rglob("*") if p.is_file()}
                 self.assertEqual(validator.tree_digest(tree), validator.tree_digest(FILES_A))
                 rec = json.loads((target / ".agents/skills.lock.json").read_text())["skills"]["demo-task"]
-                self.assertEqual((rec["commit"], rec["trusted"]), (COMMIT_A, True))
+                self.assertEqual((rec["commit"], rec["trusted"]), (COMMIT_A, False))
+                self.assertIn("snapshot", rec["trust_reason"])
                 self.assertIn("integrity", out.lower())
                 self.assertIn("not authenticated", out.lower())
 
@@ -715,9 +787,10 @@ class Ac007Snapshot(Base):
         self.write_catalog(make_entry(FILES_B, COMMIT_B))
         snap = self.tmp / "snapB"
         self.assertEqual(self.run_cli("snapshot", "--id", ID, "--out", str(snap))[0], 0)
-        rc, out, err = self.run_cli("update", "--id", ID, "--approve-commit", COMMIT_B, "--from-snapshot", str(snap), fetcher=Raising())
+        rc, out, err = self.run_cli("update", "--id", ID, "--approve-commit", COMMIT_B, "--from-snapshot", str(snap), "--allow-untrusted", fetcher=Raising())
         self.assertEqual(rc, 0, out + err)
         self.assertEqual(validator.tree_digest(self.disk_tree()), validator.tree_digest(FILES_B))
+        self.assertIs(self.lock()["skills"]["demo-task"]["trusted"], False)
 
     def test_raising_fetcher_proves_online_path_would_fail(self):
         self.write_catalog(make_entry(FILES_A, COMMIT_A))
@@ -804,9 +877,9 @@ class SecurityReviewFixes(Base):
     def test_matching_snapshot_with_local_default_catalog_installs(self):
         snap = self.snapshot_from(make_entry(FILES_A, COMMIT_A), FILES_A)
         self.write_catalog(make_entry(FILES_A, COMMIT_A))
-        rc, out, err = self.run_default_catalog("install", "--id", ID, "--yes", "--from-snapshot", str(snap))
+        rc, out, err = self.run_default_catalog("install", "--id", ID, "--yes", "--from-snapshot", str(snap), "--allow-untrusted")
         self.assertEqual(rc, 0, out + err)
-        self.assertIs(self.lock()["skills"]["demo-task"]["trusted"], True)
+        self.assertIs(self.lock()["skills"]["demo-task"]["trusted"], False)
 
     # finding 2 (LOW)
     def test_rollback_does_not_claim_trust_and_verify_reports_unpinned(self):
@@ -934,7 +1007,7 @@ class SecurityReviewFixes(Base):
         other_files = {"SKILL.md": (False, b"---\nname: other\n---\nhi\n")}
         other = make_entry(other_files, "e" * 40, id="demo/other", path=".agents/skills/other/SKILL.md", evidence=".agents/skill-evals/other.json")
         self.write_catalog(make_entry(FILES_B, COMMIT_B), other)
-        rc, out, err = self.run_cli("install", "--id", "demo/other", "--yes", fetcher=Fake({"e" * 40: other_files}))
+        rc, out, err = self.run_cli("install", "--id", "demo/other", "--yes", fetcher=Fake({"e" * 40: other_files}, evidence=EVIDENCE.replace(b'"demo-task"', b'"other"')))
         self.assertEqual(rc, 0, out + err)
         self.assertTrue((recovery / "old/SKILL.md").is_file())
 
