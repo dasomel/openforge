@@ -17,8 +17,10 @@ with push access, who can commit under any identity.
 Exit status: 0 done or nothing to do; 3 the new branch was pushed but `gh pr create`
 failed; anything else is an error.
 
-Reusable-workflow callers pin the workflow by SHA but run this file from main, so keep the
-command line backward compatible.
+publish-project-status.yml runs this file from its own workflow commit, so a caller's pin
+fixes it. refresh-agent-audit.yml runs the copy on main, and reusable-workflow callers pinned
+to an older SHA of publish-project-status.yml still do too, so keep the command line
+backward compatible.
 """
 
 from __future__ import annotations

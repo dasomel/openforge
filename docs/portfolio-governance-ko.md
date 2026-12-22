@@ -140,6 +140,8 @@ Downstream Workflow가 OpenForge `main`을 직접 수정하지 않습니다.
 
 `publish-project-status.yml`과 `refresh-agent-audit.yml`은 프로젝트별(또는 Audit Refresh별)로 열린 자동화 PR을 하나로 유지합니다. 이후 실행은 가장 최신 PR을 Fast-forward Commit과 새 본문으로 갱신하고, 열린 PR이 없거나 Branch에 Bot이 만들지 않은 Commit이 있으면 새 PR을 엽니다. 따라서 누군가 "Update branch"를 누르거나 Commit을 추가하면 다음 실행은 새 PR을 엽니다. 제안은 `main`에서 다시 만들기 때문에 이전 제안의 병합되지 않은 내용은 이어받지 않으며, 더 오래된 실행은 열린 PR에 더 새로운 실행이 남긴 Commit을 덮어쓰지 않습니다(PR 본문만 바꾼 실행이나 PR이 이미 닫히거나 병합된 실행은 기억하지 않습니다). Force-push, PR 자동 종료(기존 중복 PR은 열린 채로 남음), Branch 삭제는 하지 않습니다.
 
+`publish-project-status.yml`은 `OPENFORGE_STATUS_TOKEN`을 third-party 빌드 코드와 분리합니다(#203). `cargo`를 실행하는 `build` 작업에는 Token이 없고, Patch와 상태 보고서만 1일 보관 Artifact로 넘깁니다. `publish` 작업은 `cargo`를 실행하지 않고, 같은 OpenForge Commit(`main`에 있어야 함)을 Checkout하며, `portfolio/projects.json`, `portfolio/dashboard.json`, 생성되는 `docs/portfolio-*.md` 3개, `wiki/`에 대한 Patch만(실행 권한이 없는 일반 파일. `wiki/` 아래는 ASCII 영문자·숫자·`-`로 된 이름의 `.md` 페이지만 허용하며 `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `SKILL.md`는 제외) 받아들이고, Token은 마지막 Step에만 전달합니다. 게시 스크립트는 재사용 Workflow 자체의 Commit(`job.workflow_sha`)에서 가져오므로 호출자의 pin이 Token을 받는 코드를 고정하며, 이 값이 전체 Commit SHA가 아니면 작업이 실패합니다. PR 본문 머리말은 Workflow Input으로 만들고, Artifact에서 온 상태 보고서는 `@` 멘션과 Issue 참조를 끊으며, 본문이 60000바이트를 넘으면 실행이 실패합니다. Artifact 내용은 여전히 권한 없는 코드가 만든 것이므로 병합 전에 상태 PR을 검토해야 합니다.
+
 ## Evidence Class
 
 - Unit / Stub / Mock

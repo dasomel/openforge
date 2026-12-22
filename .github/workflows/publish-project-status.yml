@@ -64,9 +64,13 @@ permissions:
   contents: read
 
 jobs:
-  publish:
+  # Runs third-party build code (cargo), so it never receives OPENFORGE_STATUS_TOKEN.
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      openforge_sha: ${{ steps.source.outputs.sha }}
+      artifact: ${{ steps.source.outputs.artifact }}
     steps:
       - name: Validate caller identity
         env:
@@ -84,12 +88,23 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: dasomel/openforge
+          ref: main
           path: openforge
-          token: ${{ secrets.OPENFORGE_STATUS_TOKEN }}
+          persist-credentials: false
           fetch-depth: 1
 
+      # Recorded before any third-party code runs. The artifact name is random so that two
+      # calls in one run, or the caller's own artifacts, never collide.
+      - name: Record source revision and artifact name
+        id: source
+        working-directory: openforge
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "artifact=openforge-status-result-$(python3 -c 'import uuid; print(uuid.uuid4().hex)')" >> "$GITHUB_OUTPUT"
+
       - name: Build verified status payload
-        id: payload
         env:
           PROJECT: ${{ inputs.project }}
           REPOSITORY: ${{ inputs.repository }}
@@ -177,10 +192,6 @@ jobs:
           Path('openforge/.project-status.json').write_text(
               json.dumps(payload, ensure_ascii=False, indent=2) + '\n', encoding='utf-8'
           )
-          output = Path(os.environ['GITHUB_OUTPUT'])
-          with output.open('a', encoding='utf-8') as handle:
-              handle.write(f'revision={revision}\n')
-              handle.write(f'evidence_workflow_url={workflow_url}\n')
           PY
 
       - name: Validate, apply, and regenerate portfolio state
@@ -204,33 +215,193 @@ jobs:
         shell: bash
         run: cargo run --locked -q -- ontology export
 
+      - name: Package generated result
+        working-directory: openforge
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/openforge-status"
+          mkdir -p "$out"
+          cp .status-report.md "$out/report.md"
+          git add -- \
+            portfolio/projects.json \
+            portfolio/dashboard.json \
+            docs/portfolio-dashboard.md \
+            docs/portfolio-architecture.md \
+            docs/portfolio-impact.md \
+            wiki
+          git diff --cached --binary --no-renames HEAD > "$out/status.patch"
+
+      - name: Upload generated result
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.source.outputs.artifact }}
+          path: ${{ runner.temp }}/openforge-status/
+          if-no-files-found: error
+          retention-days: 1
+
+  # Holds the token, so it runs no cargo, nothing from the artifact and nothing from the data
+  # checkout. Code comes from the reusable workflow's own commit, so a caller's pin fixes it.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout OpenForge
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: dasomel/openforge
+          ref: main
+          path: openforge
+          persist-credentials: false
+          fetch-depth: 0
+
+      # The SHA comes from a job that ran third-party code, and GitHub also serves fork
+      # commits by SHA, so accept only a commit that is on main.
+      - name: Check out the commit the status was built from
+        env:
+          OPENFORGE_SHA: ${{ needs.build.outputs.openforge_sha }}
+        working-directory: openforge
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$OPENFORGE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$OPENFORGE_SHA" origin/main
+          git checkout --quiet --detach "$OPENFORGE_SHA"
+
+      # An empty checkout ref silently means the default branch, so fail closed first.
+      - name: Require the workflow commit
+        env:
+          WORKFLOW_SHA: ${{ job.workflow_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$WORKFLOW_SHA" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "::error::job.workflow_sha is not a full commit SHA"
+            exit 1
+          }
+
+      - name: Checkout the publisher at the workflow commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: dasomel/openforge
+          ref: ${{ job.workflow_sha }}
+          path: publisher
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Download generated result
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.artifact }}
+          path: ${{ runner.temp }}/openforge-status
+
+      # The patch is applied to the index first; the worktree changes only after every
+      # entry is a regular non-executable file (or a deletion) in a published path.
+      - name: Apply untrusted status patch
+        env:
+          ARTIFACT_DIR: ${{ runner.temp }}/openforge-status
+        working-directory: openforge
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in status.patch report.md; do
+            file="$ARTIFACT_DIR/$name"
+            if [ -L "$file" ] || [ ! -f "$file" ]; then
+              echo "::error::artifact file $name is missing or not a regular file"
+              exit 1
+            fi
+          done
+          patch="$ARTIFACT_DIR/status.patch"
+          if [ ! -s "$patch" ]; then
+            echo 'No generated change.'
+            exit 0
+          fi
+          git apply --cached --whitespace=nowarn "$patch"
+          git diff --cached --raw --no-renames -z HEAD | python3 -I -c '
+          import re
+          import sys
+
+          FILES = {
+              b"portfolio/projects.json",
+              b"portfolio/dashboard.json",
+              b"docs/portfolio-dashboard.md",
+              b"docs/portfolio-architecture.md",
+              b"docs/portfolio-impact.md",
+          }
+          fields = sys.stdin.buffer.read().split(b"\0")[:-1]
+          for meta, path in zip(fields[::2], fields[1::2]):
+              old, new = meta.lstrip(b":").split()[:2]
+              parts = path.split(b"/")
+              # Under wiki/ only Markdown pages with plain ASCII names, so no dot names
+              # (.gitattributes, CLAUDE.local.md) and no agent instruction files.
+              wiki = re.fullmatch(rb"wiki/(?:[A-Za-z0-9-]+/)*[A-Za-z0-9-]+\.md", path) and not any(
+                  p.lower() in (b"claude.md", b"agents.md", b"gemini.md", b"skill.md") for p in parts)
+              if not (path in FILES or wiki) or {old, new} - {b"000000", b"100644"}:
+                  sys.exit(f"::error::patch may not change {path!r} (mode {old!r} -> {new!r})")
+          '
+          git reset --quiet
+          git apply --index --whitespace=nowarn "$patch"
+
+      # The header comes from the workflow inputs; only the status report comes from the
+      # artifact. Breaking "@" and issue references there stops mentions and closing keywords.
+      - name: Compose pull request body
+        env:
+          SOURCE_REPOSITORY: ${{ inputs.repository }}
+          REVISION_OVERRIDE: ${{ inputs.revision }}
+          WORKFLOW_URL_OVERRIDE: ${{ inputs.evidence_workflow_url }}
+          CALLER_REVISION: ${{ github.sha }}
+          CALLER_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ARTIFACT_DIR: ${{ runner.temp }}/openforge-status
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import os
+          import re
+          import sys
+          from pathlib import Path
+
+          env = os.environ
+          revision = env['REVISION_OVERRIDE'].strip() or env['CALLER_REVISION']
+          url = env['WORKFLOW_URL_OVERRIDE'].strip() or env['CALLER_RUN_URL']
+          report = Path(env['ARTIFACT_DIR'], 'report.md').read_bytes().decode('utf-8', 'replace')
+          # Control characters vanish when rendered and could hide a reference from the rules below.
+          report = re.sub(r'[\x00-\x08\x0b-\x1f\x7f]', '', report)
+          # No raw HTML or entities, which could spell "@" or "#" once rendered.
+          report = report.replace('&', '&amp;').replace('<', '&lt;')
+          report = re.sub(r'(?i)(@|#(?=\d)|GH-(?=\d)|/(?=\d))', '\\1\u200b', report)
+          body = (
+              f"Automated portfolio status proposal from `{env['SOURCE_REPOSITORY']}` "
+              f"at verified revision `{revision}`.\n\n"
+              f"Verification evidence: {url}\n\n"
+              "OpenForge CI independently validates registry integrity and generated-output freshness; "
+              "merge remains the official portfolio state transition.\n\n" + report
+          ).encode('utf-8')
+          if len(body) > 60000:
+              sys.exit(f'::error::pull request body is {len(body)} bytes; the limit is 60000')
+          Path(env['RUNNER_TEMP'], 'openforge-pr-body.md').write_bytes(body)
+          PY
+
       # One open PR per project: an existing automation PR is updated in place (#203).
       - name: Publish reviewable portfolio status PR
         env:
           GH_TOKEN: ${{ secrets.OPENFORGE_STATUS_TOKEN }}
           PROJECT: ${{ inputs.project }}
-          REVISION: ${{ steps.payload.outputs.revision }}
-          EVIDENCE_WORKFLOW_URL: ${{ steps.payload.outputs.evidence_workflow_url }}
-          SOURCE_REPOSITORY: ${{ inputs.repository }}
         working-directory: openforge
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "openforge-status-bot"
           git config user.email "openforge-status-bot@users.noreply.github.com"
-          {
-            printf "Automated portfolio status proposal from \`%s\` at verified revision \`%s\`.\n\n" "$SOURCE_REPOSITORY" "$REVISION"
-            printf "Verification evidence: %s\n\n" "$EVIDENCE_WORKFLOW_URL"
-            printf "OpenForge CI independently validates registry integrity and generated-output freshness; merge remains the official portfolio state transition.\n\n"
-            cat .status-report.md
-          } > .pr-body.md
-          python3 scripts/publish-automation-pr.py \
+          PUSH_REMOTE="https://x-access-token:${GH_TOKEN}@github.com/dasomel/openforge.git" \
+          python3 -I "$GITHUB_WORKSPACE/publisher/scripts/publish-automation-pr.py" \
             --repo dasomel/openforge \
             --prefix "portfolio-status/${PROJECT}" \
             --suffix "$GITHUB_RUN_ID" \
             --title "chore(portfolio): update ${PROJECT} development status" \
             --message "chore(portfolio): update ${PROJECT} development status" \
-            --body-file .pr-body.md \
+            --body-file "$RUNNER_TEMP/openforge-pr-body.md" \
             -- \
             portfolio/projects.json \
             portfolio/dashboard.json \

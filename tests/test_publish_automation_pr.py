@@ -37,6 +37,27 @@ if verb == "list":
 
 
 class PublishAutomationPrTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        """Seed the remote and a clone of it once; each test works on its own copy."""
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.template = Path(tmp.name)
+        env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+
+        def git(*args):
+            subprocess.run(["git", *args], cwd=cls.template, env=env, check=True, capture_output=True)
+
+        git("init", "-q", "--bare", "-b", "main", "origin.git")
+        git("clone", "-q", (cls.template / "origin.git").as_uri(), "seed")
+        git("-C", "seed", "config", "user.name", "test")
+        git("-C", "seed", "config", "user.email", "human@example.com")
+        for name, content in (("status.txt", "v0\n"), ("other.txt", "o0\n")):
+            (cls.template / "seed" / name).write_text(content)
+            git("-C", "seed", "add", name)
+            git("-C", "seed", "commit", "-q", "-m", f"write {name}")
+        git("-C", "seed", "push", "-q", "origin", "HEAD:main")
+
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -57,10 +78,10 @@ class PublishAutomationPrTests(unittest.TestCase):
         self.env.pop("PUSH_REMOTE", None)
         self.prs([])
         self.origin = self.tmp / "origin.git"
-        self.git(self.tmp, "init", "-q", "--bare", "-b", "main", str(self.origin))
-        self.seed = self.clone("seed", shallow=False, email="human@example.com")
-        self.advance_main("status.txt", "v0\n")
-        self.advance_main("other.txt", "o0\n")
+        self.seed = self.tmp / "seed"
+        shutil.copytree(self.template / "origin.git", self.origin)
+        shutil.copytree(self.template / "seed", self.seed)
+        self.git(self.seed, "remote", "set-url", "origin", self.origin.as_uri())
         self.runs = 0
 
     def git(self, cwd, *args):

@@ -4,6 +4,7 @@ All notable changes to the project will be documented here.
 
 ## [Unreleased]
 
+- Security: `publish-project-status.yml` no longer exposes `OPENFORGE_STATUS_TOKEN` to third-party build code. `cargo` runs in a tokenless `build` job; a separate `publish` job applies its patch to the published paths only, runs the publisher script from the workflow's own commit and passes the token to the final step; the PR body neutralises mentions and issue references from the build and is capped at 60000 bytes. Inputs, secrets and permissions are unchanged; callers pinned to an older SHA stay exposed until they bump the pin (#203).
 - Add bilingual, non-enforced Engineering Judgment guidance (nine principles, evidence additions, orchestrator guidance) distilled from pstack (MIT, Lauren Tan), with no measured effect yet.
 - `publish-project-status.yml` and `refresh-agent-audit.yml` update the open automation PR instead of opening a new one on every run (`scripts/publish-automation-pr.py`, fast-forward only; PRs with non-bot commits are left alone). Callers pinned to an older SHA keep the old behaviour until they bump the pin (#203).
 - Skill catalog: a `verified`/`stable` entry now needs valid evidence content (the `audit-agent-skills.py` rule) in `--verify-remote` and in online `skill-install.py` plan/install/update/snapshot; CI runs `--verify-remote` on every push to `main` and on pull requests that change the catalog, its schema, the validator or the auditor. Offline snapshot installs rely on that catalog review and say so (#167).
