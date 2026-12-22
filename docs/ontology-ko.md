@@ -208,6 +208,15 @@ inverse가 자기 자신인데 `symmetric`이 아닌 유형은 경고(`self-inve
 
 모든 개념과 용어는 `certification: {status, by, date, note}`를 가집니다. 모두 `proposed`와 `by: null`로 시작합니다. 유지보수자만 검토된 풀 리퀘스트에서 `certified`로 바꿀 수 있으며, AI 작업은 어떤 것도 certified로 표시하지 않습니다. 검증기는 상태별 개수를 보고하고 `proposed`로는 실패하지 않습니다. 다만 `by`와 `date` 없는 `certified`는 실패합니다. 여기서 인증은 소프트웨어 검증이 아니라 의미 검토를 뜻합니다.
 
+`scripts/ontology/certify_terms.py`는 항목을 검토한 유지보수자 대신 입력만 해 주며, 커밋이나 풀 리퀘스트는 만들지 않습니다. `--by <login>`이 필수이고(기본값 없음, 봇·AI 이름은 거부), `--date`(기본 오늘)를 받습니다. 보류 목록(예약 관계 유형 4개, `relations.json`과 `relationship-type` 어휘에 각각)과 `--hold SOURCE/ID`로 준 항목은 `proposed`로 두고, 이미 인증된 항목은 건너뛰며, 대상 개수가 `--expect`(기본 147, 2026-12 검토 목록)와 같을 때만 씁니다. `--dry-run`은 목록만 출력합니다. 실행 뒤 `cargo run --locked -q -- ontology export`를 돌리고 풀 리퀘스트를 엽니다.
+
+```sh
+python3 scripts/ontology/certify_terms.py --by <login> --dry-run
+python3 scripts/ontology/certify_terms.py --by <login>
+cargo run --locked -q -- ontology export
+cargo run --locked -q -- ontology validate
+```
+
 ## 용어 추가 방법
 
 1. 값이 실제로 존재하는지 확인합니다. 레지스트리 파일에 있거나, 같은 풀 리퀘스트에서 레지스트리를 변경해야 합니다.
