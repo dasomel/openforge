@@ -31,8 +31,8 @@
 ### 신뢰 gate
 
 - Revoke된 항목은 install, update, snapshot, rollback 모두 항상 거부되며 override가 없습니다.
-- 참고용 평가를 통과하지 못한 항목(maturity `draft`/`deprecated`, evidence 없음)은 `--allow-untrusted` 없이는 거부됩니다. 허용하면 lock에 `trusted: false`와 사유가 기록되고 `verify`는 계속 `UNTRUSTED`를 보고합니다. `trusted: true`는 평가를 통과하고, 가져올 때 digest가 일치하며, pin된 commit의 evidence가 [remote evidence 검사](skill-catalog-ko.md#검증)를 통과한 경우에만 기록됩니다. 도구 안에는 기록을 trusted로 올리는 경로가 없고, `verify`는 lock을 믿지 않고 catalog로 trust를 다시 계산합니다.
-- `plan`, `install`, `update`, `snapshot`은 이 evidence를 읽습니다. 없거나 유효하지 않거나 읽을 수 없으면 `--allow-untrusted`(`trusted: false`로 기록) 없이는 거부합니다. Snapshot에는 evidence가 없으므로 `--from-snapshot`을 쓰는 `plan`, `install`, `update`는 신뢰를 확인할 수 없습니다. `--allow-untrusted`가 필요하고 `trusted: false`로 기록합니다. `rollback`과 `verify`는 evidence를 다시 읽지 않고 설치 시점에 기록한 판단에 의존하며, 이 검사 이전에 기록된 항목은 evidence를 검사하지 않은 것입니다.
+- 참고용 평가를 통과하지 못한 항목(maturity `draft`/`deprecated`, evidence 없음)은 `--allow-untrusted` 없이는 거부됩니다. 허용하면 lock에 `trusted: false`와 사유가 기록되고 `verify`는 계속 `UNTRUSTED`를 보고합니다. `trusted: true`는 평가를 통과하고, 가져올 때 digest가 일치하며, online 출처에서는 pin된 commit의 evidence가 [remote evidence 검사](skill-catalog-ko.md#검증)를 통과한 경우에만 기록됩니다. 도구 안에는 기록을 trusted로 올리는 경로가 없고, `verify`는 lock을 믿지 않고 catalog로 trust를 다시 계산합니다.
+- Online에서 `plan`, `install`, `update`, `snapshot`은 이 evidence를 읽습니다. 없거나 유효하지 않거나 읽을 수 없으면 `--allow-untrusted`(`trusted: false`로 기록) 없이는 거부합니다. Snapshot에는 evidence가 없으므로 `--from-snapshot`을 쓰는 `plan`, `install`, `update`는 다시 검사하지 않고 그 사실을 출력합니다. 신뢰는 로컬 catalog의 리뷰에 의존하며, 이 repository는 [CI remote 검사](skill-catalog-ko.md#검증)로 이를 강제합니다. 다른 `--catalog`를 쓰면 자체 `--verify-remote` gate가 필요합니다. `rollback`과 `verify`는 evidence를 다시 읽지 않고 설치 시점에 기록한 판단에 의존하며, 이 검사 이전에 기록된 항목은 evidence를 검사하지 않은 것입니다.
 - 업데이트는 암묵적으로 일어나지 않으며, revoke 단위는 catalog 항목(`id`)입니다. Revoke된 항목은 그 id의 모든 commit을 막습니다.
 
 ### 권한 공개

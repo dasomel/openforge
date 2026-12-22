@@ -4,6 +4,7 @@ All notable changes to the project will be documented here.
 
 ## [Unreleased]
 
+- Skill catalog: a `verified`/`stable` entry now needs valid evidence content (the `audit-agent-skills.py` rule) in `--verify-remote` and in online `skill-install.py` plan/install/update/snapshot; CI runs `--verify-remote` when the catalog, the validator or the auditor changes. Offline snapshot installs rely on that catalog review and say so (#167).
 - Add `scripts/ontology/certify_terms.py`: a maintainer runs it to mark reviewed ontology entries certified (`--by` required, hold list for the reserved relationship types, `--expect` count guard, `--dry-run`); it never commits. The registry tests now accept certified entries that name who and when, instead of requiring every entry to stay proposed.
 - `AGENTS.md` (imported by `CLAUDE.md`) now points agents to `wiki/index.md` first for portfolio questions, and says facts blocks are changed through the JSON and `ontology export`, not by hand.
 - Add `scripts/ontology/check_wiki_freshness.py`: dates wiki narrative and facts blocks from the first-parent git history and warns when a draft narrative waits more than 14 days, when the facts change after a reviewed narrative, or when a reviewed narrative is unchanged for 180 days (D45). The `portfolio-validation` CI job checks out the full history and runs it warn-only.

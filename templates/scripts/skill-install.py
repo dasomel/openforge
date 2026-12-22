@@ -120,17 +120,18 @@ def check_evidence(source: "Source", entry: dict, trusted: bool, reason: str, al
     if not trusted:
         return trusted, reason
     if source.trees is not None:
-        problem = "evidence cannot be checked from a snapshot (the format does not carry it)"
-    else:
-        try:
-            raw = source.fetcher.read_file(entry["repository"], entry["commit"], entry["evidence"])
-            problems = ["evidence not found at the pinned commit"] if raw is None else \
-                V.evidence_errors(raw, skill_name(entry), entry["version"], entry["maturity"])
-        except Exception as exc:  # fetcher output is untrusted; any failure leaves the evidence unverified
-            problems = [f"evidence fetch failed: {exc}"]
-        if not problems:
-            return trusted, reason
-        problem = "; ".join(problems)
+        # A snapshot carries no evidence; the pin is immutable and the local catalog's review is the gate.
+        say("Evidence content was not re-checked offline; trust relies on the review of the local catalog.")
+        return trusted, reason
+    try:
+        raw = source.fetcher.read_file(entry["repository"], entry["commit"], entry["evidence"])
+        problems = ["evidence not found at the pinned commit"] if raw is None else \
+            V.evidence_errors(raw, skill_name(entry), entry["version"], entry["maturity"])
+    except Exception as exc:  # fetcher output is untrusted; any failure leaves the evidence unverified
+        problems = [f"evidence fetch failed: {exc}"]
+    if not problems:
+        return trusted, reason
+    problem = "; ".join(problems)
     if not allow_untrusted:
         raise Refused(f"{entry['id']}: not trusted ({problem}); --allow-untrusted installs it recorded as trusted: false")
     return False, problem

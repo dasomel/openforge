@@ -258,3 +258,32 @@ jobs:
         run: |
           set -euo pipefail
           python3 templates/scripts/validate-skill-catalog.py
+
+      # Offline installs rely on this review gate: the evidence content at each pinned commit is
+      # checked here when the catalog or the rules change (docs/skill-distribution.md).
+      - name: Validate skill catalog (remote digests and evidence)
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            ref="$BASE_REF"; base="origin/$BASE_REF"; head=HEAD
+          else
+            ref="$BEFORE_SHA"; base="$BEFORE_SHA"; head="$GITHUB_SHA"
+          fi
+          if [ "$ref" = "0000000000000000000000000000000000000000" ] \
+            || ! git fetch --no-tags origin "$ref"; then
+            echo "No usable previous commit; running remote check unconditionally"
+            base=""
+          fi
+          if [ -n "$base" ] && git diff --quiet "$base" "$head" -- portfolio/skill-catalog.json \
+            templates/scripts/validate-skill-catalog.py templates/scripts/audit-agent-skills.py; then
+            echo "Skill catalog and its rules unchanged; skipping remote check"
+            exit 0
+          fi
+          python3 templates/scripts/validate-skill-catalog.py --verify-remote

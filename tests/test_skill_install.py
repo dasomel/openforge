@@ -635,17 +635,6 @@ class EvidenceGate(Base):
         self.assertIn("evidence", err)
         self.assertFalse(out.exists())
 
-    def test_snapshot_is_never_installed_as_trusted(self):
-        self.write_catalog(make_entry(FILES_A, COMMIT_A))
-        snap = self.tmp / "snap"
-        self.assertEqual(self.run_cli("snapshot", "--id", ID, "--out", str(snap))[0], 0)
-        for command in (["plan", "--id", ID], ["install", "--id", ID, "--yes"]):
-            before = state(self.target)
-            rc, out, err = self.run_cli(*command, "--from-snapshot", str(snap), fetcher=Raising())
-            self.assertEqual(rc, 1, out)
-            self.assertIn("evidence", err)
-            self.assertEqual(state(self.target), before)
-
 
 class Ac007Snapshot(Base):
     def make_snapshot(self, as_tar=False, ids=(ID,), fetcher=None):
@@ -665,14 +654,14 @@ class Ac007Snapshot(Base):
                 snap = self.make_snapshot(as_tar)
                 target = self.tmp / f"t{as_tar}"
                 target.mkdir()
-                rc, out, err = self.run_cli("install", "--id", ID, "--yes", "--from-snapshot", str(snap), "--allow-untrusted", fetcher=Raising(), target=target)
+                rc, out, err = self.run_cli("install", "--id", ID, "--yes", "--from-snapshot", str(snap), fetcher=Raising(), target=target)
                 self.assertEqual(rc, 0, out + err)
                 base = target / ".agents/skills/demo-task"
                 tree = {str(p.relative_to(base)): (bool(p.stat().st_mode & 0o111), p.read_bytes()) for p in base.rglob("*") if p.is_file()}
                 self.assertEqual(validator.tree_digest(tree), validator.tree_digest(FILES_A))
                 rec = json.loads((target / ".agents/skills.lock.json").read_text())["skills"]["demo-task"]
-                self.assertEqual((rec["commit"], rec["trusted"]), (COMMIT_A, False))
-                self.assertIn("snapshot", rec["trust_reason"])
+                self.assertEqual((rec["commit"], rec["trusted"]), (COMMIT_A, True))
+                self.assertIn("evidence content was not re-checked offline", out.lower())
                 self.assertIn("integrity", out.lower())
                 self.assertIn("not authenticated", out.lower())
 
@@ -787,10 +776,11 @@ class Ac007Snapshot(Base):
         self.write_catalog(make_entry(FILES_B, COMMIT_B))
         snap = self.tmp / "snapB"
         self.assertEqual(self.run_cli("snapshot", "--id", ID, "--out", str(snap))[0], 0)
-        rc, out, err = self.run_cli("update", "--id", ID, "--approve-commit", COMMIT_B, "--from-snapshot", str(snap), "--allow-untrusted", fetcher=Raising())
+        rc, out, err = self.run_cli("update", "--id", ID, "--approve-commit", COMMIT_B, "--from-snapshot", str(snap), fetcher=Raising())
         self.assertEqual(rc, 0, out + err)
         self.assertEqual(validator.tree_digest(self.disk_tree()), validator.tree_digest(FILES_B))
-        self.assertIs(self.lock()["skills"]["demo-task"]["trusted"], False)
+        self.assertIs(self.lock()["skills"]["demo-task"]["trusted"], True)
+        self.assertIn("evidence content was not re-checked offline", out.lower())
 
     def test_raising_fetcher_proves_online_path_would_fail(self):
         self.write_catalog(make_entry(FILES_A, COMMIT_A))
@@ -877,9 +867,9 @@ class SecurityReviewFixes(Base):
     def test_matching_snapshot_with_local_default_catalog_installs(self):
         snap = self.snapshot_from(make_entry(FILES_A, COMMIT_A), FILES_A)
         self.write_catalog(make_entry(FILES_A, COMMIT_A))
-        rc, out, err = self.run_default_catalog("install", "--id", ID, "--yes", "--from-snapshot", str(snap), "--allow-untrusted")
+        rc, out, err = self.run_default_catalog("install", "--id", ID, "--yes", "--from-snapshot", str(snap))
         self.assertEqual(rc, 0, out + err)
-        self.assertIs(self.lock()["skills"]["demo-task"]["trusted"], False)
+        self.assertIs(self.lock()["skills"]["demo-task"]["trusted"], True)
 
     # finding 2 (LOW)
     def test_rollback_does_not_claim_trust_and_verify_reports_unpinned(self):
