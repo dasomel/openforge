@@ -142,6 +142,8 @@ maintainer/allowed automation merges
 
 A downstream workflow should not silently rewrite `main` in OpenForge.
 
+`publish-project-status.yml` and `refresh-agent-audit.yml` keep one open automation PR per project (or per audit refresh): a later run updates the newest one with a fast-forward commit and a new body, and opens a new PR when none is open or the branch carries commits not made by the bot. They never force-push, close PRs or delete branches.
+
 ## Evidence classes
 
 Portfolio state distinguishes the same evidence classes used by OpenForge engineering standards:
