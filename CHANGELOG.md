@@ -4,6 +4,7 @@ All notable changes to the project will be documented here.
 
 ## [Unreleased]
 
+- Security: `publish-project-status.yml` gives the `build` job no Actions cache access (`cache-mode: none`), so third-party build code cannot poison the calling repository's caches; a new token-free `resolve` job picks the OpenForge commit and artifact name before that code runs, and `publish` downloads the artifact before any checkout. Inputs, secrets, permissions and the published result are unchanged; callers get this when they bump the pin (#203).
 - Register `oss-agent-toolkit` (Developer Tooling, `developer-tool`): registry, maintenance and version-matrix entries, a proposed `standardizes` edge from OpenForge and an implemented `consumes` edge for its read-only MCP server. No vocabulary change; dashboard and wiki are regenerated.
 - Security: `publish-project-status.yml` no longer exposes `OPENFORGE_STATUS_TOKEN` to third-party build code. `cargo` runs in a tokenless `build` job; a separate `publish` job applies its patch to the published paths only, runs the publisher script from the workflow's own commit and passes the token to the final step; the PR body neutralises mentions and issue references from the build and is capped at 60000 bytes. Inputs, secrets and permissions are unchanged; callers pinned to an older SHA stay exposed until they bump the pin (#203).
 - Add bilingual, non-enforced Engineering Judgment guidance (nine principles, evidence additions, orchestrator guidance) distilled from pstack (MIT, Lauren Tan), with no measured effect yet.

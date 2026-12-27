@@ -1,6 +1,8 @@
 """Token isolation checks for .github/workflows/publish-project-status.yml (#203).
 
-`build` runs third-party build code (cargo) and never sees OPENFORGE_STATUS_TOKEN.
+`build` runs third-party build code (cargo): it never sees OPENFORGE_STATUS_TOKEN, has no Actions
+cache access, and decides nothing for `publish` beyond the artifact content. `resolve` picks the
+OpenForge commit and artifact name before it runs.
 `publish` treats the build artifact as untrusted data and executes code only from the
 reusable workflow's own commit (`job.workflow_sha`), never from the data checkout. The `run:` blocks below are
 executed as written, against temporary repositories, a local bare remote and a stub `gh`.
@@ -62,13 +64,47 @@ class StructureTests(unittest.TestCase):
         cls.jobs = jobs(WORKFLOW.read_text(encoding="utf-8"))
 
     def test_build_has_no_secret_and_publish_has_no_cargo(self):
-        self.assertEqual(["build", "publish"], list(self.jobs))
+        self.assertEqual(["resolve", "build", "publish"], list(self.jobs))
         self.assertNotIn("secrets", code(self.jobs["build"]))
         self.assertNotIn("OPENFORGE_STATUS_TOKEN", code(self.jobs["build"]))
         self.assertIn("cargo run --locked", self.jobs["build"])
         for word in ("cargo", "rust-toolchain", "generate-portfolio"):
             self.assertNotIn(word, code(self.jobs["publish"]))
-        self.assertIn("    needs: build\n", self.jobs["publish"])
+        self.assertIn("    needs: resolve\n", self.jobs["build"])
+        self.assertIn("    needs: [resolve, build]\n", self.jobs["publish"])
+
+    def test_the_job_that_runs_third_party_code_has_no_cache_access(self):
+        running = [job for job in self.jobs.values() if "cargo " in code(job)]
+        self.assertEqual([self.jobs["build"]], running)
+        self.assertIn("\n    cache-mode: none\n", "\n" + running[0])
+
+    def test_resolve_runs_before_any_third_party_code(self):
+        resolve = code(self.jobs["resolve"])
+        self.assertNotIn("needs", resolve)
+        self.assertNotIn("secrets", resolve)
+        for word in ("cargo", "rust-toolchain", "templates/", "scripts/"):
+            self.assertNotIn(word, resolve)
+        self.assertEqual(["actions/checkout"], [u.split("@")[0] for u in re.findall(r"uses: (\S+)", resolve)])
+        self.assertTrue(steps(self.jobs["resolve"])[0].startswith("      - name: Validate caller identity\n"))
+        self.assertIn("openforge_sha: ${{ steps.source.outputs.sha }}\n", resolve)
+        self.assertIn("artifact: ${{ steps.source.outputs.artifact }}\n", resolve)
+
+    def test_build_decides_only_the_artifact_content(self):
+        self.assertNotIn("outputs:", code(self.jobs["build"]).split("    steps:\n")[0])
+        for name in ("build", "publish"):
+            job = code(self.jobs[name])
+            for use in re.findall(r"\bneeds\b(?!:)[^ }\n]*", job):
+                self.assertRegex(use, r"^needs\.resolve\.outputs\.(openforge_sha|artifact)$", name)
+            data = next(s for s in steps(self.jobs[name]) if "path: openforge\n" in s)
+            self.assertIn("ref: ${{ needs.resolve.outputs.openforge_sha }}\n", data)
+            transfer = next(s for s in steps(self.jobs[name]) if "-artifact@" in s)
+            self.assertIn("name: ${{ needs.resolve.outputs.artifact }}\n", transfer)
+
+    def test_artifact_is_downloaded_before_the_publisher_checkout(self):
+        publish = steps(self.jobs["publish"])
+        download = next(i for i, s in enumerate(publish) if "actions/download-artifact@" in s)
+        tooling = next(i for i, s in enumerate(publish) if "path: publisher\n" in s)
+        self.assertLess(download, tooling)
 
     def test_only_the_final_publish_step_gets_the_token(self):
         # The declaration under workflow_call and the single use: nothing else may name the
@@ -105,7 +141,6 @@ class StructureTests(unittest.TestCase):
                 self.assertRegex(ref, r"@[0-9a-f]{40}$")
 
     def test_artifact_is_unique_short_lived_and_downloaded_outside_the_checkout(self):
-        self.assertIn("name: ${{ steps.source.outputs.artifact }}", self.jobs["build"])
         self.assertIn("retention-days: 1\n", self.jobs["build"])
         self.assertIn("path: ${{ runner.temp }}/openforge-status\n", self.jobs["publish"])
 
@@ -163,10 +198,10 @@ class RunBlockTests(unittest.TestCase):
         self.assertEqual(0, result.returncode, f"git {args}: {result.stderr}")
         return result.stdout.strip()
 
-    def clone(self):
+    def clone(self, *options):
         self.count += 1
         path = self.tmp / f"run{self.count}"
-        self.git(self.tmp, "clone", "-q", str(self.origin), str(path))
+        self.git(self.tmp, "clone", "-q", *options, self.origin.as_uri(), str(path))
         return path
 
     def prs(self, entries):
@@ -202,7 +237,7 @@ class RunBlockTests(unittest.TestCase):
         return temp, result
 
     def apply(self, artifact):
-        work = self.clone()
+        work = self.clone("--depth", "1")
         return work, self.step("publish", "Apply untrusted status patch", work, ARTIFACT_DIR=str(artifact))
 
     def publish(self, content, run_id):
@@ -396,24 +431,20 @@ class RunBlockTests(unittest.TestCase):
             self.assertNotEqual(0, result.returncode)
             self.assertIsNone(body)
 
-    def test_checks_out_only_a_commit_on_main(self):
-        first = self.git(self.seed, "rev-parse", "HEAD")
-        (self.seed / "other.txt").write_text("later\n")
-        self.git(self.seed, "add", ".")
-        self.git(self.seed, "commit", "-q", "-m", "later")
-        self.git(self.seed, "push", "-q", "origin", "HEAD:main")
-        self.git(self.seed, "commit", "-q", "--allow-empty", "-m", "not on main")
-        foreign = self.git(self.seed, "rev-parse", "HEAD")
-        self.git(self.seed, "push", "-q", "origin", "HEAD:refs/heads/elsewhere")
-        name = "Check out the commit the status was built from"
-
+    def test_resolve_outputs_are_never_empty(self):
+        # An empty checkout ref or artifact name silently means "default", so fail instead.
+        name = "Record source revision and artifact name"
+        output = self.tmp / "output"
         work = self.clone()
-        self.assert_ok(self.step("publish", name, work, OPENFORGE_SHA=first))
-        self.assertEqual(first, self.git(work, "rev-parse", "HEAD"))
-        for sha in (foreign, "", "main", "-f"):
-            with self.subTest(sha=sha):
-                work = self.clone()
-                self.assertNotEqual(0, self.step("publish", name, work, OPENFORGE_SHA=sha).returncode)
+        self.assert_ok(self.step("resolve", name, work, GITHUB_OUTPUT=str(output)))
+        sha = self.git(work, "rev-parse", "HEAD")
+        self.assertRegex(output.read_text(), rf"\Asha={sha}\nartifact=openforge-status-result-[0-9a-f]{{32}}\n\Z")
+        output.write_text("")
+        empty = self.tmp / "not-a-checkout"
+        empty.mkdir()
+        result = self.step("resolve", name, empty, GITHUB_OUTPUT=str(output), GIT_CEILING_DIRECTORIES=str(self.tmp))
+        self.assertNotEqual(0, result.returncode)
+        self.assertEqual("", output.read_text())
 
 
 if __name__ == "__main__":
