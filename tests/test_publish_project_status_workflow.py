@@ -100,11 +100,12 @@ class StructureTests(unittest.TestCase):
             transfer = next(s for s in steps(self.jobs[name]) if "-artifact@" in s)
             self.assertIn("name: ${{ needs.resolve.outputs.artifact }}\n", transfer)
 
-    def test_artifact_is_downloaded_before_the_publisher_checkout(self):
-        publish = steps(self.jobs["publish"])
-        download = next(i for i, s in enumerate(publish) if "actions/download-artifact@" in s)
-        tooling = next(i for i, s in enumerate(publish) if "path: publisher\n" in s)
-        self.assertLess(download, tooling)
+    def test_artifact_is_downloaded_before_any_checkout(self):
+        self.assertIn("actions/download-artifact@", steps(self.jobs["publish"])[0])
+
+    def test_publish_is_skipped_when_an_earlier_job_fails(self):
+        # A job-level condition such as always() would publish what a failed build left behind.
+        self.assertNotRegex(self.jobs["publish"], r"(?m)^    if:")
 
     def test_only_the_final_publish_step_gets_the_token(self):
         # The declaration under workflow_call and the single use: nothing else may name the
