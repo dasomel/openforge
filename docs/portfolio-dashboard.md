@@ -4,13 +4,13 @@
 
 ## Portfolio pulse
 
-- Projects: **13**
+- Projects: **14**
 - Engineering metrics: **35**
 - OpenForge standard maturity: **96.9%**
 - Portfolio adoption: **61.6%**
 - Adoption target: **70.0%**
 - ADRs: **16**
-- Active projects: **11**
+- Active projects: **12**
 
 ## Development board
 
@@ -29,6 +29,7 @@
 | [CKA Lab](https://github.com/dasomel/cka-lab) | `lab` | **maintenance** | — | kubernetes, education, lab | — | — |
 | [dasomel.github.io](https://github.com/dasomel/dasomel.github.io) | `presentation` | **active** | — | documentation, community, portfolio | — | — |
 | [Kairos](https://github.com/dasomel/kairos) | `independent-adopter` | **maintenance** | — | automation | — | — |
+| [OSS Agent Toolkit](https://github.com/dasomel/oss-agent-toolkit) | `developer-tool` | **active** | — | developer-experience, portfolio | — | — |
 
 ## Capability verification
 

@@ -37,8 +37,10 @@ Asserted in `portfolio/relationships.json`:
 - [openforge](openforge.md) **standardizes** [egovframe-launcher](egovframe-launcher.md) (impact low, implemented): developer-tool standards
 - [openforge](openforge.md) **standardizes** [siqoq](siqoq.md) (impact low, proposed): engineering and Agent Skills standards
 - [openforge](openforge.md) **standardizes** [dasomel-github-io](dasomel-github-io.md) (impact low, proposed): documentation and presentation
+- [openforge](openforge.md) **standardizes** [oss-agent-toolkit](oss-agent-toolkit.md) (impact low, proposed): engineering standards
 - [narwhal](narwhal.md) **reference-implementation** [openforge](openforge.md) (impact high, proposed): platform, security and agent execution patterns
 - [dasomel-github-io](dasomel-github-io.md) **consumes** [openforge](openforge.md) (impact low, proposed): portfolio documentation and infographic outputs
+- [oss-agent-toolkit](oss-agent-toolkit.md) **consumes** [openforge](openforge.md) (impact medium, implemented): read-only portfolio registry data through the MCP server
 
 Derived from relation inverses (not stored):
 
@@ -53,6 +55,8 @@ Derived from relation inverses (not stored):
 - [nfs-quota-agent](nfs-quota-agent.md) **standardized-by** [openforge](openforge.md) (impact medium, derived via `standardizes` from `openforge->nfs-quota-agent:standardizes`)
 - [openforge](openforge.md) **provides** [dasomel-github-io](dasomel-github-io.md) (impact low, derived via `consumes` from `dasomel-github-io->openforge:consumes`)
 - [openforge](openforge.md) **has-reference-implementation** [narwhal](narwhal.md) (impact high, derived via `reference-implementation` from `narwhal->openforge:reference-implementation`)
+- [openforge](openforge.md) **provides** [oss-agent-toolkit](oss-agent-toolkit.md) (impact medium, derived via `consumes` from `oss-agent-toolkit->openforge:consumes`)
+- [oss-agent-toolkit](oss-agent-toolkit.md) **standardized-by** [openforge](openforge.md) (impact low, derived via `standardizes` from `openforge->oss-agent-toolkit:standardizes`)
 - [siqoq](siqoq.md) **standardized-by** [openforge](openforge.md) (impact low, derived via `standardizes` from `openforge->siqoq:standardizes`)
 
 ### Impact
@@ -66,6 +70,7 @@ A change in `openforge` can reach these projects (`openforge ontology impact ope
 - [kube-ready-box](kube-ready-box.md): medium impact, 1 hop: `openforge -[standardizes:medium]-> kube-ready-box`
 - [ldapium](ldapium.md): medium impact, 1 hop: `openforge -[standardizes:medium]-> ldapium`
 - [nfs-quota-agent](nfs-quota-agent.md): medium impact, 1 hop: `openforge -[standardizes:medium]-> nfs-quota-agent`
+- [oss-agent-toolkit](oss-agent-toolkit.md): medium impact, 1 hop: `openforge -[consumes:medium*]-> oss-agent-toolkit`
 - [dasomel-github-io](dasomel-github-io.md): low impact, 1 hop: `openforge -[consumes:low*]-> dasomel-github-io`
 - [egovframe-launcher](egovframe-launcher.md): low impact, 1 hop: `openforge -[standardizes:low]-> egovframe-launcher`
 - [siqoq](siqoq.md): low impact, 1 hop: `openforge -[standardizes:low]-> siqoq`
@@ -89,7 +94,7 @@ OpenForge is the portfolio's engineering foundation: shared standards, reusable 
 
 ### Place in the portfolio
 
-OpenForge owns the portfolio-engineering-governance capability and consumes none (facts block above). It standardizes ten of the other twelve registered projects, seven as implemented and three as proposed (clusterdeck, siqoq and dasomel-github-io); kairos and cka-lab have no edges. The registry records narwhal as its proposed reference implementation, and dasomel-github-io as a proposed consumer of its portfolio documents.
+OpenForge owns the portfolio-engineering-governance capability and consumes none (facts block above). It standardizes eleven of the other thirteen registered projects, seven as implemented and four as proposed (clusterdeck, siqoq, dasomel-github-io and oss-agent-toolkit); kairos and cka-lab have no edges. The registry records narwhal as its proposed reference implementation, and dasomel-github-io as a proposed consumer of its portfolio documents. oss-agent-toolkit is an implemented consumer: its MCP server reads the registry and never writes to it.
 
 ### Limits the project states
 

@@ -45,7 +45,7 @@ Values of `projects.json` `development_status`; same set as the status payload `
 
 <!-- BEGIN narrative -->
 
-ProjectStatus is the development state of a project as a whole, from `development_status` in `portfolio/projects.json`. Today eleven projects are `active` and two, cka-lab and kairos, are in `maintenance`.
+ProjectStatus is the development state of a project as a whole, from `development_status` in `portfolio/projects.json`. Today twelve projects are `active` and two, cka-lab and kairos, are in `maintenance`.
 
 ### One list in three places
 

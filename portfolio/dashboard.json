@@ -7,7 +7,7 @@
     "portfolio/maintenance.json",
     "portfolio/agent-audit.json"
   ],
-  "updated_at": "2026-12-22",
+  "updated_at": "2026-12-27",
   "portfolio": {
     "standard_metrics": 35,
     "standard_maturity_percent": 96.9,
@@ -17,10 +17,10 @@
   },
   "maintenance": {
     "summary": {
-      "owned_projects": 13,
+      "owned_projects": 14,
       "unowned_projects": 0,
       "high_blast_radius_projects": 2,
-      "exit_path_review_required": 13,
+      "exit_path_review_required": 14,
       "review_cadence_default": "quarterly"
     },
     "projects": [
@@ -140,6 +140,15 @@
         "blast_radius": "low",
         "exit_path_status": "review-required",
         "review_cadence": "quarterly"
+      },
+      {
+        "project": "oss-agent-toolkit",
+        "maintenance_owner": "dasomel",
+        "maintenance_status": "owned",
+        "strategic_role": "enabler",
+        "blast_radius": "low",
+        "exit_path_status": "review-required",
+        "review_cadence": "quarterly"
       }
     ]
   },
@@ -160,7 +169,7 @@
         "compliance",
         "portfolio"
       ],
-      "impact_score": 23,
+      "impact_score": 26,
       "maintenance": {
         "project": "openforge",
         "maintenance_owner": "dasomel",
@@ -688,6 +697,30 @@
         "exit_path_status": "review-required",
         "review_cadence": "quarterly"
       }
+    },
+    {
+      "id": "oss-agent-toolkit",
+      "repository": "dasomel/oss-agent-toolkit",
+      "name": "OSS Agent Toolkit",
+      "category": "Developer Tooling",
+      "archetype": "Developer Tool",
+      "development_status": "active",
+      "adoption_percent": null,
+      "role": "developer-tool",
+      "domains": [
+        "developer-experience",
+        "portfolio"
+      ],
+      "impact_score": 3,
+      "maintenance": {
+        "project": "oss-agent-toolkit",
+        "maintenance_owner": "dasomel",
+        "maintenance_status": "owned",
+        "strategic_role": "enabler",
+        "blast_radius": "low",
+        "exit_path_status": "review-required",
+        "review_cadence": "quarterly"
+      }
     }
   ],
   "relationships": [
@@ -776,6 +809,14 @@
       "type": "standardizes",
       "impact": "low",
       "scope": "documentation and presentation",
+      "status": "proposed"
+    },
+    {
+      "source": "openforge",
+      "target": "oss-agent-toolkit",
+      "type": "standardizes",
+      "impact": "low",
+      "scope": "engineering standards",
       "status": "proposed"
     },
     {
@@ -883,6 +924,15 @@
       "impact": "low",
       "scope": "portfolio documentation and infographic outputs",
       "status": "proposed"
+    },
+    {
+      "source": "oss-agent-toolkit",
+      "target": "openforge",
+      "type": "consumes",
+      "impact": "medium",
+      "scope": "read-only portfolio registry data through the MCP server",
+      "status": "implemented",
+      "evidence": "https://github.com/dasomel/oss-agent-toolkit/blob/main/docs/openforge-contract.md"
     }
   ],
   "standards": [

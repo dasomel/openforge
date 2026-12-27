@@ -51,7 +51,7 @@ Category is the subject area a project belongs to, as one human-readable label f
 
 ### Current use
 
-Each project has exactly one category, and today every category holds exactly one project, so the thirteen terms in the facts block match the thirteen projects one to one. The vocabulary was built from those values, and each definition names its project.
+Each project has exactly one category, and the thirteen terms in the facts block cover the fourteen projects: `Developer Tooling` has two (egovframe-launcher, oss-agent-toolkit) and every other category has one. The vocabulary was built from the first thirteen projects, and each definition names its project from then.
 
 ### How it is checked
 
