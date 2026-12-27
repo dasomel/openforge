@@ -386,8 +386,8 @@
         "evidence"
       ],
       "status": {
-        "revision": "1b7c87bf48b9150f5ff7b5e655436b13984340b0",
-        "updated_at": "2026-12-18",
+        "revision": "7b1a745986c288dc446b49ec1b7f99b7cdb32665",
+        "updated_at": "2026-12-27",
         "milestone": null,
         "progress_percent": null,
         "capabilities": {
@@ -459,8 +459,8 @@
         },
         "evidence": {
           "ci": "pass",
-          "commit": "1b7c87bf48b9150f5ff7b5e655436b13984340b0",
-          "workflow": "https://github.com/dasomel/kube-ready-box/actions/runs/50329004321"
+          "commit": "7b1a745986c288dc446b49ec1b7f99b7cdb32665",
+          "workflow": "https://github.com/dasomel/kube-ready-box/actions/runs/52041763068"
         }
       },
       "impact_score": 10,
