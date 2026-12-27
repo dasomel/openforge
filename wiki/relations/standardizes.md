@@ -1,7 +1,7 @@
 ---
 id: standardizes
 kind: relation
-certification: proposed
+certification: certified
 sources:
   - ontology/relations.json
   - portfolio/relationships.json
@@ -22,7 +22,7 @@ sources:
 - Source concepts: [Project](../concepts/Project.md)
 - Target concepts: [Project](../concepts/Project.md)
 - Usage: active
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 Edges: openforge to ten adopters. A standard change reaches adopters; an adopter does not in turn standardize others, so not transitive.
 
@@ -40,6 +40,7 @@ Asserted in `portfolio/relationships.json`:
 - [openforge](../projects/openforge.md) **standardizes** [egovframe-launcher](../projects/egovframe-launcher.md) (impact low, implemented): developer-tool standards
 - [openforge](../projects/openforge.md) **standardizes** [siqoq](../projects/siqoq.md) (impact low, proposed): engineering and Agent Skills standards
 - [openforge](../projects/openforge.md) **standardizes** [dasomel-github-io](../projects/dasomel-github-io.md) (impact low, proposed): documentation and presentation
+- [openforge](../projects/openforge.md) **standardizes** [oss-agent-toolkit](../projects/oss-agent-toolkit.md) (impact low, proposed): engineering standards
 
 <!-- END facts -->
 
@@ -51,11 +52,11 @@ Asserted in `portfolio/relationships.json`:
 
 ### How it is read
 
-Impact flows forward, from the standard to its adopters, and stops there: the type is not transitive, because an adopter does not in turn standardize others (D22). `openforge ontology impact openforge` lists ten projects, all one hop away. The type counts as a dependency (D17), so it backs every consumer claim on the portfolio-engineering-governance capability.
+Impact flows forward, from the standard to its adopters, and stops there: the type is not transitive, because an adopter does not in turn standardize others (D22). `openforge ontology impact openforge` lists eleven projects, all one hop away. The type counts as a dependency (D17), so it backs every consumer claim on the portfolio-engineering-governance capability.
 
 ### State in the registry
 
-Ten edges are asserted. Seven are implemented, each citing the target's own `.agents/openforge-adoption.md` as evidence, and three are proposed: clusterdeck, siqoq and dasomel-github-io. Impact is high for narwhal and kubemetal, the same two that the agent execution security standard marks high, medium for five projects and low for egovframe-launcher, siqoq and dasomel-github-io. cka-lab and kairos have no edge of any type.
+Eleven edges are asserted. Seven are implemented, each citing the target's own `.agents/openforge-adoption.md` as evidence, and four are proposed: clusterdeck, siqoq, dasomel-github-io and oss-agent-toolkit. Impact is high for narwhal and kubemetal, the same two that the agent execution security standard marks high, medium for five projects and low for egovframe-launcher, siqoq, dasomel-github-io and oss-agent-toolkit. cka-lab and kairos have no edge of any type.
 
 ### Related type
 

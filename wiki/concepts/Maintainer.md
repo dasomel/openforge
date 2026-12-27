@@ -1,7 +1,7 @@
 ---
 id: Maintainer
 kind: concept
-certification: proposed
+certification: certified
 sources:
   - ontology/concepts.json
 ---
@@ -16,7 +16,7 @@ The person accountable for maintaining a project.
 - Broader: none
 - Narrower: none
 - Related: [Project](Project.md)
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 ### Registry mappings
 
@@ -42,7 +42,7 @@ A Maintainer is the person accountable for keeping a project patched, upgraded a
 
 ### Current state
 
-All thirteen records name the same maintenance owner and are `owned`, with a quarterly review. Every exit path is `review-required`; the document says the first registry marks them that way on purpose rather than invent alternatives nobody has evaluated. Two projects, openforge and narwhal, are rated `high` blast radius.
+All fourteen records name the same maintenance owner and are `owned`, with a quarterly review. Every exit path is `review-required`; the document says the first registry marks them that way on purpose rather than invent alternatives nobody has evaluated. Two projects, openforge and narwhal, are rated `high` blast radius.
 
 ### Single maintainer
 

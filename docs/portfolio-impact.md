@@ -6,14 +6,15 @@
 
 | Project | Impact score | Incoming edges | Outgoing edges |
 |---|---:|---:|---:|
+| OpenForge | 26 | 3 | 11 |
 | Narwhal | 23 | 5 | 6 |
-| OpenForge | 23 | 2 | 10 |
 | kube-ready-box | 10 | 3 | 2 |
 | KubeMetal | 9 | 3 | 1 |
 | ldapium | 6 | 2 | 1 |
 | nfs-quota-agent | 6 | 2 | 1 |
 | Beluga | 4 | 2 | 0 |
 | ClusterDeck | 3 | 1 | 1 |
+| OSS Agent Toolkit | 3 | 1 | 1 |
 | dasomel.github.io | 2 | 1 | 1 |
 | eGovFrame Launcher | 1 | 1 | 0 |
 | Siqoq | 1 | 1 | 0 |

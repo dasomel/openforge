@@ -473,6 +473,10 @@
     {
       "project": "kairos",
       "excluded": "not reachable from the 2026-12-15 survey session; add when surveyed"
+    },
+    {
+      "project": "oss-agent-toolkit",
+      "excluded": "Rust CLI and local MCP server; no Kubernetes surface"
     }
   ]
 }

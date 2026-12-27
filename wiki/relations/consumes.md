@@ -1,7 +1,7 @@
 ---
 id: consumes
 kind: relation
-certification: proposed
+certification: certified
 sources:
   - ontology/relations.json
   - portfolio/relationships.json
@@ -22,7 +22,7 @@ sources:
 - Source concepts: [Project](../concepts/Project.md)
 - Target concepts: [Project](../concepts/Project.md)
 - Usage: active
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 Edges: narwhal/kubemetal consume kube-ready-box; narwhal consumes nfs-quota-agent and ldapium; clusterdeck consumes narwhal; dasomel-github-io consumes openforge. A change in the provider (target) reaches the consumer (source). Transitive: a consumer of a consumer is affected by the provider. `transitive` here only lets an impact path continue past this edge (D22); it is not an OWL transitive-property claim that the relation itself chains.
 
@@ -36,6 +36,7 @@ Asserted in `portfolio/relationships.json`:
 - [narwhal](../projects/narwhal.md) **consumes** [ldapium](../projects/ldapium.md) (impact medium, proposed): identity/directory capability
 - [clusterdeck](../projects/clusterdeck.md) **consumes** [narwhal](../projects/narwhal.md) (impact low, proposed): Kubernetes operations UX patterns
 - [dasomel-github-io](../projects/dasomel-github-io.md) **consumes** [openforge](../projects/openforge.md) (impact low, proposed): portfolio documentation and infographic outputs
+- [oss-agent-toolkit](../projects/oss-agent-toolkit.md) **consumes** [openforge](../projects/openforge.md) (impact medium, implemented): read-only portfolio registry data through the MCP server
 
 <!-- END facts -->
 
@@ -53,7 +54,7 @@ The type counts as a dependency (D17), so a `consumes` or `provides` edge betwee
 
 ### State in the registry
 
-Of the six edges in the facts block, only `narwhal consumes nfs-quota-agent` is recorded as implemented, with a Narwhal cluster script as evidence; the other five are proposed. Two of them, clusterdeck to narwhal and dasomel-github-io to openforge, have no matching entry in `portfolio/capability-ownership.json`, so `openforge ontology graph` lists them as edges without an ownership counterpart.
+Of the seven edges in the facts block, two are recorded as implemented: `narwhal consumes nfs-quota-agent`, with a Narwhal cluster script as evidence, and `oss-agent-toolkit consumes openforge`, with the toolkit's source contract as evidence. The other five are proposed. Three edges, clusterdeck to narwhal, dasomel-github-io to openforge and oss-agent-toolkit to openforge, have no matching entry in `portfolio/capability-ownership.json`, so `openforge ontology graph` lists them as edges without an ownership counterpart.
 
 ### Choosing the type
 

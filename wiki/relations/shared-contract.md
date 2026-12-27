@@ -1,7 +1,7 @@
 ---
 id: shared-contract
 kind: relation
-certification: proposed
+certification: certified
 sources:
   - ontology/relations.json
   - portfolio/relationships.json
@@ -22,7 +22,7 @@ sources:
 - Source concepts: [Project](../concepts/Project.md)
 - Target concepts: [Project](../concepts/Project.md)
 - Usage: active
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 Edges: narwhal with kubemetal and beluga. Portable patterns shared both ways, so symmetric and impact flows both ways; not a hard dependency, so it does not count as a consumer edge.
 

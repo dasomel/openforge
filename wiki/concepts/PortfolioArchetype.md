@@ -1,7 +1,7 @@
 ---
 id: PortfolioArchetype
 kind: concept
-certification: proposed
+certification: certified
 sources:
   - ontology/concepts.json
   - ontology/vocabularies/portfolio-archetype.json
@@ -17,7 +17,7 @@ Portfolio-level classification of what kind of project this is. Different concep
 - Broader: none
 - Narrower: none
 - Related: [DesignArchetype](DesignArchetype.md), [Category](Category.md)
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 ### Registry mappings
 
@@ -27,17 +27,17 @@ Portfolio-level classification of what kind of project this is. Different concep
 
 Portfolio classification of what kind of project this is, from `projects.json` `archetype`. Distinct from DesignArchetype (D4); the names `Desktop Operator` and `Developer Tool` occur in both vocabularies with different meanings.
 
-- `Data Platform`: Data ingestion, lakehouse and analytics platform (beluga). (proposed)
-- `Desktop Operator`: Desktop application an operator runs locally against clusters or hardware (kubemetal, clusterdeck). (proposed)
-- `Developer Tool`: Tool that supports a developer workflow (egovframe-launcher, kairos). (proposed)
-- `Edge AI Infrastructure`: Infrastructure for edge and physical-AI experiments (siqoq). (proposed)
-- `Engineering Control Plane`: Project that governs the engineering state of other projects (openforge). (proposed)
-- `Identity Service`: Directory and identity service (ldapium). (proposed)
-- `Lab Simulator`: Simulated environment for practice (cka-lab). (proposed)
-- `Platform`: Internal developer platform other projects build on (narwhal). (proposed)
-- `Portfolio Site`: Website that presents the portfolio (dasomel-github-io). (proposed)
-- `Runtime Foundation`: Node image and runtime baseline underneath Kubernetes (kube-ready-box). (proposed)
-- `Storage Controller`: Controller that manages storage behaviour in a cluster (nfs-quota-agent). (proposed)
+- `Data Platform`: Data ingestion, lakehouse and analytics platform (beluga). (certified by dasomel on 2026-12-22)
+- `Desktop Operator`: Desktop application an operator runs locally against clusters or hardware (kubemetal, clusterdeck). (certified by dasomel on 2026-12-22)
+- `Developer Tool`: Tool that supports a developer workflow (egovframe-launcher, kairos). (certified by dasomel on 2026-12-22)
+- `Edge AI Infrastructure`: Infrastructure for edge and physical-AI experiments (siqoq). (certified by dasomel on 2026-12-22)
+- `Engineering Control Plane`: Project that governs the engineering state of other projects (openforge). (certified by dasomel on 2026-12-22)
+- `Identity Service`: Directory and identity service (ldapium). (certified by dasomel on 2026-12-22)
+- `Lab Simulator`: Simulated environment for practice (cka-lab). (certified by dasomel on 2026-12-22)
+- `Platform`: Internal developer platform other projects build on (narwhal). (certified by dasomel on 2026-12-22)
+- `Portfolio Site`: Website that presents the portfolio (dasomel-github-io). (certified by dasomel on 2026-12-22)
+- `Runtime Foundation`: Node image and runtime baseline underneath Kubernetes (kube-ready-box). (certified by dasomel on 2026-12-22)
+- `Storage Controller`: Controller that manages storage behaviour in a cluster (nfs-quota-agent). (certified by dasomel on 2026-12-22)
 
 <!-- END facts -->
 
@@ -53,6 +53,6 @@ The word `archetype` names two different concepts in OpenForge (D4). This one is
 
 ### Current use
 
-Eleven archetypes cover the thirteen projects; `Desktop Operator` and `Developer Tool` have two projects each. Every value must be a term of the vocabulary, or `openforge ontology validate` reports `unknown-term`. Renaming the registry field to remove the shared name would go through a Change Package, as D4 notes.
+Eleven archetypes cover the fourteen projects; `Desktop Operator` has two projects and `Developer Tool` has three. Every value must be a term of the vocabulary, or `openforge ontology validate` reports `unknown-term`. Renaming the registry field to remove the shared name would go through a Change Package, as D4 notes.
 
 <!-- END narrative -->

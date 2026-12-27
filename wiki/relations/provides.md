@@ -1,7 +1,7 @@
 ---
 id: provides
 kind: relation
-certification: proposed
+certification: certified
 sources:
   - ontology/relations.json
   - portfolio/relationships.json
@@ -22,7 +22,7 @@ sources:
 - Source concepts: [Project](../concepts/Project.md)
 - Target concepts: [Project](../concepts/Project.md)
 - Usage: active
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 Edges: kube-ready-box, nfs-quota-agent, ldapium provide to narwhal (kube-ready-box also to kubemetal). Exact inverse of consumes. A change in the provider (source) reaches the consumer (target). `transitive` here only lets an impact path continue past this edge (D22); it is not an OWL transitive-property claim that the relation itself chains.
 
@@ -39,6 +39,7 @@ Derived from relation inverses (not stored):
 
 - [narwhal](../projects/narwhal.md) **provides** [clusterdeck](../projects/clusterdeck.md) (impact low, derived via `consumes` from `clusterdeck->narwhal:consumes`)
 - [openforge](../projects/openforge.md) **provides** [dasomel-github-io](../projects/dasomel-github-io.md) (impact low, derived via `consumes` from `dasomel-github-io->openforge:consumes`)
+- [openforge](../projects/openforge.md) **provides** [oss-agent-toolkit](../projects/oss-agent-toolkit.md) (impact medium, derived via `consumes` from `oss-agent-toolkit->openforge:consumes`)
 
 <!-- END facts -->
 
@@ -50,11 +51,11 @@ Derived from relation inverses (not stored):
 
 ### How it is read
 
-Impact flows forward, from the provider (source) to the consumer (target), and the type is transitive, so an impact path may continue past it. The registry stores some pairs in both directions; when an asserted edge already states a fact, the derived inverse is dropped and counted as suppressed (D25). On the current registry 8 of the 23 candidate inverses are suppressed, all from `consumes`/`provides` pairs.
+Impact flows forward, from the provider (source) to the consumer (target), and the type is transitive, so an impact path may continue past it. The registry stores some pairs in both directions; when an asserted edge already states a fact, the derived inverse is dropped and counted as suppressed (D25). On the current registry 8 of the 25 candidate inverses are suppressed, all from `consumes`/`provides` pairs.
 
 ### State in the registry
 
-Four `provides` edges are asserted: three to narwhal and one from kube-ready-box to kubemetal. Only `nfs-quota-agent provides narwhal`, for the storage quota capability, is implemented; the kube-ready-box and ldapium edges are proposed. The two edges marked derived in the facts block exist only because a `consumes` edge was asserted without its inverse: narwhal to clusterdeck and openforge to dasomel-github-io.
+Four `provides` edges are asserted: three to narwhal and one from kube-ready-box to kubemetal. Only `nfs-quota-agent provides narwhal`, for the storage quota capability, is implemented; the kube-ready-box and ldapium edges are proposed. The three edges marked derived in the facts block exist only because a `consumes` edge was asserted without its inverse: narwhal to clusterdeck, openforge to dasomel-github-io and openforge to oss-agent-toolkit.
 
 ### Choosing the type
 

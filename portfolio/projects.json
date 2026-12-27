@@ -423,6 +423,20 @@
       "domains": [
         "automation"
       ]
+    },
+    {
+      "id": "oss-agent-toolkit",
+      "repository": "dasomel/oss-agent-toolkit",
+      "name": "OSS Agent Toolkit",
+      "category": "Developer Tooling",
+      "archetype": "Developer Tool",
+      "development_status": "active",
+      "adoption_percent": null,
+      "role": "developer-tool",
+      "domains": [
+        "developer-experience",
+        "portfolio"
+      ]
     }
   ]
 }
