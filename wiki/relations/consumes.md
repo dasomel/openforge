@@ -1,7 +1,7 @@
 ---
 id: consumes
 kind: relation
-certification: proposed
+certification: certified
 sources:
   - ontology/relations.json
   - portfolio/relationships.json
@@ -22,7 +22,7 @@ sources:
 - Source concepts: [Project](../concepts/Project.md)
 - Target concepts: [Project](../concepts/Project.md)
 - Usage: active
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 Edges: narwhal/kubemetal consume kube-ready-box; narwhal consumes nfs-quota-agent and ldapium; clusterdeck consumes narwhal; dasomel-github-io consumes openforge. A change in the provider (target) reaches the consumer (source). Transitive: a consumer of a consumer is affected by the provider. `transitive` here only lets an impact path continue past this edge (D22); it is not an OWL transitive-property claim that the relation itself chains.
 

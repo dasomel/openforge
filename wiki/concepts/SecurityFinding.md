@@ -1,7 +1,7 @@
 ---
 id: SecurityFinding
 kind: concept
-certification: proposed
+certification: certified
 sources:
   - ontology/concepts.json
 ---
@@ -16,7 +16,7 @@ A single observation inside a security signal, with a severity.
 - Broader: none
 - Narrower: none
 - Related: [SecuritySignal](SecuritySignal.md)
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 ### Registry mappings
 

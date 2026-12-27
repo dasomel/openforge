@@ -1,7 +1,7 @@
 ---
 id: ProjectStatus
 kind: concept
-certification: proposed
+certification: certified
 sources:
   - ontology/concepts.json
   - ontology/vocabularies/project-status.json
@@ -17,7 +17,7 @@ Development state of a project.
 - Broader: none
 - Narrower: none
 - Related: [MilestoneStatus](MilestoneStatus.md)
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 ### Registry mappings
 
@@ -28,16 +28,16 @@ Development state of a project.
 
 Values of `projects.json` `development_status`; same set as the status payload `development.status` enum.
 
-- `active`: In normal active development or operation. (proposed)
-- `adopted`: Integrated sufficiently for portfolio-level adoption claims. (proposed)
-- `blocked`: Progress is stopped by an explicit, verified blocker. (proposed)
-- `deprecated`: Kept visible for history but no longer recommended. (proposed)
-- `designing`: Design or specification in progress. (proposed)
-- `implemented`: Implemented and verified at the owning repository's boundary. (proposed)
-- `implementing`: Implementation in progress. (proposed)
-- `maintenance`: Feature development is not the primary mode; supported maintenance continues. (proposed)
-- `planned`: Accepted into the plan; design has not started. (proposed)
-- `verifying`: Implemented; verification evidence is being gathered. (proposed)
+- `active`: In normal active development or operation. (certified by dasomel on 2026-12-22)
+- `adopted`: Integrated sufficiently for portfolio-level adoption claims. (certified by dasomel on 2026-12-22)
+- `blocked`: Progress is stopped by an explicit, verified blocker. (certified by dasomel on 2026-12-22)
+- `deprecated`: Kept visible for history but no longer recommended. (certified by dasomel on 2026-12-22)
+- `designing`: Design or specification in progress. (certified by dasomel on 2026-12-22)
+- `implemented`: Implemented and verified at the owning repository's boundary. (certified by dasomel on 2026-12-22)
+- `implementing`: Implementation in progress. (certified by dasomel on 2026-12-22)
+- `maintenance`: Feature development is not the primary mode; supported maintenance continues. (certified by dasomel on 2026-12-22)
+- `planned`: Accepted into the plan; design has not started. (certified by dasomel on 2026-12-22)
+- `verifying`: Implemented; verification evidence is being gathered. (certified by dasomel on 2026-12-22)
 
 <!-- END facts -->
 
