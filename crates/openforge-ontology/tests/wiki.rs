@@ -10,8 +10,8 @@ use openforge_ontology::{Format, Options, run_export};
 use serde_json::json;
 use support::*;
 
-// 1 index + 13 projects + 10 capabilities + 9 relation types + 20 concepts in the real registry.
-const PAGES: usize = 53;
+// 1 index + 14 projects + 10 capabilities + 9 relation types + 20 concepts in the real registry.
+const PAGES: usize = 54;
 
 fn out(ws: &Workspace) -> PathBuf {
     ws.root.join("wiki")
@@ -93,7 +93,7 @@ fn pages_carry_the_graph_and_impact_facts() {
     assert!(a < b);
 
     let index = read(&ws, "index.md");
-    assert!(index.contains("## Projects (13)"));
+    assert!(index.contains("## Projects (14)"));
     // the counts change as a maintainer certifies entries; the totals do not
     let line = index
         .lines()

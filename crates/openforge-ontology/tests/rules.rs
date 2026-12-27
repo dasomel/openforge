@@ -32,11 +32,11 @@ fn real_graph_passes_with_the_exact_gap_baseline() {
     let summary = &result["summary"];
     assert_eq!(
         (&summary["ownership_pairs"], &summary["edges"]),
-        (&json!(18), &json!(23))
+        (&json!(18), &json!(25))
     );
     assert_eq!(
         (&summary["derived_suppressed"], &summary["inverse_edges"]),
-        (&json!(8), &json!(15))
+        (&json!(8), &json!(17))
     );
 }
 

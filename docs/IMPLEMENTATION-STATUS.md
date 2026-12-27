@@ -47,7 +47,7 @@ A portable portfolio audit engine is implemented under the reusable template/scr
 - actionable gap-issue generation
 - parser/false-positive regression fixtures
 
-`portfolio/projects.json` registers 13 repositories (`portfolio.standard_metrics: 35`); the scored table in `docs/portfolio-scorecard.md` covers 12 of them, since Siqoq is registered with `role: "experiment"` and `adoption_percent: null` and is not yet scored. The registry-bound portfolio adoption figure is 61.6% (`portfolio/dashboard.json` → `portfolio.adoption_percent`, from revision-bound `portfolio/projects.json` evidence); it is an evidence snapshot, not a permanent target. The 74.0% in `docs/portfolio-scorecard.md` is a separate audit baseline across the 12 scored repositories (the 2026-08-27 audit run in `docs/portfolio-audit-report.json`, restricted to repositories still in the registry) and is not the dashboard figure.
+`portfolio/projects.json` registers 14 repositories (`portfolio.standard_metrics: 35`); the scored table in `docs/portfolio-scorecard.md` covers 12 of them, since Siqoq (`role: "experiment"`) and OSS Agent Toolkit (`role: "developer-tool"`) are registered with `adoption_percent: null` and are not yet scored. The registry-bound portfolio adoption figure is 61.6% (`portfolio/dashboard.json` → `portfolio.adoption_percent`, from revision-bound `portfolio/projects.json` evidence); it is an evidence snapshot, not a permanent target. The 74.0% in `docs/portfolio-scorecard.md` is a separate audit baseline across the 12 scored repositories (the 2026-08-27 audit run in `docs/portfolio-audit-report.json`, restricted to repositories still in the registry) and is not the dashboard figure.
 
 ## Branch / repository governance
 

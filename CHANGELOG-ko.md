@@ -4,6 +4,7 @@
 
 ## [Unreleased]
 
+- `oss-agent-toolkit` 등록(Developer Tooling, `developer-tool`): 레지스트리, 유지보수, 버전 매트릭스 항목과 OpenForge의 `standardizes` 간선(제안됨), 읽기 전용 MCP 서버의 `consumes` 간선(구현됨)을 추가. 어휘 변경은 없으며 대시보드와 위키를 다시 생성
 - 보안: `publish-project-status.yml`이 `OPENFORGE_STATUS_TOKEN`을 third-party 빌드 코드에 노출하지 않음. `cargo`는 Token 없는 `build` 작업에서 실행하고, 별도 `publish` 작업이 게시 대상 경로에만 Patch를 적용하고, Workflow 자체 Commit의 게시 스크립트를 실행하며 Token은 마지막 Step에만 전달. PR 본문은 빌드에서 온 멘션과 Issue 참조를 무력화하고 60000바이트로 제한. Input·Secret·Permission은 그대로이며, 이전 SHA를 고정한 호출자는 고정 값을 올릴 때까지 노출 상태 유지 (#203).
 - pstack(MIT, Lauren Tan)을 정리한 영/한 Engineering Judgment 가이드(아홉 가지 원칙, 증거 보강, Orchestrator 가이드) 추가. 강제되지 않으며 측정된 효과는 아직 없음
 - `publish-project-status.yml`과 `refresh-agent-audit.yml`이 실행마다 새 PR을 만들지 않고 열린 자동화 PR을 갱신 (`scripts/publish-automation-pr.py`, Fast-forward만 사용하며 Bot이 아닌 Commit이 있는 PR은 그대로 둠). 이전 SHA를 고정한 호출자는 고정 값을 올릴 때까지 기존 동작 유지 (#203).

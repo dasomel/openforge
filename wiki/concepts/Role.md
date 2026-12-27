@@ -49,7 +49,7 @@ Role is the part a project plays in the portfolio, from `role` in `portfolio/pro
 
 ### Current use
 
-Eleven roles cover the thirteen projects. Two are shared: `adopter` (kubemetal, beluga) and `service-provider` (ldapium, nfs-quota-agent); every other role has one project. The only link between terms is that `independent-adopter`, kairos's role, is narrower than `adopter`.
+Eleven roles cover the fourteen projects. Three are shared: `adopter` (kubemetal, beluga), `service-provider` (ldapium, nfs-quota-agent) and `developer-tool` (egovframe-launcher, oss-agent-toolkit); every other role has one project. The only link between terms is that `independent-adopter`, kairos's role, is narrower than `adopter`.
 
 ### How it lines up with other data
 

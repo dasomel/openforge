@@ -1,6 +1,6 @@
 {
   "version": "openforge-maintenance/v1",
-  "updated_at": "2026-09-09",
+  "updated_at": "2026-12-27",
   "review_cadence_default": "quarterly",
   "allowed": {
     "strategic_role": [
@@ -142,6 +142,15 @@
       "maintenance_owner": "dasomel",
       "maintenance_status": "owned",
       "strategic_role": "utility",
+      "blast_radius": "low",
+      "exit_path_status": "review-required",
+      "review_cadence": "quarterly"
+    },
+    {
+      "project": "oss-agent-toolkit",
+      "maintenance_owner": "dasomel",
+      "maintenance_status": "owned",
+      "strategic_role": "enabler",
       "blast_radius": "low",
       "exit_path_status": "review-required",
       "review_cadence": "quarterly"

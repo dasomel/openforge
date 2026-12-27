@@ -38,7 +38,7 @@ Project is the anchor of the ontology: most other concepts either describe a pro
 
 ### Where it comes from
 
-`portfolio/projects.json` lists the thirteen registered projects. Each entry also carries a category, a portfolio archetype, a role, a development status and domain tags, which this wiki explains as their own concepts. Every other file refers to projects by id, and `openforge ontology validate` checks those references: an id that is not in `projects.json` is a finding, not a silent pass.
+`portfolio/projects.json` lists the fourteen registered projects. Each entry also carries a category, a portfolio archetype, a role, a development status and domain tags, which this wiki explains as their own concepts. Every other file refers to projects by id, and `openforge ontology validate` checks those references: an id that is not in `projects.json` is a finding, not a silent pass.
 
 ### Reading a project page
 

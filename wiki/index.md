@@ -17,7 +17,7 @@ Read this page first, then open only the pages the question needs. Facts blocks 
 
 Certified: 0 of 20 concepts, 0 of 9 relation types.
 
-## Projects (13)
+## Projects (14)
 
 | Project | Role | Archetype | Status |
 |---|---|---|---|
@@ -34,6 +34,7 @@ Certified: 0 of 20 concepts, 0 of 9 relation types.
 | [CKA Lab](projects/cka-lab.md) | lab | Lab Simulator | maintenance |
 | [dasomel.github.io](projects/dasomel-github-io.md) | presentation | Portfolio Site | active |
 | [Kairos](projects/kairos.md) | independent-adopter | Developer Tool | maintenance |
+| [OSS Agent Toolkit](projects/oss-agent-toolkit.md) | developer-tool | Developer Tool | active |
 
 ## Capabilities (10)
 

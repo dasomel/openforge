@@ -28,6 +28,7 @@ flowchart TB
     cka_lab["CKA Lab\nlab"]
     dasomel_github_io["dasomel.github.io\npresentation"]
     kairos["Kairos\nindependent-adopter"]
+    oss_agent_toolkit["OSS Agent Toolkit\ndeveloper-tool"]
   end
   openforge -->|standardizes| narwhal
   openforge -->|standardizes| kubemetal
@@ -39,6 +40,7 @@ flowchart TB
   openforge -->|standardizes| egovframe_launcher
   openforge -->|standardizes| siqoq
   openforge -->|standardizes| dasomel_github_io
+  openforge -->|standardizes| oss_agent_toolkit
   narwhal -->|reference-implementation| openforge
   kubemetal -->|consumes| kube_ready_box
   narwhal -->|consumes| kube_ready_box
@@ -52,6 +54,7 @@ flowchart TB
   narwhal -->|shared-contract| beluga
   clusterdeck -->|consumes| narwhal
   dasomel_github_io -->|consumes| openforge
+  oss_agent_toolkit -->|consumes| openforge
 ```
 
 ## Relationship semantics
@@ -82,6 +85,7 @@ Relationship edges express engineering influence and integration intent, not nec
 | openforge | `standardizes` | egovframe-launcher | implemented | [link](https://github.com/dasomel/egovframe-launcher/blob/main/.agents/openforge-adoption.md) |
 | openforge | `standardizes` | siqoq | proposed | - |
 | openforge | `standardizes` | dasomel-github-io | proposed | - |
+| openforge | `standardizes` | oss-agent-toolkit | proposed | - |
 | narwhal | `reference-implementation` | openforge | proposed | - |
 | kubemetal | `consumes` | kube-ready-box | proposed | - |
 | narwhal | `consumes` | kube-ready-box | proposed | - |
@@ -95,5 +99,6 @@ Relationship edges express engineering influence and integration intent, not nec
 | narwhal | `shared-contract` | beluga | proposed | - |
 | clusterdeck | `consumes` | narwhal | proposed | - |
 | dasomel-github-io | `consumes` | openforge | proposed | - |
+| oss-agent-toolkit | `consumes` | openforge | implemented | [link](https://github.com/dasomel/oss-agent-toolkit/blob/main/docs/openforge-contract.md) |
 
 `implemented` and `tested` require evidence; `proposed` and `absent` edges carry none and must not be read as implemented.

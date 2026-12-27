@@ -53,6 +53,6 @@ The word `archetype` names two different concepts in OpenForge (D4). This one is
 
 ### Current use
 
-Eleven archetypes cover the thirteen projects; `Desktop Operator` and `Developer Tool` have two projects each. Every value must be a term of the vocabulary, or `openforge ontology validate` reports `unknown-term`. Renaming the registry field to remove the shared name would go through a Change Package, as D4 notes.
+Eleven archetypes cover the fourteen projects; `Desktop Operator` has two projects and `Developer Tool` has three. Every value must be a term of the vocabulary, or `openforge ontology validate` reports `unknown-term`. Renaming the registry field to remove the shared name would go through a Change Package, as D4 notes.
 
 <!-- END narrative -->

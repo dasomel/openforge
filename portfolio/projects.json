@@ -1,6 +1,6 @@
 {
   "version": "openforge-portfolio/v1",
-  "updated_at": "2026-12-22",
+  "updated_at": "2026-12-27",
   "portfolio": {
     "standard_metrics": 35,
     "standard_maturity_percent": 96.9,
@@ -422,6 +422,20 @@
       "role": "independent-adopter",
       "domains": [
         "automation"
+      ]
+    },
+    {
+      "id": "oss-agent-toolkit",
+      "repository": "dasomel/oss-agent-toolkit",
+      "name": "OSS Agent Toolkit",
+      "category": "Developer Tooling",
+      "archetype": "Developer Tool",
+      "development_status": "active",
+      "adoption_percent": null,
+      "role": "developer-tool",
+      "domains": [
+        "developer-experience",
+        "portfolio"
       ]
     }
   ]

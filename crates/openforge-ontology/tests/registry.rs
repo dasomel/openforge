@@ -373,7 +373,9 @@ fn real_graph_informational_sections_and_text() {
             "kube-ready-box->kubemetal:provides",
             "kubemetal->kube-ready-box:consumes",
             "narwhal->beluga:shared-contract",
-            "openforge->dasomel-github-io:standardizes"
+            "openforge->dasomel-github-io:standardizes",
+            "openforge->oss-agent-toolkit:standardizes",
+            "oss-agent-toolkit->openforge:consumes"
         ])
     );
     assert_eq!(
@@ -386,10 +388,10 @@ fn real_graph_informational_sections_and_text() {
 
 #[test]
 fn derived_edges_on_the_real_registry_are_all_explained() {
-    // 6 consumes + 4 provides edges; 8 have their inverse asserted. The 15 derived edges all carry a premise and a via.
+    // 7 consumes + 4 provides edges; 8 have their inverse asserted. The 17 derived edges all carry a premise and a via.
     let result = real_graph();
     let derived = result["inverse_edges"].as_array().unwrap();
-    assert_eq!(derived.len(), 15);
+    assert_eq!(derived.len(), 17);
     assert!(
         derived.iter().all(|e| e["derived"] == true
             && !e.list("premises").is_empty()
