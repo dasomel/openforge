@@ -1,7 +1,7 @@
 ---
 id: standardizes
 kind: relation
-certification: proposed
+certification: certified
 sources:
   - ontology/relations.json
   - portfolio/relationships.json
@@ -22,7 +22,7 @@ sources:
 - Source concepts: [Project](../concepts/Project.md)
 - Target concepts: [Project](../concepts/Project.md)
 - Usage: active
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 Edges: openforge to ten adopters. A standard change reaches adopters; an adopter does not in turn standardize others, so not transitive.
 

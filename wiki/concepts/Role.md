@@ -1,7 +1,7 @@
 ---
 id: Role
 kind: concept
-certification: proposed
+certification: certified
 sources:
   - ontology/concepts.json
   - ontology/vocabularies/role.json
@@ -17,7 +17,7 @@ The part a project plays in the portfolio.
 - Broader: none
 - Narrower: none
 - Related: [Project](Project.md)
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 ### Registry mappings
 
@@ -27,17 +27,17 @@ The part a project plays in the portfolio.
 
 The part a project plays in the portfolio, from `projects.json` `role`.
 
-- `adopter`: Applies OpenForge standards within its own domain (kubemetal, beluga). (proposed)
-- `developer-tool`: Tooling for developers rather than a platform capability (egovframe-launcher). (proposed)
-- `enforcement-provider`: Provides the runtime enforcement and its evidence that other projects consume (kube-ready-box). (proposed)
-- `experiment`: Exploratory project; the only capability it owns is its own experimentation, which no other project consumes (siqoq). (proposed)
-- `independent-adopter`: Applies OpenForge standards but is developed independently of the rest of the portfolio (kairos). (proposed)
-- `lab`: Practice or certification simulator (cka-lab). (proposed)
-- `operations-client`: Client-side tool operators use to work with clusters (clusterdeck). (proposed)
-- `portfolio-governance`: Owns portfolio-wide standards, registry and evidence (openforge). (proposed)
-- `presentation`: Publishes portfolio information to an audience (dasomel-github-io). (proposed)
-- `reference-implementation`: Project whose real experience feeds reusable OpenForge rules (narwhal). (proposed)
-- `service-provider`: Provides a capability service that platform projects consume (ldapium, nfs-quota-agent). (proposed)
+- `adopter`: Applies OpenForge standards within its own domain (kubemetal, beluga). (certified by dasomel on 2026-12-22)
+- `developer-tool`: Tooling for developers rather than a platform capability (egovframe-launcher). (certified by dasomel on 2026-12-22)
+- `enforcement-provider`: Provides the runtime enforcement and its evidence that other projects consume (kube-ready-box). (certified by dasomel on 2026-12-22)
+- `experiment`: Exploratory project; the only capability it owns is its own experimentation, which no other project consumes (siqoq). (certified by dasomel on 2026-12-22)
+- `independent-adopter`: Applies OpenForge standards but is developed independently of the rest of the portfolio (kairos). (certified by dasomel on 2026-12-22)
+- `lab`: Practice or certification simulator (cka-lab). (certified by dasomel on 2026-12-22)
+- `operations-client`: Client-side tool operators use to work with clusters (clusterdeck). (certified by dasomel on 2026-12-22)
+- `portfolio-governance`: Owns portfolio-wide standards, registry and evidence (openforge). (certified by dasomel on 2026-12-22)
+- `presentation`: Publishes portfolio information to an audience (dasomel-github-io). (certified by dasomel on 2026-12-22)
+- `reference-implementation`: Project whose real experience feeds reusable OpenForge rules (narwhal). (certified by dasomel on 2026-12-22)
+- `service-provider`: Provides a capability service that platform projects consume (ldapium, nfs-quota-agent). (certified by dasomel on 2026-12-22)
 
 <!-- END facts -->
 

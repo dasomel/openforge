@@ -1,7 +1,7 @@
 ---
 id: reference-implementation
 kind: relation
-certification: proposed
+certification: certified
 sources:
   - ontology/relations.json
   - portfolio/relationships.json
@@ -22,7 +22,7 @@ sources:
 - Source concepts: [Project](../concepts/Project.md)
 - Target concepts: [Project](../concepts/Project.md)
 - Usage: active
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 Edge: narwhal to openforge. Forward reading (D23): a change in the reference implementation (source) can prompt OpenForge (target) to review a rule, but it does not change the rule, so it ends the path; the opposite flow, a standard change reaching its implementation, is already carried by `standardizes`.
 

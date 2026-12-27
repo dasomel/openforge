@@ -1,7 +1,7 @@
 ---
 id: Project
 kind: concept
-certification: proposed
+certification: certified
 sources:
   - ontology/concepts.json
 ---
@@ -16,7 +16,7 @@ A repository in the OpenForge portfolio, identified by its registry id.
 - Broader: none
 - Narrower: none
 - Related: [Capability](Capability.md), [Maintainer](Maintainer.md)
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 ### Registry mappings
 

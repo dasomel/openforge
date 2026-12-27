@@ -1,7 +1,7 @@
 ---
 id: Domain
 kind: concept
-certification: proposed
+certification: certified
 sources:
   - ontology/concepts.json
   - ontology/vocabularies/domain.json
@@ -17,7 +17,7 @@ A topic tag from the controlled `domain` vocabulary describing what a project wo
 - Broader: none
 - Narrower: none
 - Related: [Project](Project.md)
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 ### Registry mappings
 
@@ -27,45 +27,45 @@ A topic tag from the controlled `domain` vocabulary describing what a project wo
 
 Topic tags carried by `projects.json` `domains[]`; a value outside this vocabulary fails as `unknown-term`. Synonym, broader and related links are suggestions only; the registry is not rewritten (D3). A term is never `related` to its own broader term.
 
-- `admin`: Administrative console or back-office management of a service's data (carried by ldapium's directory admin UI). (proposed)
-- `agent`: Software that acts autonomously on behalf of an operator; the general term, carried by kubemetal for its remediation agent. (proposed)
-- `ai-agent`: An agent whose behaviour is driven by an AI model and which therefore falls under OpenForge's agent execution-security standards (narwhal, siqoq). (proposed)
-- `automation`: Scripted or scheduled execution of repetitive engineering tasks (kairos). (proposed)
-- `community`: Open-source community-facing material such as outreach and public presentation (dasomel-github-io). (proposed)
-- `compliance`: Conformance to OSS and engineering requirements, with evidence (openforge). (proposed)
-- `controller`: A Kubernetes controller that reconciles declared state (nfs-quota-agent). (proposed)
-- `data-platform`: Ingestion, lakehouse storage, quality, catalog and analytics infrastructure (beluga). (proposed)
-- `desktop`: Software delivered as a local desktop application rather than a hosted service (clusterdeck). (proposed)
-- `developer-experience`: Tooling that shortens the developer workflow from setup to productive work (egovframe-launcher). (proposed)
-- `documentation`: Authored explanatory material and its publication (dasomel-github-io). (proposed)
-- `edge-ai`: AI inference or training placed on local or edge hardware instead of a central cloud (siqoq). (proposed)
-- `education`: Teaching and certification-preparation material (cka-lab). (proposed)
-- `egovframe`: The eGovFrame Korean public-sector application framework and its tooling (egovframe-launcher). (proposed)
-- `evidence`: Recorded, reproducible proof that a requirement was verified (kube-ready-box node evidence). (proposed)
-- `gitops`: Operating infrastructure and platform state through declarative configuration reconciled from Git (narwhal). (proposed)
-- `governance`: Decision, ownership and change-control rules across projects (openforge). (proposed)
-- `identity`: Authentication and directory-backed identity services (ldapium). (proposed)
-- `kubernetes`: Software that provisions, operates or runs on Kubernetes; the broadest domain, carried by 7 projects. (proposed)
-- `lab`: Hands-on practice environment (cka-lab). (proposed)
-- `ldap`: The LDAP directory protocol and its server lifecycle (ldapium). (proposed)
-- `local-ai`: Model execution on the operator's own machine, including Apple Silicon accelerators (kubemetal). (proposed)
-- `management`: Operational management surface for a platform's resources (beluga manager). (proposed)
-- `mlops`: Lifecycle operations for machine-learning models and their runtime (kubemetal). (proposed)
-- `operations`: Day-2 running of clusters and platforms: health, remediation, operator UX (narwhal, clusterdeck). (proposed)
-- `operations-agent`: An agent that performs or proposes operational actions on a data platform (beluga); a narrower kind of agent. (proposed)
-- `physical-ai`: AI that perceives and acts in the physical world, such as robotics (siqoq). (proposed)
-- `platform-engineering`: Building an internal developer platform that other teams consume (narwhal). (proposed)
-- `portal`: A web portal exposing platform capabilities to developers (narwhal portal). (proposed)
-- `portfolio`: The set of OpenForge-family projects viewed as one managed portfolio (openforge, dasomel-github-io). (proposed)
-- `quota`: Limits on how much storage a project or tenant may use (nfs-quota-agent). (proposed)
-- `remediation`: Detecting a fault and applying or proposing a fix (kubemetal). (proposed)
-- `runtime`: The execution environment of a node or workload (kube-ready-box). (proposed)
-- `sandbox`: Isolation that confines untrusted or agent-driven execution (kube-ready-box). (proposed)
-- `security`: Protection of confidentiality, integrity and authorization boundaries (openforge, kube-ready-box). (proposed)
-- `simulation`: Running a model of a system before deploying it to real hardware (siqoq). (proposed)
-- `standards`: Reusable, normative engineering rules published for other projects (openforge). (proposed)
-- `storage`: Persistent data storage including network filesystems (nfs-quota-agent). (proposed)
-- `ui`: A user-interface layer is part of the project (beluga, clusterdeck). (proposed)
+- `admin`: Administrative console or back-office management of a service's data (carried by ldapium's directory admin UI). (certified by dasomel on 2026-12-22)
+- `agent`: Software that acts autonomously on behalf of an operator; the general term, carried by kubemetal for its remediation agent. (certified by dasomel on 2026-12-22)
+- `ai-agent`: An agent whose behaviour is driven by an AI model and which therefore falls under OpenForge's agent execution-security standards (narwhal, siqoq). (certified by dasomel on 2026-12-22)
+- `automation`: Scripted or scheduled execution of repetitive engineering tasks (kairos). (certified by dasomel on 2026-12-22)
+- `community`: Open-source community-facing material such as outreach and public presentation (dasomel-github-io). (certified by dasomel on 2026-12-22)
+- `compliance`: Conformance to OSS and engineering requirements, with evidence (openforge). (certified by dasomel on 2026-12-22)
+- `controller`: A Kubernetes controller that reconciles declared state (nfs-quota-agent). (certified by dasomel on 2026-12-22)
+- `data-platform`: Ingestion, lakehouse storage, quality, catalog and analytics infrastructure (beluga). (certified by dasomel on 2026-12-22)
+- `desktop`: Software delivered as a local desktop application rather than a hosted service (clusterdeck). (certified by dasomel on 2026-12-22)
+- `developer-experience`: Tooling that shortens the developer workflow from setup to productive work (egovframe-launcher). (certified by dasomel on 2026-12-22)
+- `documentation`: Authored explanatory material and its publication (dasomel-github-io). (certified by dasomel on 2026-12-22)
+- `edge-ai`: AI inference or training placed on local or edge hardware instead of a central cloud (siqoq). (certified by dasomel on 2026-12-22)
+- `education`: Teaching and certification-preparation material (cka-lab). (certified by dasomel on 2026-12-22)
+- `egovframe`: The eGovFrame Korean public-sector application framework and its tooling (egovframe-launcher). (certified by dasomel on 2026-12-22)
+- `evidence`: Recorded, reproducible proof that a requirement was verified (kube-ready-box node evidence). (certified by dasomel on 2026-12-22)
+- `gitops`: Operating infrastructure and platform state through declarative configuration reconciled from Git (narwhal). (certified by dasomel on 2026-12-22)
+- `governance`: Decision, ownership and change-control rules across projects (openforge). (certified by dasomel on 2026-12-22)
+- `identity`: Authentication and directory-backed identity services (ldapium). (certified by dasomel on 2026-12-22)
+- `kubernetes`: Software that provisions, operates or runs on Kubernetes; the broadest domain, carried by 7 projects. (certified by dasomel on 2026-12-22)
+- `lab`: Hands-on practice environment (cka-lab). (certified by dasomel on 2026-12-22)
+- `ldap`: The LDAP directory protocol and its server lifecycle (ldapium). (certified by dasomel on 2026-12-22)
+- `local-ai`: Model execution on the operator's own machine, including Apple Silicon accelerators (kubemetal). (certified by dasomel on 2026-12-22)
+- `management`: Operational management surface for a platform's resources (beluga manager). (certified by dasomel on 2026-12-22)
+- `mlops`: Lifecycle operations for machine-learning models and their runtime (kubemetal). (certified by dasomel on 2026-12-22)
+- `operations`: Day-2 running of clusters and platforms: health, remediation, operator UX (narwhal, clusterdeck). (certified by dasomel on 2026-12-22)
+- `operations-agent`: An agent that performs or proposes operational actions on a data platform (beluga); a narrower kind of agent. (certified by dasomel on 2026-12-22)
+- `physical-ai`: AI that perceives and acts in the physical world, such as robotics (siqoq). (certified by dasomel on 2026-12-22)
+- `platform-engineering`: Building an internal developer platform that other teams consume (narwhal). (certified by dasomel on 2026-12-22)
+- `portal`: A web portal exposing platform capabilities to developers (narwhal portal). (certified by dasomel on 2026-12-22)
+- `portfolio`: The set of OpenForge-family projects viewed as one managed portfolio (openforge, dasomel-github-io). (certified by dasomel on 2026-12-22)
+- `quota`: Limits on how much storage a project or tenant may use (nfs-quota-agent). (certified by dasomel on 2026-12-22)
+- `remediation`: Detecting a fault and applying or proposing a fix (kubemetal). (certified by dasomel on 2026-12-22)
+- `runtime`: The execution environment of a node or workload (kube-ready-box). (certified by dasomel on 2026-12-22)
+- `sandbox`: Isolation that confines untrusted or agent-driven execution (kube-ready-box). (certified by dasomel on 2026-12-22)
+- `security`: Protection of confidentiality, integrity and authorization boundaries (openforge, kube-ready-box). (certified by dasomel on 2026-12-22)
+- `simulation`: Running a model of a system before deploying it to real hardware (siqoq). (certified by dasomel on 2026-12-22)
+- `standards`: Reusable, normative engineering rules published for other projects (openforge). (certified by dasomel on 2026-12-22)
+- `storage`: Persistent data storage including network filesystems (nfs-quota-agent). (certified by dasomel on 2026-12-22)
+- `ui`: A user-interface layer is part of the project (beluga, clusterdeck). (certified by dasomel on 2026-12-22)
 
 <!-- END facts -->
 

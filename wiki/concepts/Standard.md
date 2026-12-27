@@ -1,7 +1,7 @@
 ---
 id: Standard
 kind: concept
-certification: proposed
+certification: certified
 sources:
   - ontology/concepts.json
   - ontology/vocabularies/standard.json
@@ -17,7 +17,7 @@ A named OpenForge standard that a capability can be built against.
 - Broader: none
 - Narrower: none
 - Related: [Decision](Decision.md)
-- Certification: proposed
+- Certification: certified by dasomel on 2026-12-22
 
 ### Registry mappings
 
@@ -31,9 +31,9 @@ A named OpenForge standard that a capability can be built against.
 
 Values of `standard` on capabilities in `projects.json` `status.capabilities`. Decisions (ADRs) are not listed here; they are derived from `docs/adr/` as `<project>:ADR-<NNNN>` (R8, D9).
 
-- `openforge/agent-engineering`: OpenForge agent-engineering standard (docs/agent-engineering.md); referenced by beluga's `policy-compiler` capability. (proposed)
-- `openforge/agent-execution-security`: OpenForge agent execution-security standard (docs/agent-execution-security.md, ADR-0013); referenced by kube-ready-box's `workload-security` capability. (proposed)
-- `openforge/compliance-baseline`: OpenForge compliance baseline: the Reference Metrics (docs/reference-metrics.md) that the portfolio audit engine (templates/scripts/audit-portfolio.py) scores repositories against; referenced by beluga's `compliance-baseline` capability (bilingual documentation, ADRs, GitHub templates and CI workflows). (proposed)
+- `openforge/agent-engineering`: OpenForge agent-engineering standard (docs/agent-engineering.md); referenced by beluga's `policy-compiler` capability. (certified by dasomel on 2026-12-22)
+- `openforge/agent-execution-security`: OpenForge agent execution-security standard (docs/agent-execution-security.md, ADR-0013); referenced by kube-ready-box's `workload-security` capability. (certified by dasomel on 2026-12-22)
+- `openforge/compliance-baseline`: OpenForge compliance baseline: the Reference Metrics (docs/reference-metrics.md) that the portfolio audit engine (templates/scripts/audit-portfolio.py) scores repositories against; referenced by beluga's `compliance-baseline` capability (bilingual documentation, ADRs, GitHub templates and CI workflows). (certified by dasomel on 2026-12-22)
 
 <!-- END facts -->
 
