@@ -109,7 +109,7 @@
         "duplicated_or_obsolete_prompt_rules": "review-required",
         "architecture_boundary_guidance": "review-required"
       },
-      "revision": "9b9972f69e92e9f7b4f8662d18e30fa93f084509"
+      "revision": "dbca142601bd79ce7b44bd7655baedfa3e6cfba5"
     },
     {
       "schemaVersion": "openforge-agent-audit/v1",
@@ -195,7 +195,7 @@
         "duplicated_or_obsolete_prompt_rules": "review-required",
         "architecture_boundary_guidance": "review-required"
       },
-      "revision": "eade250b1fdb599e7bb3620bb2a6dfac6974e1e6"
+      "revision": "6c0e3a338e08a72fdb9e085fa2c506d901b5fb7d"
     },
     {
       "schemaVersion": "openforge-agent-audit/v1",
@@ -277,7 +277,7 @@
         "duplicated_or_obsolete_prompt_rules": "review-required",
         "architecture_boundary_guidance": "review-required"
       },
-      "revision": "d8dba5b06d8ab4233ac5f1cd049a4b435f5503bc"
+      "revision": "1bdd61fc48eaa188722c87f378cab249f2aefacd"
     },
     {
       "schemaVersion": "openforge-agent-audit/v1",
@@ -359,7 +359,7 @@
         "duplicated_or_obsolete_prompt_rules": "review-required",
         "architecture_boundary_guidance": "review-required"
       },
-      "revision": "21770225a5f7b6408320d6688c4ce41051af1b56"
+      "revision": "109b012244fec495620d4e082c589e38769816bb"
     },
     {
       "schemaVersion": "openforge-agent-audit/v1",
@@ -433,7 +433,7 @@
         "duplicated_or_obsolete_prompt_rules": "review-required",
         "architecture_boundary_guidance": "review-required"
       },
-      "revision": "f1cd468678ac56feab6579003bed4a947e9f2d31"
+      "revision": "a132f97440d6feb27b25508bb969dd2e65b8c8ac"
     },
     {
       "schemaVersion": "openforge-agent-audit/v1",
@@ -517,7 +517,7 @@
         "duplicated_or_obsolete_prompt_rules": "review-required",
         "architecture_boundary_guidance": "review-required"
       },
-      "revision": "e1548b5b58500cf2da1d8d0cb08b21c7b20e6afb"
+      "revision": "5b36871fd1259967f0b10b7d30856f4c39006e98"
     },
     {
       "schemaVersion": "openforge-agent-audit/v1",
@@ -596,7 +596,7 @@
         "duplicated_or_obsolete_prompt_rules": "review-required",
         "architecture_boundary_guidance": "review-required"
       },
-      "revision": "284d01399614d1f69a54e4f9f30a4486f64f2460"
+      "revision": "ee75d86ac8e01ecb10880b1c1e8c18a5538dd4bc"
     },
     {
       "schemaVersion": "openforge-agent-audit/v1",
@@ -744,7 +744,7 @@
         "duplicated_or_obsolete_prompt_rules": "review-required",
         "architecture_boundary_guidance": "review-required"
       },
-      "revision": "3e7c428115e3d6f813e3d05c8bd92f57015d6ba1"
+      "revision": "87fb15b306de0d7bc659917d9c3518c0e3ff0429"
     },
     {
       "schemaVersion": "openforge-agent-audit/v1",
@@ -824,7 +824,7 @@
         "duplicated_or_obsolete_prompt_rules": "review-required",
         "architecture_boundary_guidance": "review-required"
       },
-      "revision": "6edac62df012295891e2d2ef18ea042d50c2baa0"
+      "revision": "094b9b91c94669c4aadd06cb590c2b2365efffec"
     }
   ]
 }
