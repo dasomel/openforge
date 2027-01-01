@@ -82,15 +82,15 @@
 
 | Repository | Revision | False-green findings | Canonical skills | Evidence-backed verified+stable skills | Skill audit errors |
 |---|---|---:|---:|---:|---:|
-| dasomel/narwhal | `9b9972f` | 0 | 4 | 3 | 0 |
-| dasomel/beluga | `eade250` | 1 | 2 | 2 | 0 |
-| dasomel/kubemetal | `d8dba5b` | 1 | 1 | 1 | 0 |
-| dasomel/clusterdeck | `2177022` | 1 | 1 | 1 | 0 |
-| dasomel/ldapium | `f1cd468` | 1 | 1 | 1 | 0 |
-| dasomel/nfs-quota-agent | `e1548b5` | 1 | 1 | 1 | 0 |
-| dasomel/egovframe-launcher | `284d013` | 1 | 1 | 1 | 0 |
-| dasomel/kube-ready-box | `3e7c428` | 0 | 9 | 1 | 0 |
-| dasomel/siqoq | `6edac62` | 1 | 1 | 1 | 0 |
+| dasomel/narwhal | `dbca142` | 0 | 4 | 3 | 0 |
+| dasomel/beluga | `6c0e3a3` | 1 | 2 | 2 | 0 |
+| dasomel/kubemetal | `1bdd61f` | 1 | 1 | 1 | 0 |
+| dasomel/clusterdeck | `109b012` | 1 | 1 | 1 | 0 |
+| dasomel/ldapium | `a132f97` | 1 | 1 | 1 | 0 |
+| dasomel/nfs-quota-agent | `5b36871` | 1 | 1 | 1 | 0 |
+| dasomel/egovframe-launcher | `ee75d86` | 1 | 1 | 1 | 0 |
+| dasomel/kube-ready-box | `87fb15b` | 0 | 9 | 1 | 0 |
+| dasomel/siqoq | `094b9b9` | 1 | 1 | 1 | 0 |
 
 ## Security readiness
 
